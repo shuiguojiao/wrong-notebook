@@ -17,6 +17,7 @@ import type { ErrorItemSummary } from "@/types/api";
 interface ErrorRowProps {
     item: ErrorItemSummary;
     preview: string;
+    showEntryMeta?: boolean;
     selectMode: boolean;
     selected: boolean;
     onToggleSelect: () => void;
@@ -24,7 +25,7 @@ interface ErrorRowProps {
 }
 
 /** 紧凑的题目行；长按进入多选，滚动和取消手势不会误选。 */
-export function ErrorRow({ item, preview, selectMode, selected, onToggleSelect, onLongPress }: ErrorRowProps) {
+export function ErrorRow({ item, preview, showEntryMeta = false, selectMode, selected, onToggleSelect, onLongPress }: ErrorRowProps) {
     const { t, language } = useLanguage();
     const router = useRouter();
     const { timeZone } = useTimeZone();
@@ -74,6 +75,10 @@ export function ErrorRow({ item, preview, selectMode, selected, onToggleSelect, 
                 onClick={event => { if (selectMode) { event.preventDefault(); onToggleSelect(); } }}
             >
                 <QuestionSummary text={preview || t.notebook.emptyQuestion} maxLength={180} className="line-clamp-2 text-[15px] leading-5 sm:text-base" />
+                {showEntryMeta && <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[13px] leading-5 text-muted-foreground">
+                    <span className="min-w-0 max-w-full break-words">{item.subject?.name || t.questionList.uncategorized}</span>
+                    <time dateTime={item.createdAt}>{t.questionList.addedAt.replace("{time}", formatDateTime(item.createdAt, "yyyy-MM-dd HH:mm:ss", timeZone))}</time>
+                </div>}
                 <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] leading-4 text-muted-foreground">
                     {today && <Highlighter>{t.student.todayTag}</Highlighter>}
                     {queued && <span className="whitespace-nowrap rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground" title={t.student.reviewQueuedHint}>{t.student.reviewQueued}</span>}

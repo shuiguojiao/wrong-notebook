@@ -13,6 +13,7 @@ export const ERROR_ITEM_LIST_SELECT = {
     createdAt: true,
     updatedAt: true,
     source: true,
+    subject: { select: { name: true } },
     nextReviewAt: true,
     questionRegions: {
         orderBy: [{ order: 'asc' }, { id: 'asc' }], take: 1,
@@ -36,7 +37,6 @@ export const ERROR_ITEM_PRINT_SELECT = {
     answerSpacePx: true,
     gradeSemester: true,
     paperLevel: true,
-    subject: { select: { name: true } },
 } satisfies Prisma.ErrorItemSelect;
 
 /** 打印预览中原图的懒加载地址；带更新时间，原图替换后浏览器缓存自动失效 */

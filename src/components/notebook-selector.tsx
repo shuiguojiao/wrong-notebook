@@ -24,9 +24,10 @@ interface NotebookSelectorProps {
     onChange: (value: string) => void;
     className?: string;
     allowCreate?: boolean;
+    allowAll?: boolean;
 }
 
-export function NotebookSelector({ value, onChange, className, allowCreate = false }: NotebookSelectorProps) {
+export function NotebookSelector({ value, onChange, className, allowCreate = false, allowAll = false }: NotebookSelectorProps) {
     const [notebooks, setNotebooks] = useState<Notebook[]>([]);
     const [open, setOpen] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -65,14 +66,15 @@ export function NotebookSelector({ value, onChange, className, allowCreate = fal
 
     return (
         <div className="space-y-2">
-        <Select value={value} onValueChange={onChange}>
-            <SelectTrigger className={className}>
+        <Select value={allowAll && !value ? "all" : value} onValueChange={next => onChange(allowAll && next === "all" ? "" : next)}>
+            <SelectTrigger className={className} aria-label={t.nav.notebooks}>
                 <div className="flex items-center gap-2">
                     <BookOpen className="h-4 w-4 text-muted-foreground" />
                     <SelectValue placeholder={t.notebooks?.selector?.placeholder || "Select Notebook"} />
                 </div>
             </SelectTrigger>
             <SelectContent>
+                {allowAll && <SelectItem value="all">{t.questionList.allNotebooks}</SelectItem>}
                 {notebooks.length === 0 ? (
                     <div className="p-2 text-sm text-muted-foreground text-center">
                         {t.notebooks?.selector?.empty || "No notebooks available"}

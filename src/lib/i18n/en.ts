@@ -1037,6 +1037,13 @@ export const en = {
             reanswerHint: "💡 If the question was misrecognized, correct it and click to regenerate answer",
             placeholder: "Supports Markdown and LaTeX...",
         },
+        questionList: {
+            title: "All Questions",
+            description: "Newest entries first. Filter by notebook and date range.",
+            allNotebooks: "All notebooks",
+            uncategorized: "Uncategorized",
+            addedAt: "Added {time}",
+        },
         notebook: {
             groupCount: "{count} questions",
             manualSource: "Manual entry",

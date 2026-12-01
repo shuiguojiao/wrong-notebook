@@ -1037,6 +1037,13 @@ export const zh = {
             reanswerHint: "💡 如果题目识别有误，校正题目后点击此按钮让 AI 重新生成答案和解析",
             placeholder: "支持 Markdown 和 LaTeX...",
         },
+        questionList: {
+            title: "全部题目",
+            description: "按录入时间从新到旧排列，可按错题本和时间筛选。",
+            allNotebooks: "全部错题本",
+            uncategorized: "未分类",
+            addedAt: "录入于 {time}",
+        },
         notebook: {
             groupCount: "{count} 道",
             manualSource: "手动录入",

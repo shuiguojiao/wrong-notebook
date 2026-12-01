@@ -32,7 +32,8 @@ afterEach(async () => { await act(async () => root.unmount()); vi.unstubAllGloba
 describe('我的', () => {
     it('提供学习入口、风格、主题、设置与账户页签 Agent 入口，管理员入口按角色显示', async () => {
         await render();
-        expect([...container.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual(['/history', '/stats', '/exams', '/import-tasks']);
+        expect([...container.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual(['/history', '/questions', '/stats', '/exams', '/import-tasks']);
+        expect(container.querySelector('a[href="/questions"]')?.textContent).toBe('全部题目');
         expect(container.querySelector('a[href="/import-tasks"]')?.textContent).toBe('上传记录');
         const learning = container.querySelector('[aria-labelledby="me-learning"]')!;
         const settings = container.querySelector('[aria-labelledby="me-settings"]')!;

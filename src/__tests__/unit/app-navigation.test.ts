@@ -51,6 +51,7 @@ describe("app-navigation", () => {
         expect(findActiveNavKey("/review-other")).toBeNull();
         expect(NAV_ITEMS.filter(item => item.match("/review")).map(item => item.key)).toEqual(["home"]);
         expect(findActiveNavKey("/stats")).toBe("me");
+        expect(findActiveNavKey("/questions")).toBe("me");
         expect(findActiveNavKey("/tags")).toBe("me");
         expect(findActiveNavKey("/exams")).toBe("me");
         expect(findActiveNavKey("/exams/1")).toBe("me");

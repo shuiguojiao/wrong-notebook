@@ -74,6 +74,29 @@ describe('错题列表大字段与打印回归（真实 SQLite）', () => {
         await rm(state.directory, { recursive: true, force: true });
     });
 
+    it('全部题目跨错题本按首次录入时间分页，编辑不提前、同时间顺序稳定且隔离用户', async () => {
+        await prisma.subject.create({ data: { id: 'english-timeline', name: '英语', userId: 'reader' } });
+        await prisma.errorItem.createMany({ data: [
+            { id: 'timeline-a', userId: 'reader', subjectId: 'math', questionText: '数学新题', originalImageUrl: '', createdAt: new Date('2026-12-01T12:00:00Z') },
+            { id: 'timeline-b', userId: 'reader', subjectId: 'english-timeline', questionText: '英语新题', originalImageUrl: '', createdAt: new Date('2026-12-01T12:00:00Z') },
+            { id: 'timeline-c', userId: 'reader', questionText: '未分类旧题', originalImageUrl: '', createdAt: new Date('2026-11-30T12:00:00Z'), updatedAt: new Date('2026-12-02T12:00:00Z') },
+        ] });
+        try {
+            const request = (query: string) => GET(new Request(`http://localhost/api/error-items/list?${query}`));
+            const first = await (await request('page=1&pageSize=2')).json();
+            const second = await (await request('page=2&pageSize=2')).json();
+            expect(first.items.map((item: { id: string }) => item.id)).toEqual(['timeline-b', 'timeline-a']);
+            expect(first.items.map((item: { subject: { name: string } }) => item.subject.name)).toEqual(['英语', '数学']);
+            expect(second.items[0]).toMatchObject({ id: 'timeline-c', subject: null, createdAt: '2026-11-30T12:00:00.000Z' });
+            expect(first.total).toBe(55);
+            const filtered = await (await request('subjectId=english-timeline&timeRange=all')).json();
+            expect(filtered.items.map((item: { id: string }) => item.id)).toEqual(['timeline-b']);
+        } finally {
+            await prisma.errorItem.deleteMany({ where: { id: { in: ['timeline-a', 'timeline-b', 'timeline-c'] } } });
+            await prisma.subject.delete({ where: { id: 'english-timeline' } });
+        }
+    });
+
     it('18 道题完整返回且响应小于 12 KiB，只携带原图链接、来源和列表字段', async () => {
         const response = await get('page=1&pageSize=18');
         const text = await response.text();

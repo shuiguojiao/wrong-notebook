@@ -13,10 +13,12 @@ export function questionGroupKey(item: GroupableQuestion, timeZone: string): { k
     return { key: JSON.stringify([date, item.sourceFileName?.trim() ? "file" : "text", source]), date, source };
 }
 
-export function groupQuestions<T extends GroupableQuestion>(items: readonly T[], timeZone: string) {
+export function groupQuestions<T extends GroupableQuestion>(items: readonly T[], timeZone: string, byDate = false) {
     const groups = new Map<string, ReturnType<typeof questionGroupKey> & { items: T[] }>();
     for (const item of items) {
-        const group = questionGroupKey(item, timeZone);
+        const sourceGroup = questionGroupKey(item, timeZone);
+        // 时间列表仅按日期分组，避免同一天交错录入的不同来源改变先后顺序。
+        const group = byDate ? { key: sourceGroup.date, date: sourceGroup.date, source: "" } : sourceGroup;
         const existing = groups.get(group.key);
         if (existing) existing.items.push(item);
         else groups.set(group.key, { ...group, items: [item] });

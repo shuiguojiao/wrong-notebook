@@ -158,6 +158,7 @@ export type ErrorItemSummary = Pick<ErrorItem,
     'difficultyStars' | 'masteryStatus' | 'masteryProbability' | 'createdAt' | 'questionType' | 'source' | 'sourceFileName'
 > & {
     tags?: Pick<Tag, 'name'>[];
+    subject?: Pick<Notebook, 'name'> | null;
     originalImageUrl?: string;
     hasSource?: boolean;
     figurePreviewUrl?: string;

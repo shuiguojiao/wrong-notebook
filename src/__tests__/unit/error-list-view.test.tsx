@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ErrorListContent } from "@/components/error-list/error-list-content";
 import { NotebookListHeader } from "@/components/error-list/notebook-list-header";
+import QuestionsPage from "@/app/questions/page";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { confirmDialog } from "@/lib/feedback";
@@ -31,6 +32,7 @@ beforeEach(() => {
     container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
     rows = Array.from({ length: 6 }, (_, index) => ({ id: `q${index}`, questionText: `根据拼音写出汉字。\n题目${index}`, createdAt: "2026-11-09T01:00:00Z", source: "语文.pdf｜第1页", masteryStatus: index === 5 ? "mastered" : index === 4 ? "reviewing" : "new", tags: [{ name: "字音字形" }], originalImageUrl: index === 0 ? "/api/error-items/q0/image?v=1" : "" }));
     vi.mocked(apiClient.get).mockImplementation(async url => {
+        if (url === "/api/notebooks") return [{ id: "book", name: "语文" }, { id: "english", name: "英语" }];
         if (url === "/api/user") return {};
         if (url.startsWith("/api/tags")) return { tags: [{ id: "g", name: "七年级上", children: [{ id: "c", name: "第一章", children: [{ id: "t", name: "字音字形", children: [] }] }] }] };
         const params = new URL(url, "http://localhost").searchParams;
@@ -54,6 +56,43 @@ async function menu() {
 }
 
 describe("错题列表 A4", () => {
+    it("全部题目入口可选择错题本并返回全部，沿用搜索与时间筛选", async () => {
+        await act(async () => root.render(<LanguageProvider><QuestionsPage /></LanguageProvider>));
+        expect(container.querySelector("h1")?.textContent).toBe("全部题目");
+        const selector = container.querySelector<HTMLButtonElement>('[role="combobox"][aria-label="错题本"]')!;
+        expect(selector.textContent).toContain("全部错题本");
+        const selectBook = async (label: string) => {
+            await act(async () => selector.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+            const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(node => node.textContent === label)!;
+            await act(async () => option.click());
+        };
+        await selectBook("英语");
+        expect(vi.mocked(apiClient.get).mock.calls.at(-1)![0]).toContain("subjectId=english");
+        await click("筛选");
+        const dialog = document.querySelector('[role="dialog"]')!;
+        await click("最近一周", dialog); await click("完成", dialog);
+        await selectBook("全部错题本");
+        const latest = vi.mocked(apiClient.get).mock.calls.at(-1)![0];
+        expect(latest).not.toContain("subjectId=");
+        expect(latest).toContain("timeRange=week");
+        expect(container.querySelector('input[aria-label="搜题目、知识点，或输入 6 位题号"]')).not.toBeNull();
+    });
+    it("全部题目按日期汇总且不重排交错来源，显示错题本和精确录入时间", async () => {
+        rows = [
+            { id: "newest", questionText: "最新的数学题", createdAt: "2026-12-01T13:35:14Z", source: "数学.pdf", subject: { name: "数学" } },
+            { id: "middle", questionText: "中间的英语题", createdAt: "2026-12-01T13:34:00Z", source: "英语.pdf", subject: { name: "英语" } },
+            { id: "older", questionText: "较早的数学题", createdAt: "2026-12-01T13:33:00Z", source: "数学.pdf", subject: { name: "数学" } },
+            { id: "previous-day", questionText: "前一天的题", createdAt: "2026-11-30T13:33:00Z" },
+        ];
+        await act(async () => root.render(<LanguageProvider><ErrorListContent timeline /></LanguageProvider>));
+        expect([...listRows()].map(row => row.querySelector("a")?.getAttribute("href")))
+            .toEqual(["/error-items/newest", "/error-items/middle", "/error-items/older", "/error-items/previous-day"]);
+        expect([...container.querySelectorAll("section")].map(section => section.getAttribute("aria-label"))).toEqual(["2026-12-01", "2026-11-30"]);
+        expect(listRows()[0].textContent).toContain("数学录入于 2026-12-01 21:35:14");
+        expect(listRows()[1].textContent).toContain("英语录入于 2026-12-01 21:34:00");
+        expect(listRows()[3].textContent).toContain("未分类");
+        expect(listRows()[0].querySelector("time")?.dateTime).toBe("2026-12-01T13:35:14Z");
+    });
     it("分组显示六道自身内容，只保留首个知识点、状态和有图题的缩略图", async () => {
         await render();
         expect(listRows()).toHaveLength(6);

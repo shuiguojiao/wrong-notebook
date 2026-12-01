@@ -34,7 +34,7 @@ export const GET = withUser(async (req: Request, { user }: AuthenticatedContext)
         const todayEnd = getDayRange(now, timeZone).end;
 
         // 分页查询
-        const pageArgs = { where: whereClause, orderBy: { createdAt: "desc" as const }, skip: (params.page - 1) * params.pageSize, take: params.pageSize };
+        const pageArgs = { where: whereClause, orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }], skip: (params.page - 1) * params.pageSize, take: params.pageSize };
         const items = params.view === "print"
             ? await findPrintItems(pageArgs)
             : await withImageLinks(await prisma.errorItem.findMany({ ...pageArgs, select: ERROR_ITEM_LIST_SELECT }));

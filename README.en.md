@@ -51,6 +51,8 @@ Expand on the toolbar opens focused writing. Tap the single-line question to vie
 
 > This fork builds on the upstream wrong-notebook project, originally created by [wttwins](https://github.com/wttwins/wrong-notebook). The built-in knowledge-point library follows the Chinese K-12 curriculum. The interface supports Simplified Chinese and English.
 
+Open **Me → All Questions** (`/questions`) to browse questions across notebooks, newest entries first. Questions are grouped by date in the application time zone; each row shows its notebook and entry time to the second. Filter by notebook and reuse the existing search, date-range and mastery filters, pagination and question details. Entry time comes from the initial `createdAt` timestamp, so editing a question does not move it forward; it is not the exam date. This view uses the existing questions without creating copies. Upload Records continues to show recognition and review tasks.
+
 ## 🖼️ Screenshots
 
 The screenshots below were captured from the running app on 2026-10-22 using English demo questions, answers, explanations, knowledge points and exams. The Student account and practice records are sample data. Click an image to view it full size.
