@@ -33,6 +33,8 @@ RUN npx tsc scripts/rebuild-system-tags.ts scripts/seed-chinese-primary.ts scrip
 # CI uses the same Node version and native dependencies as production builds.
 FROM deps AS ci
 WORKDIR /app
+# 导入 Skill 的更新命令需要在 Bash 和 Zsh 中分别验证。
+RUN apk add --no-cache zsh
 # QEMU 模拟构建其他架构时测试会慢数倍，可调大单个测试和钩子的超时（毫秒）
 ARG TEST_TIMEOUT_MS=5000
 COPY . .
