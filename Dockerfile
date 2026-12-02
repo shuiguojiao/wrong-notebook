@@ -51,9 +51,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # 挂载 .next/cache 避免将构建缓存写入镜像层；清理 standalone 中被文件追踪带入的源码与重复的 Prisma 副本
 RUN --mount=type=cache,target=/app/.next/cache \
     npm run build \
-    && find .next/standalone -mindepth 1 -maxdepth 1 \
-       ! -name 'server.js' ! -name 'package.json' ! -name '.next' ! -name 'node_modules' \
-       -exec rm -rf {} + \
+    && node scripts/prune-standalone.mjs --package \
     && rm -rf .next/standalone/node_modules/.prisma .next/standalone/node_modules/@prisma
 
 # Production image, copy all the files and run next

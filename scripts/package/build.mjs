@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { pruneStandalone } from '../prune-standalone.mjs';
 import { buildAndroidRuntime } from './android-runtime.mjs';
 import { androidVersionCode } from './android-version.mjs';
 
@@ -195,10 +196,7 @@ function buildBundle() {
     rm(BUNDLE);
     copy(standalone, BUNDLE);
     // standalone 仅保留运行时必需的顶层项，移除可能带入的本机配置、数据库及开发目录
-    const allowedTopLevel = new Set(['server.js', 'package.json', '.next', 'node_modules']);
-    for (const entry of fs.readdirSync(BUNDLE)) {
-        if (!allowedTopLevel.has(entry)) rm(path.join(BUNDLE, entry));
-    }
+    pruneStandalone(BUNDLE, { keepLocalFiles: false });
     // 外部包别名链接由 launcher.js 在运行时解析（见 installExternalAliasResolver）
     rm(path.join(BUNDLE, '.next', 'node_modules'));
 
@@ -269,7 +267,7 @@ function buildNpm() {
         bugs: 'https://github.com/shuiguojiao/wrong-notebook/issues',
         license: 'MIT',
         bin: { 'wrong-notebook': 'bin/wrong-notebook.js' },
-        files: ['bin', 'launcher.js', 'server.js', '.next', 'public', 'prisma', 'dist-scripts', 'README.md', 'LICENSE'],
+        files: ['bin', 'launcher.js', 'server.js', '.next', 'public', 'prisma', 'packaging/agent-skill/wrong-notebook-import', 'dist-scripts', 'README.md', 'LICENSE'],
         engines: { node: '>=22.15' },
         scripts: { postinstall: 'node bin/wrong-notebook.js prepare-client', 'backup:verify': 'node --conditions=react-server dist-scripts/scripts/backup-verify.js' },
         dependencies: readJson(path.join(WORK, 'runtime-dependencies.json')),

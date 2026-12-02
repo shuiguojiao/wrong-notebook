@@ -9,6 +9,7 @@ import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const SCRIPT = join(resolve(__dirname, "../../.."), "scripts", "prune-standalone.mjs");
+const SKILL = "packaging/agent-skill/wrong-notebook-import";
 
 function touch(file: string) {
     mkdirSync(join(file, ".."), { recursive: true });
@@ -44,5 +45,19 @@ describe("prune-standalone.mjs", () => {
         execFileSync(process.execPath, [SCRIPT, dir], { encoding: "utf8" });
 
         expect(existsSync(join(dir, "config", "app-config.json"))).toBe(true);
+    });
+
+    it.each([false, true])("裁剪时保留完整导入 Skill，包模式为 %s", (packageMode) => {
+        const skillFiles = ["SKILL.md", "scripts/images.py", "scripts/update.py"];
+        const otherPackagingFiles = ["packaging/runtime/launcher.js", "packaging/agent-skill/unrelated/SKILL.md"];
+        for (const name of skillFiles) touch(join(dir, SKILL, name));
+        for (const name of [...otherPackagingFiles, "server.js", ".env.local", "public/sw.js"]) touch(join(dir, name));
+
+        execFileSync(process.execPath, [SCRIPT, dir, ...(packageMode ? ["--package"] : [])], { encoding: "utf8" });
+
+        for (const name of skillFiles) expect(existsSync(join(dir, SKILL, name))).toBe(true);
+        for (const name of otherPackagingFiles) expect(existsSync(join(dir, name))).toBe(false);
+        expect(existsSync(join(dir, ".env.local"))).toBe(!packageMode);
+        expect(existsSync(join(dir, "public", "sw.js"))).toBe(!packageMode);
     });
 });
