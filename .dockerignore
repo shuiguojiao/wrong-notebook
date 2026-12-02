@@ -14,9 +14,12 @@ data
 prisma/images
 certs
 
-# 安装包构建配置与产物（保留单元测试所需的 packaging/runtime）
+# 排除其他打包配置，保留测试使用的启动器和运行时下载的导入 Skill
 packaging/*
 !packaging/runtime
+!packaging/agent-skill
+packaging/agent-skill/*
+!packaging/agent-skill/wrong-notebook-import
 
 # 版本控制与开发配置
 .git
