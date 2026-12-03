@@ -12,6 +12,7 @@ import { useInkPaper } from '@/lib/hooks/use-ink-paper';
 import { usePencilPreference } from '@/lib/hooks/use-pencil-preference';
 import { useInkViewport } from '@/lib/hooks/use-ink-viewport';
 import { useInkCanvas } from '@/lib/hooks/use-ink-canvas';
+import { REVIEW_PAPER_COLOR } from '@/lib/handwriting/render';
 import { changeStrokes, extendPaper, MAX_PAPER_HEIGHT, redoInk, undoInk } from '@/lib/handwriting/strokes';
 import type { InkHistory, PaperBackground } from '@/lib/handwriting/strokes';
 
@@ -40,7 +41,7 @@ export function HandwritingCanvas({ inkHeading, history, onChange, onPenActivity
     const [size, setSize] = useState(4);
     const [background, setBackground] = useState<PaperBackground>(defaultBackground);
     const { canvas, surface, ...events } = useInkCanvas({ history, onChange, onPenActivity, readOnly, pencilOnly, eraser, color, size, background,
-        wideRuled: !!inkHeading, onPen });
+        reviewSheet: !!inkHeading, onPen });
     const full = (paper.height ?? 0) >= MAX_PAPER_HEIGHT;
     const paperCss = paper.height && paper.width ? paper.height * paper.width / 1000 : undefined;
     const tools: InkToolbarProps = {
@@ -53,7 +54,8 @@ export function HandwritingCanvas({ inkHeading, history, onChange, onPenActivity
             {inkHeading ? <ReviewInkToolbar {...tools} heading={inkHeading} /> : <InkToolbar {...tools} />}
         </div>
         {!compact && <p className="py-2 text-xs text-muted-foreground">{readOnly ? t.handwriting.readOnly : pencilOnly ? t.handwriting.scrollHint : t.handwriting.drawHint}</p>}
-        <div className={`ink-paper-frame flex min-h-0 ${review ? 'min-h-[160px] flex-1' : compact ? 'min-h-[220px] flex-1 lg:landscape:h-[var(--ink-height,48dvh)] lg:landscape:min-h-[240px] lg:landscape:flex-none' : 'min-h-[320px] h-[55dvh] lg:h-[var(--ink-height,55dvh)] lg:min-h-[240px] lg:flex-none'}`}>
+        <div style={inkHeading ? { backgroundColor: REVIEW_PAPER_COLOR } : undefined}
+            className={`ink-paper-frame flex min-h-0 ${review ? 'min-h-[160px] flex-1' : compact ? 'min-h-[220px] flex-1 lg:landscape:h-[var(--ink-height,48dvh)] lg:landscape:min-h-[240px] lg:landscape:flex-none' : 'min-h-[320px] h-[55dvh] lg:h-[var(--ink-height,55dvh)] lg:min-h-[240px] lg:flex-none'}`}>
             <div ref={viewport} id={paperId} data-ink-scroll className={`${review ? 'review-ink-paper ' : ''}relative min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-md border`}>
                 {/* 外层按纸高撑开供滚动；画布只有可视区域大小并吸顶，滚动时平移绘制，避免长纸占用巨量画布内存。 */}
                 <div ref={surface} className="relative" style={{ height: paperCss ?? '100%' }}>

@@ -17,11 +17,11 @@ interface InkCanvasOptions {
     size: number;
     color: string;
     background: PaperBackground;
-    wideRuled?: boolean;
+    reviewSheet?: boolean;
 }
 interface Gesture { id: number; type: string; stroke: InkStroke; strokes: InkStroke[]; extended: boolean }
 
-export function useInkCanvas({ history, onChange, readOnly, pencilOnly, onPen, onPenActivity, eraser, size, color, background, wideRuled = false }: InkCanvasOptions) {
+export function useInkCanvas({ history, onChange, readOnly, pencilOnly, onPen, onPenActivity, eraser, size, color, background, reviewSheet = false }: InkCanvasOptions) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const surface = useRef<HTMLDivElement>(null);
     const active = useRef<Gesture | null>(null);
@@ -93,8 +93,8 @@ export function useInkCanvas({ history, onChange, readOnly, pencilOnly, onPen, o
         const gesture = active.current;
         const committed = gesture && eraserRef.current ? gesture.strokes : latest.current.strokes;
         const paperHeight = latest.current.paperHeight ?? rect.height / scale;
-        const { background: paperBackground, wideRuled: useWideRules } = paperStyle.current;
-        const key = `${width}x${height}@${offset}|${paperBackground}|${useWideRules}|${paperHeight}`;
+        const { background: paperBackground, reviewSheet: isReviewSheet } = paperStyle.current;
+        const key = `${width}x${height}@${offset}|${paperBackground}|${isReviewSheet}|${paperHeight}`;
         if (!base.current) base.current = document.createElement('canvas');
         const cache = base.current;
         if (baseDirty.current || baseKey.current !== key) {
@@ -104,7 +104,7 @@ export function useInkCanvas({ history, onChange, readOnly, pencilOnly, onPen, o
             layer.setTransform(ratio, 0, 0, ratio, 0, 0);
             layer.fillStyle = '#f1f5f9'; layer.fillRect(0, 0, rect.width, rect.height);
             layer.translate(0, -offset); layer.scale(scale, scale);
-            drawPaper(layer, paperBackground, paperHeight, useWideRules);
+            drawPaper(layer, paperBackground, paperHeight, isReviewSheet);
             drawStrokes(layer, committed);
             baseKey.current = key; baseDirty.current = false;
         }
@@ -122,8 +122,8 @@ export function useInkCanvas({ history, onChange, readOnly, pencilOnly, onPen, o
         frame.current = requestAnimationFrame(paint);
     }
     const eraserRef = useRef(eraser);
-    const paperStyle = useRef({ background, wideRuled });
-    useLayoutEffect(() => { eraserRef.current = eraser; paperStyle.current = { background, wideRuled }; baseDirty.current = true; schedule(); });
+    const paperStyle = useRef({ background, reviewSheet });
+    useLayoutEffect(() => { eraserRef.current = eraser; paperStyle.current = { background, reviewSheet }; baseDirty.current = true; schedule(); });
     const scheduleEvent = useEffectEvent(() => schedule());
     // 尺寸变化不频繁，立即重绘，避免转屏后先闪一帧旧尺寸。
     const paintNow = useEffectEvent(() => { cancelAnimationFrame(frame.current); paint(); });

@@ -707,14 +707,13 @@
   border-radius: .65rem;
   background: var(--muted);
 }
-/* 手写复习沿用纸质试卷的留白，工具与纸面之间只留一条分隔线。 */
+/* 手写复习保留试卷的留白，细纸边标出可书写的范围。 */
 :root[data-ui="notebook"] body:has([data-review-question]:not([hidden]) [data-review-ink-sheet]) {
   background-image: none;
 }
 [data-review-ink-sheet] .ink-paper-frame {
   overflow: hidden;
-  border-top: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
-  background: white;
+  border: 1px solid #ded8c9;
 }
 [data-review-ink-sheet] .review-ink-paper {
   border: 0;

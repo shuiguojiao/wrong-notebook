@@ -14,11 +14,13 @@ export function drawStrokes(context: CanvasRenderingContext2D, strokes: InkStrok
         context.fill();
     }
 }
-export function drawPaper(context: CanvasRenderingContext2D, background: PaperBackground, height: number, wideRuled = false) {
-    context.fillStyle = '#ffffff';
+export const REVIEW_PAPER_COLOR = '#f9f5eb';
+
+export function drawPaper(context: CanvasRenderingContext2D, background: PaperBackground, height: number, reviewSheet = false) {
+    context.fillStyle = reviewSheet ? REVIEW_PAPER_COLOR : '#ffffff';
     context.fillRect(0, 0, PAGE_WIDTH, height);
     if (background === 'blank') return;
-    const ruled = wideRuled && background === 'lines';
+    const ruled = reviewSheet && background === 'lines';
     const step = ruled ? 68 : 40;
     context.strokeStyle = ruled ? '#d1dce6' : '#dbe3ed';
     context.lineWidth = 1;

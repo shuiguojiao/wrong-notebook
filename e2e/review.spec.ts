@@ -261,11 +261,13 @@ test('手写续纸变高，展开再收起仍保留笔迹', async ({ page }, tes
     await expect(eraser).toHaveAttribute('aria-pressed', 'true');
     await toolbar.getByRole('button', { name: '笔', exact: true }).click();
     await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+    await expect(page.locator('[data-review-ink-sheet] .ink-paper-frame')).toHaveCSS('background-color', 'rgb(249, 245, 235)');
     await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
-        // 沿纸张中央取一列像素，验证实际绘制的是白纸，可以识别残留的横线或方格。
+        // 整列像素须为同一暖白纸色，能检查画布底色及意外残留的线格。
         const context = element.getContext('2d')!;
         const pixels = context.getImageData(Math.floor(element.width / 2), 0, 1, element.height).data;
-        return pixels.every(channel => channel === 255);
+        const paper = [249, 245, 235, 255];
+        return pixels.every((channel, index) => channel === paper[index % 4]);
     })).toBe(true);
     // 用真实指针逐笔写出 S = ½ × 4 × 2 与下一行的面积，分数、运算符和单位都纳入撤销和续纸验证。
     const strokes: [number, number][][] = [

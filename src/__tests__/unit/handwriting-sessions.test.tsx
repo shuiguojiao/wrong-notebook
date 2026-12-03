@@ -18,7 +18,9 @@ vi.mock('@/components/handwriting/photo-answer', () => ({ PhotoAnswer: ({ photos
     <div data-photo-count={photos.length}><button disabled={readOnly} onClick={() => onChange(['photo'])}>加入测试照片</button></div> }));
 vi.mock('@/lib/api-client', () => ({ apiClient: { get: mocks.get, post: mocks.post }, ApiError: class extends Error {} }));
 vi.mock('@/lib/handwriting/compose', () => ({ composeAnswerImages: mocks.compose }));
-vi.mock('@/lib/handwriting/render', () => ({ exportInk: mocks.exportInk, drawPaper: vi.fn(), drawStrokes: vi.fn() }));
+vi.mock(import('@/lib/handwriting/render'), async (importOriginal) => ({
+    ...await importOriginal(), exportInk: mocks.exportInk, drawPaper: vi.fn(), drawStrokes: vi.fn(),
+}));
 vi.mock('@/lib/hooks/use-running-task', () => ({ useRunningTask: () => ({ running: false, refresh: mocks.refresh }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ back: vi.fn() }) }));
 const generated = { practiceVersion: 'a'.repeat(64), questionText: '1+1=?', answerText: '2', analysis: '加法', difficulty: 'medium', generatedAt: '2026-11-08T00:00:00Z' };
