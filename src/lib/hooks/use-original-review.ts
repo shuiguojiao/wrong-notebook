@@ -8,6 +8,7 @@ import { useHandwrittenAnswer } from '@/lib/hooks/use-handwritten-answer';
 import { matchAnswer } from '@/lib/answer-match';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-message';
+import { readAnswerMode } from '@/lib/review-answer-mode';
 import type { AnswerGradingResult } from '@/lib/ai/types';
 import type { GeneratedReviewVariant } from '@/lib/hooks/use-review-variants';
 import type { AppConfig, ErrorItem } from '@/types/api';
@@ -23,6 +24,7 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
     const undo = useSubmitUndo();
     const [originalItem, setItem] = useState<ErrorItem | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [modeRemembered, setModeRemembered] = useState(false);
     const [retry, setRetry] = useState(0);
     const [typedAnswer, setUserAnswer] = useState('');
     const [choiceAnswer, setChoiceAnswer] = useState('');
@@ -45,9 +47,16 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
     useEffect(() => {
         let cancelled = false;
         apiClient.get<ErrorItem>(`/api/error-items/${encodeURIComponent(id)}`)
-            .then(value => { if (!cancelled) { setItem(value); setError(null); } })
+            .then(value => {
+                if (cancelled) return;
+                setItem(value); setError(null);
+                // 默认手写；学生在这门课上手动改成打字后，下次进来先打字。
+                const remembered = readAnswerMode(value.subjectId);
+                if (remembered) { handwriting.setAnswerMode(remembered); setModeRemembered(remembered === 'keyboard'); }
+            })
             .catch(err => { if (!cancelled) setError(getApiErrorMessage(err) || t.review.loadFailed); });
         return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在换题或重试加载时恢复默认作答方式，不随作答方式变化重新请求。
     }, [id, retry, t.review.loadFailed]);
 
     useEffect(() => {
@@ -96,6 +105,6 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
         timer.resume();
     }
 
-    return { retakePhoto: () => restoreAnswer(true), canUndoSubmit: undo.canUndo, undoSubmit: () => restoreAnswer(false), dismissSubmitUndo: undo.dismiss, item, originalItem, variant, error, retry: () => setRetry(value => value + 1), userAnswer, typedAnswer, setUserAnswer, choiceAnswer, setChoiceAnswer, notes, setNotes,
+    return { retakePhoto: () => restoreAnswer(true), canUndoSubmit: undo.canUndo, undoSubmit: () => restoreAnswer(false), dismissSubmitUndo: undo.dismiss, item, originalItem, variant, error, retry: () => setRetry(value => value + 1), modeRemembered, userAnswer, typedAnswer, setUserAnswer, choiceAnswer, setChoiceAnswer, notes, setNotes,
         ...handwriting, durationSec, grading, submitted, graded, localMatched, gradeFailed, submit };
 }

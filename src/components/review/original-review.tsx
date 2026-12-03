@@ -84,14 +84,15 @@ export function OriginalReview({ id, questionTools, variant, onSaved, onStateCha
                 <ReviewAnswerEditor item={item} session={session} choice={choice} supplement={supplement} onSupplement={setSupplement}
                     disabled={disabled || busy} error={answerError} clearError={() => setEmptyAnswer(false)}
                     onPenActivity={guard.onPenActivity} expandedSubmit={submitButton()} />
-                <details>
+                {/* 选择题的过程写在“写过程”里，不再另给思路框。 */}
+                {!choice && <details>
                     <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
                         <PencilLine className="size-4" aria-hidden="true" />{t.review.writeNotes}
                     </summary>
                     <label className="sr-only" htmlFor={`review-notes-${id}`}>{t.review.notes}</label>
                     <Textarea id={`review-notes-${id}`} value={session.notes} onChange={event => session.setNotes(event.target.value)}
                         maxLength={20000} disabled={disabled || session.exporting} rows={3} />
-                </details>
+                </details>}
             </div>
         </MobileAnswerDrawer>}
         {active && session.canUndoSubmit && !saving && <SubmitUndoNotice onUndo={session.undoSubmit} />}

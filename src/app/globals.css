@@ -646,8 +646,11 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
+/* 符号栏横向滚动，不能把作答列撑宽。 */
+.review-answer-body > * { min-width: 0; }
 .review-answer-input {
   display: flex;
+  min-width: 0;
   min-height: 0;
   flex: 1;
   flex-direction: column;
@@ -661,9 +664,91 @@
   justify-content: space-between;
   gap: 0.5rem;
 }
-.review-typing-panel:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 8rem; }
+.review-typing-panel:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 8rem; }
 .review-feedback-body { display: contents; }
-.review-answer-textarea { flex: 1; min-height: 8rem; height: 100%; overflow-y: auto; }
+.review-answer-textarea {
+  flex: 1;
+  min-height: 8rem;
+  height: 100%;
+  overflow-y: auto;
+  /* 打字也写在同一张淡米白横线纸上，和手写纸一致；纸色固定，文字用深色保证对比度。 */
+  padding: .5rem 1rem;
+  border-color: #ded8c9;
+  border-radius: .75rem;
+  background-color: #f9f5eb;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(2.5rem - 1px), #e8dec9 calc(2.5rem - 1px), #e8dec9 2.5rem);
+  background-position: 0 .5rem;
+  background-attachment: local;
+  color: #1f2937;
+  font-size: 1.125rem;
+  line-height: 2.5rem;
+}
+.review-answer-textarea::placeholder { color: #857c69; }
+.review-symbol-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: .375rem;
+  margin-bottom: .5rem;
+  scrollbar-width: none;
+}
+/* 手机上符号换行太占地方，改为横向滑动。 */
+@media (max-width: 767px) {
+  .review-symbol-bar { flex-wrap: nowrap; overflow-x: auto; }
+}
+.review-symbol-bar::-webkit-scrollbar { display: none; }
+.review-symbol-bar button {
+  flex: none;
+  min-width: 2.75rem;
+  height: 2.5rem;
+  padding-inline: .5rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 1.0625rem;
+  touch-action: manipulation;
+}
+.review-symbol-bar button:hover:enabled { background: var(--muted); }
+.review-symbol-bar button:disabled { opacity: .5; }
+.review-scribble-hint { margin-top: .375rem; font-size: .8125rem; color: var(--muted-foreground); }
+.review-mode-tabs svg { width: 1.05rem; height: 1.05rem; }
+.review-mode-tabs button { padding-inline: .625rem; }
+.review-draft-dot {
+  display: inline-block;
+  margin-inline-start: .3rem;
+  vertical-align: middle;
+  width: .375rem;
+  height: .375rem;
+  border-radius: 999px;
+  background: #d97a1e;
+}
+.review-mode-hint {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .625rem;
+  padding: .375rem .375rem .375rem .75rem;
+  border: 1px solid #f0d6a8;
+  border-radius: .75rem;
+  background: #fff5e4;
+  color: #6b4a16;
+  font-size: .875rem;
+}
+.review-other-drafts { flex: none; font-size: .8125rem; color: var(--muted-foreground); }
+.review-process-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.75rem;
+  padding-inline: .25rem;
+  border-radius: .5rem;
+  color: var(--muted-foreground);
+  font-size: .9375rem;
+}
+.review-process-toggle:hover:enabled { color: var(--foreground); }
+.review-process-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .review-ink { gap: 0.5rem; }
 /* 工具独立占位，最后一行和掌侧留白均不被浮层覆盖。 */
 .review-ink-tools { flex: none; }
@@ -803,6 +888,8 @@
     min-height: 0;
     align-items: stretch;
   }
+  /* 作答时左右等宽，手写纸更宽，作答方式与手写工具能放在同一行。 */
+  .review-answer-layout[data-answering="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .review-answer-layout > .review-prompt { min-height: 0; overflow-y: auto; }
   .review-answer-layout > .review-response {
     min-height: 0;

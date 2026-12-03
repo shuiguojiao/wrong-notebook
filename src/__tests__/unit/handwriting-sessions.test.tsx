@@ -49,9 +49,9 @@ async function click(text: string) {
     expect(button).toBeTruthy(); await act(async () => button!.click());
 }
 
-async function reviewMode(value: string) {
-    const control = container.querySelector<HTMLSelectElement>('[aria-label="更多作答方式"]')!;
-    await act(async () => { control.value = value; control.dispatchEvent(new Event('change', { bubbles: true })); });
+async function reviewMode(value: 'handwriting' | 'keyboard' | 'photo') {
+    const tab = { handwriting: 'ink', keyboard: 'typing', photo: 'photo' }[value];
+    await act(async () => container.querySelector<HTMLButtonElement>(`[role="tab"][id$="-${tab}-tab"]`)!.click());
 }
 
 describe('两类作答会话的手写提交', () => {
@@ -109,7 +109,7 @@ describe('两类作答会话的手写提交', () => {
         date.mockRestore();
         const photoTab = container.querySelector<HTMLButtonElement>('[id$="photo-tab"]');
         const photoButton = [...container.querySelectorAll('button')].find(node => node.textContent === '拍照');
-        if (mode === 'original') expect(container.querySelector('h3')?.textContent).toBe('拍照');
+        if (mode === 'original') expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('拍照');
         else expect(photoTab?.getAttribute('aria-selected') ?? photoButton?.getAttribute('aria-pressed')).toBe('true');
         expect(container.querySelector('[data-photo-count]')?.getAttribute('data-photo-count')).toBe('1');
         expect(container.textContent).not.toContain('看不清，重拍一张');
@@ -258,7 +258,7 @@ describe('两类作答会话的手写提交', () => {
             : <PracticeSession errorItemId="item-1" embedded />}</LanguageProvider>));
         if (mode === 'original') {
             expect(container.querySelector('.review-answer-action button')?.textContent).toBe('核对答案');
-            expect(container.querySelector('h3')?.textContent).toBe('手写作答');
+            expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('手写');
         } else {
             const top = container.querySelector('.answer-submit-top')!;
             expect(top.className).toContain('md:block');

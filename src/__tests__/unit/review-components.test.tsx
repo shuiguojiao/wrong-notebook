@@ -31,8 +31,9 @@ function button(text: string) {
 }
 async function click(text: string) { await act(async () => button(text).click()); }
 async function answer(text: string) {
-    const modes = active().querySelector<HTMLSelectElement>('[aria-label="更多作答方式"]')!;
-    await act(async () => { modes.value = 'keyboard'; modes.dispatchEvent(new Event('change', { bubbles: true })); });
+    const process = active().querySelector<HTMLButtonElement>('.review-process-toggle');
+    if (process?.getAttribute('aria-expanded') === 'false') await act(async () => process.click());
+    await act(async () => active().querySelector<HTMLButtonElement>('[role="tab"][id$="-typing-tab"]')!.click());
     const field = active().querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')!;
     await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, text);
@@ -818,4 +819,72 @@ describe('专注复习会话', () => {
         expect(mocks.post.mock.calls.at(-1)?.[1].confidence).toBe(confidence);
     });
 
+});
+
+describe('今日复习作答方式', () => {
+    const selectedTab = () => active().querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+    const tab = (name: 'ink' | 'typing' | 'photo') => active().querySelector<HTMLButtonElement>(`[role="tab"][id$="-${name}-tab"]`)!;
+    function withSubject(extra: Record<string, unknown> = {}) {
+        mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : { ...item, subjectId: 'english', ...extra });
+    }
+    beforeEach(() => localStorage.removeItem('review-answer-mode:english'));
+
+    it('非选择题默认手写，切换方式常驻且保留另一方式的内容', async () => {
+        withSubject();
+        await render(<OriginalReview id="a" onSaved={() => {}} />);
+        expect(selectedTab()).toBe('手写');
+        expect(container.querySelector('[aria-label="更多作答方式"]')).toBeNull();
+        await answer('was watching');
+        expect(selectedTab()).toBe('打字');
+        await act(async () => tab('ink').click());
+        expect(tab('typing').querySelector('.review-draft-dot')).toBeTruthy();
+        expect(active().querySelector('.review-other-drafts')?.textContent).toBe('打字里也有内容，核对时会一起交');
+        expect(localStorage.getItem('review-answer-mode:english')).toBe('handwriting');
+    });
+
+    it('同一学科记住打字，提示里可一键改回手写', async () => {
+        localStorage.setItem('review-answer-mode:english', 'keyboard');
+        withSubject();
+        await render(<OriginalReview id="a" onSaved={() => {}} />);
+        expect(selectedTab()).toBe('打字');
+        expect(active().querySelector('.review-mode-hint')?.textContent).toContain('这门课上次用的打字');
+        await click('改回手写');
+        expect(selectedTab()).toBe('手写');
+        expect(active().querySelector('.review-mode-hint')).toBeNull();
+        expect(localStorage.getItem('review-answer-mode:english')).toBe('handwriting');
+    });
+
+    it('拍照不作为学科默认方式', async () => {
+        withSubject();
+        await render(<OriginalReview id="a" onSaved={() => {}} />);
+        await act(async () => tab('photo').click());
+        expect(selectedTab()).toBe('拍照');
+        expect(localStorage.getItem('review-answer-mode:english')).toBeNull();
+    });
+
+    it('符号键插入到光标处', async () => {
+        withSubject();
+        await render(<OriginalReview id="a" onSaved={() => {}} />);
+        await answer('S=4cm');
+        const field = active().querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')!;
+        field.setSelectionRange(5, 5);
+        await act(async () => button('插入平方').click());
+        expect(field.value).toBe('S=4cm²');
+        field.setSelectionRange(2, 2);
+        await act(async () => button('插入根号').click());
+        expect(field.value).toBe('S=√4cm²');
+    });
+
+    it('选择题过程默认收起，不再单独显示思路框', async () => {
+        withSubject({ questionType: 'single_choice', questionText: '选出质数\nA. 6 B. 7 C. 8' });
+        await render(<OriginalReview id="a" onSaved={() => {}} />);
+        const toggle = active().querySelector<HTMLButtonElement>('.review-process-toggle')!;
+        expect(toggle.textContent).toContain('写过程（可以不写）');
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(active().querySelector('[role="tab"]')).toBeNull();
+        expect(active().querySelector('details')).toBeNull();
+        await act(async () => toggle.click());
+        expect(selectedTab()).toBe('手写');
+        expect(active().querySelector('canvas')).toBeTruthy();
+    });
 });

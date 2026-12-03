@@ -128,7 +128,7 @@ test('手机专注复习：空提交提示、一步确认和最后一题撤销',
     await submit.click();
     // Next 的路由播报也是 role=alert，按文字筛出表单提示
     await expect(page.getByRole('alert').filter({ hasText: '请先填写答案、手写作答或添加照片' })).toBeVisible();
-    await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('keyboard');
+    await page.getByRole('tab', { name: '打字', exact: true }).click();
     await page.getByLabel('我的答案', { exact: true }).fill('2');
     await submit.click();
     await expect(current()).toContainText('做对了');
@@ -155,7 +155,7 @@ test('保存失败停留判题页，可重新确认', async ({ page }) => {
     await mockReview(page);
     await page.route('**/api/practice/record', route => route.fulfill({ status: 500, json: { message: '保存失败' } }));
     await page.goto('/review/session');
-    await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('keyboard');
+    await page.getByRole('tab', { name: '打字', exact: true }).click();
     await page.getByLabel('我的答案', { exact: true }).fill('2');
     await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
     await page.getByRole('button', { name: '还不太熟', exact: true }).click();
@@ -183,7 +183,7 @@ for (const viewport of [{ width: 1180, height: 820 }, { width: 820, height: 1180
         await expect(page.getByRole('button', { name: '看原图', exact: true })).toBeVisible();
         await expect(page.getByText('原图上可能有答案', { exact: true })).toBeVisible();
         await expect(page.locator('.review-prompt img')).toHaveCount(0);
-        await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('keyboard');
+        await page.getByRole('tab', { name: '打字', exact: true }).click();
         await page.getByLabel('我的答案', { exact: true }).fill('2');
         await page.getByRole('button', { name: '看原图', exact: true }).click();
         const viewer = page.getByRole('dialog');
@@ -214,7 +214,7 @@ test('原题复习拍照裁剪后可直接提交进入对照', async ({ page }) 
     await page.setViewportSize({ width: 1180, height: 820 });
     await mockReview(page);
     await page.goto('/review/session');
-    await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('photo');
+    await page.getByRole('tab', { name: '拍照', exact: true }).click();
     // 复用其他拍照 E2E 已有的本地图片夹具。
     await page.locator('input[type="file"]:not([capture])').setInputFiles('src/__tests__/fixtures/images/math_test.png');
     const cropper = page.getByRole('dialog');
@@ -242,17 +242,17 @@ test('手写续纸变高，展开再收起仍保留笔迹', async ({ page }, tes
         questionText: '如图，△AOB 在 O 点处是直角。求三角形的面积，并写出计算过程。', answerText: '4 平方厘米',
     } }));
     await page.goto('/review/session');
-    await expect(page.getByRole('heading', { name: '手写作答' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: '手写', exact: true })).toHaveAttribute('aria-selected', 'true');
     const canvas = page.getByLabel('手写作答画布', { exact: true });
     const paperHeight = async () => Number(await canvas.getAttribute('data-paper-height'));
     await expect.poll(paperHeight).toBeGreaterThan(0);
     const before = await paperHeight();
     const paperSettings = page.getByRole('button', { name: '手写工具', exact: true });
     const toolbar = page.getByRole('group', { name: '手写工具', exact: true });
-    const modes = page.getByRole('combobox', { name: '更多作答方式' });
+    const modes = page.getByRole('tablist', { name: '作答方式' });
     const modeBox = (await modes.boundingBox())!;
     const toolsBox = (await toolbar.boundingBox())!;
-    expect(Math.abs(toolsBox.y - modeBox.y)).toBeLessThan(4);
+    expect(Math.abs(toolsBox.y + toolsBox.height / 2 - modeBox.y - modeBox.height / 2)).toBeLessThan(4);
     expect(toolsBox.height).toBeGreaterThanOrEqual(44);
     const rect = (await canvas.boundingBox())!;
     expect(rect.height).toBeGreaterThan(450);
@@ -340,7 +340,7 @@ test('复习一题后收工显示这次的能量豆', async ({ page }) => {
         rewards: [{ type: 'review', points: 1, meta: {}, createdAt: new Date().toISOString() }],
     } }));
     await page.goto('/review/session');
-    await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('keyboard');
+    await page.getByRole('tab', { name: '打字', exact: true }).click();
     await page.getByLabel('我的答案', { exact: true }).fill('2');
     await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
     await page.getByRole('button', { name: '会了，下一题', exact: true }).click();
@@ -370,6 +370,8 @@ for (const multiple of [false, true]) {
             await page.locator('.review-drawer fieldset label').nth(1).click();
             await expect(options.nth(2)).not.toBeChecked();
         }
+        await expect(page.getByRole('button', { name: '写过程（可以不写）' })).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.getByRole('tablist', { name: '作答方式' })).toHaveCount(0);
         await expect(page.getByRole('button', { name: '核对答案', exact: true })).toBeVisible();
         await expect(page.getByText('做对了', { exact: true })).toHaveCount(0);
         const question = await page.locator('.review-prompt').boundingBox();
@@ -386,3 +388,29 @@ for (const multiple of [false, true]) {
         expect((await saved).postDataJSON().userAnswer).toBe(expected);
     });
 }
+
+test('iPad 打字作答写在米白横线纸上，符号键插入光标处并按学科记住', async ({ page }, testInfo) => {
+    await login(page);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await mockReview(page);
+    await page.route('**/api/error-items/review-ui', route => route.fulfill({ json: {
+        id: 'review-ui', subjectId: 'math', questionText: '求面积', answerText: '4cm²', originalImageUrl: '',
+    } }));
+    await page.goto('/review/session');
+    const tabs = page.getByRole('tablist', { name: '作答方式' });
+    await expect(tabs.getByRole('tab', { name: '手写', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await tabs.getByRole('tab', { name: '打字', exact: true }).click();
+    const field = page.getByLabel('我的答案', { exact: true });
+    await expect(field).toHaveCSS('background-color', 'rgb(249, 245, 235)');
+    await field.fill('S=4cm');
+    await page.getByRole('button', { name: '插入平方' }).click();
+    await expect(field).toHaveValue('S=4cm²');
+    await expect(field).toBeFocused();
+    await page.screenshot({ path: testInfo.outputPath('单题打字.png') });
+    await page.getByRole('tablist', { name: '作答方式' }).getByRole('tab', { name: '手写', exact: true }).click();
+    await expect(page.getByText('打字里也有内容，核对时会一起交')).toBeVisible();
+    await page.getByRole('tablist', { name: '作答方式' }).getByRole('tab', { name: '打字', exact: true }).click();
+    await page.reload();
+    await expect(page.getByRole('tablist', { name: '作答方式' }).getByRole('tab', { name: '打字', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('这门课上次用的打字，这次也先打字')).toBeVisible();
+});

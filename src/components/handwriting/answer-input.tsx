@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { InkWorkspace } from '@/components/handwriting/ink-workspace';
 import type { InkQuestion } from '@/components/handwriting/ink-workspace';
+import { MathSymbolBar } from '@/components/handwriting/math-symbol-bar';
 import { PhotoAnswer } from '@/components/handwriting/photo-answer';
 import { HandwritingCanvas } from '@/components/handwriting/handwriting-canvas';
 import { Button } from '@/components/ui/button';
@@ -57,8 +58,9 @@ export function AnswerInput({ photos, onPhotosChange, onPhotoBusyChange, mode: c
     const photoLabel = desktop ? t.handwriting.uploadPhoto : t.handwriting.photo;
     const textarea = useRef<HTMLTextAreaElement>(null);
     const card = variant !== 'default';
-    const hasTabs = card && !externalModePicker;
     const review = variant === 'review';
+    // 今日复习的作答方式标签由外部渲染，面板仍按标签页关联。
+    const hasTabs = card && (!externalModePicker || review);
     useLayoutEffect(() => {
         if (!card || review || mode !== 'keyboard' || !textarea.current) return;
         const field = textarea.current;
@@ -72,6 +74,18 @@ export function AnswerInput({ photos, onPhotosChange, onPhotoBusyChange, mode: c
         window.addEventListener('resize', resize);
         return () => { window.removeEventListener('resize', resize); field.style.removeProperty('height'); };
     }, [card, review, mode, value]);
+    function insertSymbol(text: string) {
+        const field = textarea.current;
+        const start = field?.selectionStart ?? value.length;
+        const end = field?.selectionEnd ?? value.length;
+        const next = (value.slice(0, start) + text + value.slice(end)).slice(0, maxLength);
+        onChange(next);
+        requestAnimationFrame(() => {
+            const caret = Math.min(start + text.length, next.length);
+            field?.focus();
+            field?.setSelectionRange(caret, caret);
+        });
+    }
     const dots = (label: string, filled: boolean) => <span className="inline-flex items-center gap-1.5">{label}
         {filled && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}</span>;
     return <div className={review ? "review-answer-input" : "flex flex-1 flex-col gap-3"}>
@@ -91,11 +105,13 @@ export function AnswerInput({ photos, onPhotosChange, onPhotoBusyChange, mode: c
         </div>}
         {!card && !compact && <p className="text-xs text-muted-foreground">{t.handwriting.combinedHint}</p>}
         <div id={card ? `${id}-typing-panel` : undefined} role={hasTabs ? 'tabpanel' : undefined} aria-labelledby={hasTabs ? `${id}-typing-tab` : undefined} hidden={mode !== 'keyboard'} className={review ? 'review-typing-panel' : compact && mode === 'keyboard' ? 'flex min-h-0 flex-1 flex-col' : undefined}>
+            {review && <MathSymbolBar disabled={readOnly} onInsert={insertSymbol} />}
             <label className={compact || card ? "sr-only" : "mb-2 block font-medium"} htmlFor={id}>{review ? t.student.myAnswer : t.app.yourAnswer}</label>
             <Textarea ref={textarea} id={id} value={value} onChange={event => onChange(event.target.value)} maxLength={maxLength} disabled={readOnly}
                 rows={card ? 3 : 4} placeholder={card ? t.review.answerPlaceholder : undefined}
                 aria-invalid={validationError ? true : undefined} aria-describedby={validationError ? `${id}-error` : undefined}
-                className={review ? 'review-answer-textarea field-sizing-fixed resize-none text-base leading-7 md:text-base' : card ? 'field-sizing-fixed resize-none overflow-y-auto text-base leading-6 md:text-base' : compact ? 'min-h-40 flex-1 field-sizing-fixed' : undefined} />
+                className={review ? 'review-answer-textarea field-sizing-fixed resize-none' : card ? 'field-sizing-fixed resize-none overflow-y-auto text-base leading-6 md:text-base' : compact ? 'min-h-40 flex-1 field-sizing-fixed' : undefined} />
+            {review && <p className="review-scribble-hint">{t.review.scribbleHint}</p>}
         </div>
         <div id={card ? `${id}-ink-panel` : undefined} role={hasTabs ? 'tabpanel' : undefined} aria-labelledby={hasTabs ? `${id}-ink-tab` : undefined} className={mode === 'handwriting' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
             <InkWorkspace expanded={expanded && !submitted} onCollapse={() => setExpanded(false)} question={question} submit={topAction} error={validationError || error}>
