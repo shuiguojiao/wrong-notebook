@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { PaperBackground } from '@/lib/handwriting/strokes';
 
-interface InkToolbarProps {
+export interface InkToolbarProps {
     onExpand?: () => void;
     expanded?: boolean;
     compact?: boolean;
@@ -42,15 +42,7 @@ export function InkToolbar(props: InkToolbarProps) {
         {expand}
         <Button type="button" className="min-h-11" variant={props.eraser ? 'outline' : 'secondary'} aria-pressed={!props.eraser} onClick={() => props.setEraser(false)}>{h.pen}</Button>
         <Button type="button" className="min-h-11" variant={props.eraser ? 'secondary' : 'outline'} aria-pressed={props.eraser} onClick={() => props.setEraser(true)}>{h.eraser}</Button>
-        <select aria-label={h.color} value={props.color} onChange={event => { props.setColor(event.target.value); props.setEraser(false); }} className="h-11 rounded-md border bg-background px-2">
-            <option value="#111827">{h.black}</option><option value="#1d4ed8">{h.blue}</option><option value="#b91c1c">{h.red}</option>
-        </select>
-        <select aria-label={h.width} value={props.size} onChange={event => props.setSize(Number(event.target.value))} className="h-11 rounded-md border bg-background px-2">
-            <option value={4}>{h.thin}</option><option value={7}>{h.medium}</option><option value={11}>{h.thick}</option>
-        </select>
-        <select aria-label={h.background} value={props.background} onChange={event => props.setBackground(event.target.value as PaperBackground)} className="h-11 rounded-md border bg-background px-2">
-            <option value="blank">{h.blank}</option><option value="grid">{h.grid}</option><option value="lines">{h.lines}</option>
-        </select>
+        <InkPaperSettings {...props} />
         <Button type="button" className="min-h-11" variant="outline" onClick={props.undo} disabled={!props.canUndo}>{h.undo}</Button>
         <Button type="button" className="min-h-11" variant="outline" onClick={props.redo} disabled={!props.canRedo}>{h.redo}</Button>
         <Button type="button" className="min-h-11" variant="outline" onClick={props.clear} disabled={!props.hasInk}>{h.clear}</Button>
@@ -58,4 +50,21 @@ export function InkToolbar(props: InkToolbarProps) {
             <input type="checkbox" checked={props.pencilOnly} onChange={event => props.setPencilOnly(event.target.checked)} />{h.pencilOnly}
         </label>
     </fieldset>;
+}
+
+export function InkPaperSettings({ labelled = false, ...props }: Pick<InkToolbarProps, 'color' | 'setColor' | 'setEraser' | 'size' | 'setSize' | 'background' | 'setBackground'> & { labelled?: boolean }) {
+    const { t } = useLanguage();
+    const h = t.handwriting;
+    const fieldClass = labelled ? 'grid min-w-0 gap-1 text-xs text-muted-foreground' : 'contents';
+    return <>
+        <label className={fieldClass}>{labelled && h.color}<select aria-label={h.color} value={props.color} onChange={event => { props.setColor(event.target.value); props.setEraser(false); }} className="h-11 min-w-0 rounded-md border bg-background px-2 text-sm text-foreground">
+            <option value="#111827">{h.black}</option><option value="#1d4ed8">{h.blue}</option><option value="#b91c1c">{h.red}</option>
+        </select></label>
+        <label className={fieldClass}>{labelled && h.width}<select aria-label={h.width} value={props.size} onChange={event => props.setSize(Number(event.target.value))} className="h-11 min-w-0 rounded-md border bg-background px-2 text-sm text-foreground">
+            <option value={4}>{h.thin}</option><option value={7}>{h.medium}</option><option value={11}>{h.thick}</option>
+        </select></label>
+        <label className={fieldClass}>{labelled && h.background}<select aria-label={h.background} value={props.background} onChange={event => props.setBackground(event.target.value as PaperBackground)} className="h-11 min-w-0 rounded-md border bg-background px-2 text-sm text-foreground">
+            <option value="blank">{h.blank}</option><option value="grid">{h.grid}</option><option value="lines">{h.lines}</option>
+        </select></label>
+    </>;
 }

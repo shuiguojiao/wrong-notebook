@@ -64,7 +64,7 @@
 | `--nb-border` | `#c9d2e6` | 边框、分隔线 |
 | `--nb-divider-soft` | `#e3e8f3` | 卡内浅分隔线、骨架 |
 | `--nb-link` / `--nb-link-hover` | `#2b3a8f` / `#1e2a6b` | 链接与悬停 |
-| `--nb-note` | `#fff6a8` | 今天要复习的便签、手机作答抽屉 |
+| `--nb-note` | `#fff6a8` | 今天要复习的便签 |
 | `--nb-highlight` | `#ffe45c` | 预计时长、题号和“今天”荧光 |
 | `--nb-note-ink` / `--nb-note-muted` | `#4d3d00` / `#6b5d12` | 黄纸上的深字与辅助字 |
 | `--nb-note-accent` | `#8a7b2a` | 黄纸细节，不承担唯一状态信息 |
@@ -255,7 +255,7 @@ R3a 后端补充：连续天数读取既有奖励账本的补卡日，与真实�
 | 统计两类：`wrongAnswerStats.new/reviewing` 及说明、查看入口 | 合并为还没掌握 / `student.unmastered` | Still learning |
 | 已掌握：`notebook.mastered`、`filter.mastered` | 已掌握 / `student.mastered` | Mastered |
 | 开始复习：`review.start` | 开始复习 / `student.startReview` | Start reviewing |
-| 提交：`review.submit` | 提交，看看对不对 / `student.submitAnswer` | Submit and check my answer |
+| 今日复习核对答案 | 核对答案 / `review.checkResponse` | Check answer |
 | 对，有把握：`review.correctSure` | 会了，下一题 / `student.gotItNext` | Got it, next question |
 | 对，不太确定：`review.correctUnsure` | 还不太熟 / `student.notSureYet` | Not quite sure yet |
 | 做错了：`review.wrong`、`review.aiWrong` | 明天再见；差一点 / `student.seeTomorrow/closeTry` | See you tomorrow; Almost there |
@@ -315,18 +315,20 @@ S8 数据未接好前不显示假贴纸或假连续数；显示中性说明，�
 ## 10. 复习作答
 
 目的：材料与答案靠近，看完整题目后专心作答。
-结构：关闭与进度 → 材料和题目 → 打字 / 手写作答区 → 思路 → “提交，看看对不对”。
+顶部一行放「返回」、题号进度和「跳过」。右侧浅色答题纸按题型显示可点选的选项或手写纸，底部「核对答案」后进入对照。能识别的单选题可改选，多选题可增减选项。格式不完整时展示原题，学生可手写、点「手写作答」的箭头切换键盘或拍照。
 iPad 横屏左侧展示材料全文，右侧作答；参考稿比例 55:45，长题可自然滚动。
 iPad 竖屏单栏；手机材料默认摘要，可展开全文，作答区是底部非模态抽屉。
 抽屉支持收起、展开与键盘操作，展开材料不丢答案；不做必须拖动才能完成的交互。
-手写用横线纸，笔、橡皮、撤销至少 44px；更多工具继续可达。
+手写区默认是试卷上的整块白纸。工具栏下方用一道细线标示起笔区域，页面周围使用纯色背景。横线与方格可在工具设置里选用。作答方式、笔、橡皮、撤销、设置和展开共用页眉，窄屏允许换行。工具至少 44px，侧边细滚动条保留 24px 的拖动区。
 横竖屏切换保留笔迹坐标与内容；工具栏不得压住最后一行，底部留掌侧空间。
 作答阶段默认不显示原图。题目 `requiresImage` 为 true 或题干含“如图/下图/上图/图中/图示/见图/表中/下表/上表/表格/统计表”等提示词，且没有 SVG 配图或配图预览、有出处图时，在题干下显示次要按钮“看原图”，旁边小字“原图上可能有答案”；点击后打开对照阶段使用的同一出处查看器。已有配图或无出处图时隐藏按钮，对照阶段不变。
-符合条件的后期复习在标题旁显示「变式题」纸签。题干下的「看原题」只展开原题题干与配图；顶部「更多」可换成原题。生成失败时在卡片上提示「这次先做原题」。
+符合条件的后期复习在题面上方显示「变式题」标记。题干下的「看原题」只展开原题题干与配图；标记旁的「更多」可换成原题。生成失败时在卡片上提示「这次先做原题」。
 关键交互：空答案提示“先写下答案”；提交中防重复；离开未保存作答时沿用保护。
 S0–S8 仍一题一个答案，不根据“（1）”等文本正则假造多个判题字段。
 目标是每小问独立打字或手写、逐问判题；S9 完成数据与 AI 设计后再接入。
-截图：[iPad 02](images/student-ui/02-ipad-review.jpg)、[手机 09](images/student-ui/09-phone-review.jpg)。
+新版横屏页面使用同一组三角形示例展示点选与手写。[选择题页面](images/student-ui/daily-review-choice.png) · [手写页面](images/student-ui/daily-review-exam-paper.png) · [手写区细节](images/student-ui/daily-review-exam-paper-detail.png)
+
+早期设计稿见 [iPad 02](images/student-ui/02-ipad-review.jpg) 和 [手机 09](images/student-ui/09-phone-review.jpg)。
 
 ## 11. 作答对照
 

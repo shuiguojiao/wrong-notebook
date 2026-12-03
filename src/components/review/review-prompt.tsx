@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
@@ -13,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { ErrorItem } from '@/types/api';
 
-interface ReviewPromptProps { item: ErrorItem; submitted: boolean; original?: ErrorItem | null }
+interface ReviewPromptProps { questionTools?: ReactNode; stem?: string; item: ErrorItem; submitted: boolean; original?: ErrorItem | null }
 interface ReviewSourceProps { src: string; errorItemId?: string; needsCheck?: boolean }
 
 export function ReviewSource({ src, errorItemId, needsCheck = false }: ReviewSourceProps) {
@@ -34,14 +35,14 @@ export function ReviewSource({ src, errorItemId, needsCheck = false }: ReviewSou
 }
 
 /** 作答时仅为缺配图的图表题提供主动查看入口，对照时沿用原图卡。 */
-export function ReviewPrompt({ item, submitted, original }: ReviewPromptProps) {
+export function ReviewPrompt({ item, submitted, original, stem, questionTools }: ReviewPromptProps) {
     const { t } = useLanguage();
     const [hintCollapsed, setHintCollapsed] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [fullQuestion, setFullQuestion] = useState(false);
     const [longQuestion, setLongQuestion] = useState(false);
     const content = useRef<HTMLDivElement>(null);
-    const text = item.questionText || item.ocrText || '';
+    const text = stem ?? (item.questionText || item.ocrText || '');
     useLayoutEffect(() => {
         const element = content.current;
         if (!element || submitted) return;
@@ -60,6 +61,7 @@ export function ReviewPrompt({ item, submitted, original }: ReviewPromptProps) {
     const reminder = item.mistakeLesson?.trim();
     const hintText = reminder ? t.mistakeCause.lessonReminder.replace("{lesson}", () => reminder) : hint;
     const body = <>
+        {questionTools}
         <QuestionMeta questionType={item.questionType ? t.questionType.names[item.questionType] || item.questionType : null}
             difficulty={item.difficultyStars} />
         {submitted ? <>

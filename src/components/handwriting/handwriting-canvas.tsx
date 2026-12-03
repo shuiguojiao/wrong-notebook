@@ -1,7 +1,10 @@
 "use client";
 
 import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { InkToolbar } from '@/components/handwriting/ink-toolbar';
+import type { InkToolbarProps } from '@/components/handwriting/ink-toolbar';
+import { ReviewInkToolbar } from '@/components/handwriting/review-ink-toolbar';
 import { PaperScrollbar } from '@/components/handwriting/paper-scrollbar';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -13,6 +16,7 @@ import { changeStrokes, extendPaper, MAX_PAPER_HEIGHT, redoInk, undoInk } from '
 import type { InkHistory, PaperBackground } from '@/lib/handwriting/strokes';
 
 interface HandwritingCanvasProps {
+    inkHeading?: ReactNode;
     onExpand?: () => void;
     onPhoto?: () => void;
     expanded?: boolean;
@@ -25,7 +29,7 @@ interface HandwritingCanvasProps {
     defaultBackground?: PaperBackground;
 }
 /** 独立纸高和固定侧轨占位，转屏或切换 Pencil 模式仅调整投影，不改写原始点。 */
-export function HandwritingCanvas({ history, onChange, onPenActivity, readOnly = false, compact = false, review = false, defaultBackground = 'blank', onExpand, onPhoto, expanded = false }: HandwritingCanvasProps) {
+export function HandwritingCanvas({ inkHeading, history, onChange, onPenActivity, readOnly = false, compact = false, review = false, defaultBackground = 'blank', onExpand, onPhoto, expanded = false }: HandwritingCanvasProps) {
     const { t } = useLanguage();
     const paperId = useId();
     const viewport = useInkViewport();
@@ -36,18 +40,18 @@ export function HandwritingCanvas({ history, onChange, onPenActivity, readOnly =
     const [size, setSize] = useState(4);
     const [background, setBackground] = useState<PaperBackground>(defaultBackground);
     const { canvas, surface, ...events } = useInkCanvas({ history, onChange, onPenActivity, readOnly, pencilOnly, eraser, color, size, background,
-        onPen });
+        wideRuled: !!inkHeading, onPen });
     const full = (paper.height ?? 0) >= MAX_PAPER_HEIGHT;
     const paperCss = paper.height && paper.width ? paper.height * paper.width / 1000 : undefined;
-    const toolbar = <div className={review ? "review-ink-tools" : "mb-2"}>
-        <InkToolbar review={review} compact={compact} onExpand={onExpand} expanded={expanded}
-            {...{ pencilOnly, setPencilOnly, eraser, setEraser, color, setColor, size, setSize, background, setBackground, readOnly }}
-            undo={() => onChange(undoInk(history))} redo={() => onChange(redoInk(history))}
-            clear={() => onChange(changeStrokes(history, []))}
-            canUndo={history.past.length > 0} canRedo={history.future.length > 0} hasInk={history.strokes.length > 0} />
-    </div>;
-    return <div className={review ? "review-ink flex min-h-0 flex-1 flex-col" : compact ? "relative flex min-h-0 flex-1 flex-col" : "flex min-h-0 flex-1 flex-col"}>
-        {toolbar}
+    const tools: InkToolbarProps = {
+        review, compact, onExpand, expanded, pencilOnly, setPencilOnly, eraser, setEraser, color, setColor, size, setSize, background, setBackground, readOnly,
+        undo: () => onChange(undoInk(history)), redo: () => onChange(redoInk(history)), clear: () => onChange(changeStrokes(history, [])),
+        canUndo: history.past.length > 0, canRedo: history.future.length > 0, hasInk: history.strokes.length > 0,
+    };
+    return <div data-review-ink-sheet={inkHeading ? true : undefined} className={review ? "review-ink flex min-h-0 flex-1 flex-col" : compact ? "relative flex min-h-0 flex-1 flex-col" : "flex min-h-0 flex-1 flex-col"}>
+        <div className={review ? 'review-ink-tools' : 'mb-2'}>
+            {inkHeading ? <ReviewInkToolbar {...tools} heading={inkHeading} /> : <InkToolbar {...tools} />}
+        </div>
         {!compact && <p className="py-2 text-xs text-muted-foreground">{readOnly ? t.handwriting.readOnly : pencilOnly ? t.handwriting.scrollHint : t.handwriting.drawHint}</p>}
         <div className={`ink-paper-frame flex min-h-0 ${review ? 'min-h-[160px] flex-1' : compact ? 'min-h-[220px] flex-1 lg:landscape:h-[var(--ink-height,48dvh)] lg:landscape:min-h-[240px] lg:landscape:flex-none' : 'min-h-[320px] h-[55dvh] lg:h-[var(--ink-height,55dvh)] lg:min-h-[240px] lg:flex-none'}`}>
             <div ref={viewport} id={paperId} data-ink-scroll className={`${review ? 'review-ink-paper ' : ''}relative min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-md border`}>

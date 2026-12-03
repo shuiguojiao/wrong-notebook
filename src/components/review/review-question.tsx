@@ -62,25 +62,26 @@ export function ReviewQuestion({ item, variant, index, total, remainingMinutes, 
     const progress = t.student.reviewProgress.replace('{subject}', brave ? t.rewards.braveSessionTitle : item.subjectName || t.review.subjectUnknown)
         .replace('{current}', String(index + 1)).replace('{total}', String(total));
     const title = remainingMinutes == null ? progress : `${progress} · ${t.student.reviewRemaining.replace('{minutes}', String(remainingMinutes))}`;
-    return <FocusCard className="review-focus-layout" title={title}
-        titleBadge={wantsVariant && variant !== null && <span className="student-sticker inline-block rounded-full border bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">{t.review.variantBadge}</span>}
-        progress={index / total * 100} closeLabel={t.review.close} closeDisabled={disabled || state.busy}
+    const variantTools = wantsVariant && variant !== null && <div className="flex items-center gap-2">
+        <span className="rounded-full bg-secondary px-2 py-1 text-xs text-secondary-foreground">{t.review.variantBadge}</span>
+        {!state.submitted && <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-11" aria-label={t.review.variantMore} disabled={disabled || state.busy}>
+                <Ellipsis aria-hidden="true" />
+            </Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11" onSelect={() => void switchToOriginal()}>
+                {t.review.switchToOriginal}
+            </DropdownMenuItem></DropdownMenuContent>
+        </DropdownMenu>}
+    </div>;
+    const counter = t.review.questionCounter.replace('{current}', String(index + 1)).replace('{total}', String(total));
+    return <FocusCard className="review-focus-layout" title={counter} titleHint={title} backLabel={t.common.back}
+        progress={index / total * 100} closeDisabled={disabled || state.busy}
         onClose={() => { if (!disabled && !state.busy) void leave(false); }}
-        headerActions={!state.submitted && <div className="flex flex-wrap justify-end gap-2">
-            {wantsVariant && variant !== null && <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-11" aria-label={t.review.variantMore} disabled={disabled || state.busy}>
-                    <Ellipsis aria-hidden="true" />
-                </Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11" onSelect={() => void switchToOriginal()}>
-                    {t.review.switchToOriginal}
-                </DropdownMenuItem></DropdownMenuContent>
-            </DropdownMenu>}
-            <Button variant="ghost" className="min-h-11" disabled={disabled || state.busy || error}
-                onClick={() => void leave(true)}>{t.review.skip}</Button>
-        </div>}>
-        {generating ? <p role="status" className="py-8 text-center">{t.common.loading}</p> : <>
+        headerActions={!state.submitted && <Button variant="ghost" className="min-h-11" disabled={disabled || state.busy || error}
+            onClick={() => void leave(true)}>{t.review.skip}</Button>}>
+        {generating ? <>{variantTools}<p role="status" className="py-8 text-center">{t.common.loading}</p></> : <>
             {shownVariant === null && <p role="status" className="mb-3 text-sm text-muted-foreground">{t.review.variantFallback}</p>}
-            <OriginalReview key={shownVariant ? 'variant' : 'original'} active={active} id={item.id} variant={shownVariant ?? undefined}
+            <OriginalReview key={shownVariant ? 'variant' : 'original'} active={active} id={item.id} questionTools={variantTools} variant={shownVariant ?? undefined}
                 onSaved={onSaved} onStateChange={setState} revision={revision} disabled={disabled} />
         </>}
         {error && <p role="alert" className="text-destructive">{t.review.planMissing}</p>}

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { PencilLine } from 'lucide-react';
 import { AnswerSubmitButton } from '@/components/handwriting/answer-submit-button';
 import { SubmitUndoNotice } from '@/components/handwriting/submit-undo-notice';
-import { AnswerInput } from '@/components/handwriting/answer-input';
+import { ReviewAnswerEditor } from '@/components/review/review-answer-editor';
 import { MobileAnswerDrawer } from '@/components/review/mobile-answer-drawer';
 import { ReviewActionBar } from '@/components/review/review-action-bar';
 import { ReviewGraded } from '@/components/review/review-graded';
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useReleaseFocusShell } from '@/contexts/FocusShellContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { getReviewChoice } from '@/lib/review-choice';
 import { useInkGuard } from '@/lib/hooks/use-ink-guard';
 import { useOriginalReview } from '@/lib/hooks/use-original-review';
 import type { GeneratedReviewVariant } from '@/lib/hooks/use-review-variants';
@@ -20,6 +22,7 @@ import type { PracticeRecordResponse } from '@/types/api';
 
 export interface ReviewQuestionState { busy: boolean; submitted: boolean; dirty: boolean }
 interface OriginalReviewProps {
+    questionTools?: ReactNode;
     id: string;
     variant?: GeneratedReviewVariant;
     onSaved: (record: PracticeRecordResponse) => void;
@@ -30,13 +33,18 @@ interface OriginalReviewProps {
 }
 
 /** 卡片内原地切换作答与对照；提交撤回保留草稿，自评确认后才保存记录。 */
-export function OriginalReview({ id, variant, onSaved, onStateChange, revision = 0, disabled = false, active = true }: OriginalReviewProps) {
+export function OriginalReview({ id, questionTools, variant, onSaved, onStateChange, revision = 0, disabled = false, active = true }: OriginalReviewProps) {
     const { t } = useLanguage();
     const session = useOriginalReview(id, active, variant);
     const guard = useInkGuard();
     useReleaseFocusShell(active && !session.item && !!session.error);
     const [saving, setSaving] = useState(false);
     const [emptyAnswer, setEmptyAnswer] = useState(false);
+    const [supplement, setSupplement] = useState(false);
+    const text = session.item?.questionText || session.item?.ocrText || '';
+    const questionType = session.item?.questionType;
+    const choice = useMemo(() => getReviewChoice(text, questionType), [text, questionType]);
+    const answerError = emptyAnswer ? (choice ? t.review.chooseFirst : t.review.answerFirst) : null;
     // 后台判题不阻塞关闭和确认，只有处理作答图片和保存记录时算忙碌。
     const busy = session.exporting || session.photoBusy || saving;
     const dirty = !!(session.userAnswer.trim() || session.notes.trim() || session.ink.strokes.length || session.photos.length);
@@ -58,27 +66,24 @@ export function OriginalReview({ id, variant, onSaved, onStateChange, revision =
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     });
-    const submitButton = (mobile = false) => <AnswerSubmitButton guard={guard} onSubmit={submit} mobile={mobile}
-        disabled={disabled || busy} label={session.exporting ? t.common.loading : t.student.submitAnswer} />;
+    const submitButton = () => <AnswerSubmitButton guard={guard} onSubmit={submit}
+        disabled={disabled || busy} label={session.exporting ? t.common.loading : t.review.checkResponse} />;
     const { item } = session;
     if (!item) return <div role={session.error ? 'alert' : 'status'} className="space-y-3 py-8 text-center">
         <p>{session.error || t.common.loading}</p>
         {session.error && <Button variant="outline" onClick={session.retry}>{t.review.retry}</Button>}
     </div>;
     return <div className="review-answer-layout" data-answering={!session.submitted}>
-        <ReviewPrompt item={item} submitted={session.submitted} original={variant ? session.originalItem : null} />
+        <ReviewPrompt questionTools={questionTools} stem={choice && !session.submitted ? [choice.stem, choice.after].filter(Boolean).join('\n\n') : undefined} item={item} submitted={session.submitted} original={variant ? session.originalItem : null} />
         {session.submitted ? <ReviewGraded id={id} session={session} revision={revision} active={active}
-            disabled={disabled || saving} onSaved={onSaved} onBusyChange={value => { if (value) session.dismissSubmitUndo(); setSaving(value); }} /> : <MobileAnswerDrawer id={`review-answer-${id}`} error={emptyAnswer ? t.review.answerFirst : session.exportError} footer={
+            disabled={disabled || saving} onSaved={onSaved} onBusyChange={value => { if (value) session.dismissSubmitUndo(); setSaving(value); }} /> : <MobileAnswerDrawer id={`review-answer-${id}`} error={answerError || session.exportError} footer={
             <ReviewActionBar className="review-answer-action">
-                {submitButton(true)}
+                {submitButton()}
             </ReviewActionBar>}>
             <div className="flex min-h-0 flex-1 flex-col gap-3">
-                <AnswerInput key={id} question={{ text: item.questionText || item.ocrText || '', figureSvg: item.figureSvg, figureScale: item.figureScale, figureAlign: item.figureAlign }} photos={session.photos} onPhotosChange={value => { session.setPhotos(value); setEmptyAnswer(false); }} onPhotoBusyChange={session.setPhotoBusy}
-                    mode={session.answerMode} onModeChange={session.setAnswerMode} topAction={submitButton()} onPenActivity={guard.onPenActivity} variant="review" id={`review-answer-${id}`} value={session.userAnswer}
-                    onChange={value => { session.setUserAnswer(value); setEmptyAnswer(false); }}
-                    history={session.ink} onInkChange={value => { session.setInk(value); setEmptyAnswer(false); }}
-                    readOnly={disabled || session.exporting} error={session.exportError}
-                    validationError={emptyAnswer ? t.review.answerFirst : null} />
+                <ReviewAnswerEditor item={item} session={session} choice={choice} supplement={supplement} onSupplement={setSupplement}
+                    disabled={disabled || busy} error={answerError} clearError={() => setEmptyAnswer(false)}
+                    onPenActivity={guard.onPenActivity} expandedSubmit={submitButton()} />
                 <details>
                     <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
                         <PencilLine className="size-4" aria-hidden="true" />{t.review.writeNotes}

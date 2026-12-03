@@ -85,6 +85,15 @@ test('做错的题按计划出现在今日复习中，首页显示今天要复�
 
 
 // 界面用例拦截 AI 与记录接口；归属、来源及调度恢复由集成测试覆盖。
+const triangle = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="400" height="230">
+  <path d="M90 35V185H330Z" fill="#eff6ff" stroke="#34456a" stroke-width="2.5"/>
+  <path d="M90 173H102V185" fill="none" stroke="#34456a" stroke-width="1.5"/>
+  <g font-family="sans-serif" font-size="16" fill="#273551">
+    <text x="78" y="26">A</text><text x="71" y="204">O</text><text x="334" y="203">B</text>
+    <text x="40" y="117">2 cm</text><text x="180" y="212">4 cm</text>
+  </g>
+</svg>`;
+
 async function mockReview(page: Page, empty = false) {
     await page.route('**/api/review/due**', route => route.fulfill({ json: { dailyMinutes: 30, consumedMinutes: 0, remainingMinutes: 30, estimatedMinutes: empty ? 0 : 4, tomorrowMinutes: 4, todayDurationSec: 0, todayReviewed: 0, backlogHint: false, dayKey: 'review-ui:2026-11-08', items: empty ? [] : [
         { id: 'review-ui', estimatedSec: 240, subjectId: 'math', subjectName: '数学', questionPreview: '求 1+1', questionPreviewMarkdown: '求 $1+1$', nextReviewAt: '2026-11-08T00:00:00Z' },
@@ -112,13 +121,14 @@ test('手机专注复习：空提交提示、一步确认和最后一题撤销',
     await expect(page.locator('ol .katex')).toBeVisible();
     await page.getByRole('link', { name: '开始复习', exact: true }).click();
     const current = () => page.locator('[data-review-question]:visible');
-    await expect(current()).toContainText('数学 · 第 1 题 / 共 1 题');
+    await expect(current()).toContainText('第 1 / 1 题');
     await expect(page.getByRole('navigation')).toHaveCount(0);
-    const submit = page.getByRole('button', { name: '提交，看看对不对', exact: true }).filter({ visible: true });
+    const submit = page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true });
     await expect(submit).toBeEnabled();
     await submit.click();
     // Next 的路由播报也是 role=alert，按文字筛出表单提示
     await expect(page.getByRole('alert').filter({ hasText: '请先填写答案、手写作答或添加照片' })).toBeVisible();
+    await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('keyboard');
     await page.getByLabel('我的答案', { exact: true }).fill('2');
     await submit.click();
     await expect(current()).toContainText('做对了');
@@ -145,8 +155,9 @@ test('保存失败停留判题页，可重新确认', async ({ page }) => {
     await mockReview(page);
     await page.route('**/api/practice/record', route => route.fulfill({ status: 500, json: { message: '保存失败' } }));
     await page.goto('/review/session');
+    await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('keyboard');
     await page.getByLabel('我的答案', { exact: true }).fill('2');
-    await page.getByRole('button', { name: '提交，看看对不对', exact: true }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
     await page.getByRole('button', { name: '还不太熟', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: '保存' })).toBeVisible();
     await expect(page.getByRole('button', { name: '会了，下一题', exact: true })).toBeEnabled();
@@ -172,6 +183,7 @@ for (const viewport of [{ width: 1180, height: 820 }, { width: 820, height: 1180
         await expect(page.getByRole('button', { name: '看原图', exact: true })).toBeVisible();
         await expect(page.getByText('原图上可能有答案', { exact: true })).toBeVisible();
         await expect(page.locator('.review-prompt img')).toHaveCount(0);
+        await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('keyboard');
         await page.getByLabel('我的答案', { exact: true }).fill('2');
         await page.getByRole('button', { name: '看原图', exact: true }).click();
         const viewer = page.getByRole('dialog');
@@ -180,7 +192,7 @@ for (const viewport of [{ width: 1180, height: 820 }, { width: 820, height: 1180
         await viewer.getByRole('button', { name: '关闭', exact: true }).click();
         await expect(viewer).toHaveCount(0);
         await expect(page.getByLabel('我的答案', { exact: true })).toHaveValue('2');
-        await page.getByRole('button', { name: '提交，看看对不对', exact: true }).filter({ visible: true }).click();
+        await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
         await expect(page.getByRole('heading', { name: '试卷原图', exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: '看原图', exact: true })).toHaveCount(0);
     });
@@ -202,7 +214,7 @@ test('原题复习拍照裁剪后可直接提交进入对照', async ({ page }) 
     await page.setViewportSize({ width: 1180, height: 820 });
     await mockReview(page);
     await page.goto('/review/session');
-    await page.getByRole('tab', { name: /拍照|上传照片/ }).click();
+    await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('photo');
     // 复用其他拍照 E2E 已有的本地图片夹具。
     await page.locator('input[type="file"]:not([capture])').setInputFiles('src/__tests__/fixtures/images/math_test.png');
     const cropper = page.getByRole('dialog');
@@ -211,7 +223,7 @@ test('原题复习拍照裁剪后可直接提交进入对照', async ({ page }) 
     await expect(cropper).toBeHidden();
     await expect(page.getByRole('button', { name: '重拍', exact: true })).toBeVisible();
     const grading = page.waitForRequest(request => request.url().endsWith('/api/practice/grade') && request.method() === 'POST');
-    await page.getByRole('button', { name: '提交，看看对不对', exact: true }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
     const body = (await grading).postDataJSON();
     expect(body.answerImages).toHaveLength(1);
     expect(body.answerImages[0]).toMatch(/^data:image\/jpeg;base64,/);
@@ -221,22 +233,77 @@ test('原题复习拍照裁剪后可直接提交进入对照', async ({ page }) 
     await expect(page.getByRole('dialog').locator('img')).toBeVisible();
 });
 
-test('手写续纸变高，展开再收起仍保留笔迹', async ({ page }) => {
+test('手写续纸变高，展开再收起仍保留笔迹', async ({ page }, testInfo) => {
     await login(page);
     await page.setViewportSize({ width: 1180, height: 820 });
     await mockReview(page);
+    await page.route('**/api/error-items/review-ui', route => route.fulfill({ json: {
+        id: 'review-ui', questionType: 'solution', figureSvg: triangle,
+        questionText: '如图，△AOB 在 O 点处是直角。求三角形的面积，并写出计算过程。', answerText: '4 平方厘米',
+    } }));
     await page.goto('/review/session');
-    await page.getByRole('tab', { name: '手写', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '手写作答' })).toBeVisible();
     const canvas = page.getByLabel('手写作答画布', { exact: true });
     const paperHeight = async () => Number(await canvas.getAttribute('data-paper-height'));
     await expect.poll(paperHeight).toBeGreaterThan(0);
     const before = await paperHeight();
+    const paperSettings = page.getByRole('button', { name: '手写工具', exact: true });
+    const toolbar = page.getByRole('group', { name: '手写工具', exact: true });
+    const modes = page.getByRole('combobox', { name: '更多作答方式' });
+    const modeBox = (await modes.boundingBox())!;
+    const toolsBox = (await toolbar.boundingBox())!;
+    expect(Math.abs(toolsBox.y - modeBox.y)).toBeLessThan(4);
+    expect(toolsBox.height).toBeGreaterThanOrEqual(44);
     const rect = (await canvas.boundingBox())!;
-    await page.mouse.move(rect.x + 40, rect.y + 40);
-    await page.mouse.down();
-    await page.mouse.move(rect.x + 120, rect.y + 80, { steps: 8 });
-    await page.mouse.up();
-    await expect(canvas).toHaveAttribute('data-stroke-count', '1');
+    expect(rect.height).toBeGreaterThan(450);
+    const eraser = toolbar.getByRole('button', { name: '橡皮' });
+    await eraser.click();
+    await expect(eraser).toHaveAttribute('aria-pressed', 'true');
+    await toolbar.getByRole('button', { name: '笔', exact: true }).click();
+    await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+    await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
+        // 沿纸张中央取一列像素，验证实际绘制的是白纸，可以识别残留的横线或方格。
+        const context = element.getContext('2d')!;
+        const pixels = context.getImageData(Math.floor(element.width / 2), 0, 1, element.height).data;
+        return pixels.every(channel => channel === 255);
+    })).toBe(true);
+    // 用真实指针逐笔写出 S = ½ × 4 × 2 与下一行的面积，分数、运算符和单位都纳入撤销和续纸验证。
+    const strokes: [number, number][][] = [
+        [[47, 39], [43, 36], [37, 36], [32, 39], [31, 43], [34, 47], [41, 50], [43, 54], [41, 59], [36, 62], [29, 61], [26, 58]],
+        [[58, 46], [73, 45]], [[57, 54], [72, 53]],
+        [[91, 33], [97, 28], [95, 43]], [[83, 49], [107, 48]],
+        [[86, 58], [89, 54], [95, 54], [98, 57], [96, 61], [86, 70], [99, 68]],
+        [[119, 44], [132, 57]], [[132, 43], [119, 57]],
+        [[162, 36], [148, 53], [168, 52]], [[163, 39], [160, 62]],
+        [[182, 44], [195, 57]], [[195, 42], [182, 58]],
+        [[210, 42], [213, 37], [221, 35], [226, 39], [225, 44], [219, 51], [208, 61], [228, 59]],
+        [[58, 99], [73, 98]], [[57, 107], [72, 106]],
+        [[102, 89], [88, 106], [108, 105]], [[103, 91], [100, 115]],
+        [[135, 102], [132, 99], [126, 100], [122, 106], [122, 111], [126, 114], [133, 112]],
+        [[140, 100], [138, 114], [140, 106], [145, 100], [149, 100], [149, 106], [147, 113], [150, 105], [155, 99], [159, 100], [158, 114]],
+        [[165, 91], [169, 87], [174, 88], [174, 92], [165, 100], [175, 99]],
+    ];
+    for (const [start, ...points] of strokes) {
+        await page.mouse.move(rect.x + start[0], rect.y + start[1]);
+        await page.mouse.down();
+        for (const [x, y] of points) await page.mouse.move(rect.x + x, rect.y + y);
+        await page.mouse.up();
+    }
+    await expect(canvas).toHaveAttribute('data-stroke-count', String(strokes.length));
+    await page.screenshot({ path: testInfo.outputPath('单题手写.png') });
+    await page.locator('.review-drawer .review-response').screenshot({ path: testInfo.outputPath('手写区.png') });
+    await toolbar.getByRole('button', { name: '撤销' }).click();
+    await expect(canvas).toHaveAttribute('data-stroke-count', String(strokes.length - 1));
+    await paperSettings.click();
+    await expect(page.getByLabel('纸张背景')).toBeVisible();
+    await expect(page.getByLabel('纸张背景')).toHaveValue('blank');
+    await page.getByLabel('纸张背景').selectOption('grid');
+    await page.getByLabel('纸张背景').selectOption('lines');
+    await page.getByLabel('纸张背景').selectOption('blank');
+    await page.getByRole('button', { name: '重做' }).click();
+    await expect(canvas).toHaveAttribute('data-stroke-count', String(strokes.length));
+    await paperSettings.click();
+    await expect(page.getByLabel('纸张背景')).toBeHidden();
     await page.getByRole('button', { name: '再来一页', exact: true }).click();
     await expect.poll(paperHeight).toBeGreaterThan(before);
     const after = await paperHeight();
@@ -245,7 +312,7 @@ test('手写续纸变高，展开再收起仍保留笔迹', async ({ page }) => 
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: '收起', exact: true }).first().click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(canvas).toHaveAttribute('data-stroke-count', '1');
+    await expect(canvas).toHaveAttribute('data-stroke-count', String(strokes.length));
     expect(await paperHeight()).toBe(after);
 });
 
@@ -271,11 +338,49 @@ test('复习一题后收工显示这次的能量豆', async ({ page }) => {
         rewards: [{ type: 'review', points: 1, meta: {}, createdAt: new Date().toISOString() }],
     } }));
     await page.goto('/review/session');
+    await page.getByRole('combobox', { name: '更多作答方式' }).selectOption('keyboard');
     await page.getByLabel('我的答案', { exact: true }).fill('2');
-    await page.getByRole('button', { name: '提交，看看对不对', exact: true }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
     await page.getByRole('button', { name: '会了，下一题', exact: true }).click();
     const rewards = page.getByRole('region', { name: '这次的能量豆' });
     await expect(rewards).toBeVisible();
     await expect(rewards).toContainText('合计 1 颗');
     await expect(rewards).toContainText('现在一共 1 颗');
 });
+
+for (const multiple of [false, true]) {
+    test(`iPad 单题复习直接点选${multiple ? '多选' : '单选'}，手动核对后记录答案`, async ({ page }, testInfo) => {
+        await login(page);
+        await page.setViewportSize({ width: 1180, height: 820 });
+        await mockReview(page);
+        const expected = multiple ? 'AC' : 'B';
+        await page.route('**/api/error-items/review-ui', route => route.fulfill({ json: {
+            id: 'review-ui', questionType: multiple ? 'multiple_choice' : 'single_choice',
+            questionText: multiple ? '下列哪些数是质数？\nA. 2 B. 4 C. 7 D. 9' : '如图，直角三角形 AOB 的两条直角边分别长 2 cm 和 4 cm。它的面积是多少？\nA. 2 cm² B. 4 cm² C. 6 cm² D. 8 cm²',
+            figureSvg: multiple ? null : triangle, answerText: expected, originalImageUrl: '',
+        } }));
+        await page.goto('/review/session');
+        const options = page.getByRole(multiple ? 'checkbox' : 'radio');
+        await expect(options).toHaveCount(4);
+        await page.locator('.review-drawer fieldset label').nth(2).click();
+        if (multiple) await page.locator('.review-drawer fieldset label').nth(0).click();
+        else {
+            await page.locator('.review-drawer fieldset label').nth(1).click();
+            await expect(options.nth(2)).not.toBeChecked();
+        }
+        await expect(page.getByRole('button', { name: '核对答案', exact: true })).toBeVisible();
+        await expect(page.getByText('做对了', { exact: true })).toHaveCount(0);
+        const question = await page.locator('.review-prompt').boundingBox();
+        const panel = await page.locator('.review-drawer').boundingBox();
+        const button = await page.getByRole('button', { name: '核对答案', exact: true }).boundingBox();
+        expect(panel!.x).toBeGreaterThan(question!.x + question!.width - 1);
+        expect(button!.x).toBeGreaterThan(panel!.x + panel!.width / 2);
+        expect(button!.y + button!.height).toBeLessThanOrEqual(820);
+        await page.screenshot({ path: testInfo.outputPath('单题点选.png') });
+        await page.getByRole('button', { name: '核对答案', exact: true }).click();
+        await expect(page.locator('[data-kind="mine"]')).toContainText(expected);
+        const saved = page.waitForRequest(r => r.url().endsWith('/api/practice/record') && r.method() === 'POST');
+        await page.getByRole('button', { name: '会了，下一题' }).click();
+        expect((await saved).postDataJSON().userAnswer).toBe(expected);
+    });
+}

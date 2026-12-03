@@ -19,12 +19,14 @@ import type { AppConfig, ErrorItem } from '@/types/api';
  */
 export function useOriginalReview(id: string, active = true, variant?: GeneratedReviewVariant) {
     const { t, language } = useLanguage();
-    const handwriting = useHandwrittenAnswer();
+    const handwriting = useHandwrittenAnswer({ mode: 'handwriting' });
     const undo = useSubmitUndo();
     const [originalItem, setItem] = useState<ErrorItem | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [retry, setRetry] = useState(0);
-    const [userAnswer, setUserAnswer] = useState('');
+    const [typedAnswer, setUserAnswer] = useState('');
+    const [choiceAnswer, setChoiceAnswer] = useState('');
+    const userAnswer = [choiceAnswer, typedAnswer].filter(Boolean).join('\n');
     const [notes, setNotes] = useState('');
     const [grading, setGrading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
@@ -94,6 +96,6 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
         timer.resume();
     }
 
-    return { retakePhoto: () => restoreAnswer(true), canUndoSubmit: undo.canUndo, undoSubmit: () => restoreAnswer(false), dismissSubmitUndo: undo.dismiss, item, originalItem, variant, error, retry: () => setRetry(value => value + 1), userAnswer, setUserAnswer, notes, setNotes,
+    return { retakePhoto: () => restoreAnswer(true), canUndoSubmit: undo.canUndo, undoSubmit: () => restoreAnswer(false), dismissSubmitUndo: undo.dismiss, item, originalItem, variant, error, retry: () => setRetry(value => value + 1), userAnswer, typedAnswer, setUserAnswer, choiceAnswer, setChoiceAnswer, notes, setNotes,
         ...handwriting, durationSec, grading, submitted, graded, localMatched, gradeFailed, submit };
 }

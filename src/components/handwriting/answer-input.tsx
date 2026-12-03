@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { useLanguage } from '@/contexts/LanguageContext';
-import type { InkHistory } from '@/lib/handwriting/strokes';
+import type { InkHistory, PaperBackground } from '@/lib/handwriting/strokes';
 
 export type AnswerInputMode = 'keyboard' | 'handwriting' | 'photo';
 
@@ -23,9 +23,14 @@ interface AnswerInputProps {
     mode?: AnswerInputMode;
     onModeChange?: (mode: AnswerInputMode) => void;
     topAction?: ReactNode;
+    /** 本题由外部的作答方式菜单控制；展开手写时仍提供提交。 */
+    externalModePicker?: boolean;
+    inkHeading?: ReactNode;
+    defaultPaper?: PaperBackground;
     onPenActivity?: (down: boolean) => void;
     id: string;
     value: string;
+    maxLength?: number;
     onChange: (value: string) => void;
     history: InkHistory;
     onInkChange: (history: InkHistory) => void;
@@ -35,7 +40,7 @@ interface AnswerInputProps {
     variant?: "default" | "card" | "review";
     validationError?: string | null;
 }
-export function AnswerInput({ photos, onPhotosChange, onPhotoBusyChange, mode: controlledMode, onModeChange, id, value, onChange, history, onInkChange, readOnly, error, compact = false, variant = "default", validationError, topAction, onPenActivity, question, submitted = false }: AnswerInputProps) {
+export function AnswerInput({ photos, onPhotosChange, onPhotoBusyChange, mode: controlledMode, onModeChange, id, value, maxLength = 5000, onChange, history, onInkChange, readOnly, error, compact = false, variant = "default", validationError, topAction, externalModePicker = false, inkHeading, defaultPaper, onPenActivity, question, submitted = false }: AnswerInputProps) {
     const { t } = useLanguage();
     const [expanded, setExpanded] = useState(false);
     const [localMode, setLocalMode] = useState<AnswerInputMode>('keyboard');
@@ -52,6 +57,7 @@ export function AnswerInput({ photos, onPhotosChange, onPhotoBusyChange, mode: c
     const photoLabel = desktop ? t.handwriting.uploadPhoto : t.handwriting.photo;
     const textarea = useRef<HTMLTextAreaElement>(null);
     const card = variant !== 'default';
+    const hasTabs = card && !externalModePicker;
     const review = variant === 'review';
     useLayoutEffect(() => {
         if (!card || review || mode !== 'keyboard' || !textarea.current) return;
@@ -69,8 +75,8 @@ export function AnswerInput({ photos, onPhotosChange, onPhotoBusyChange, mode: c
     const dots = (label: string, filled: boolean) => <span className="inline-flex items-center gap-1.5">{label}
         {filled && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}</span>;
     return <div className={review ? "review-answer-input" : "flex flex-1 flex-col gap-3"}>
-        {review && <h3 className="font-title text-lg font-semibold">{t.student.myAnswer}</h3>}
-        <div className="answer-input-heading flex flex-wrap items-center justify-between gap-2">
+        {review && !externalModePicker && <h3 className="font-title text-lg font-semibold">{t.student.myAnswer}</h3>}
+        {!externalModePicker && <div className="answer-input-heading flex flex-wrap items-center justify-between gap-2">
             {card ? <SegmentedControl size="compact" aria-label={t.handwriting.inputMode} value={mode} onChange={setMode}
                 options={[
                     { value: 'keyboard', label: dots(t.review.typing, !!value.trim()), id: `${id}-typing-tab`, panelId: `${id}-typing-panel` },
@@ -82,21 +88,21 @@ export function AnswerInput({ photos, onPhotosChange, onPhotoBusyChange, mode: c
                 <Button type="button" className="min-h-11" variant={mode === 'photo' ? 'secondary' : 'outline'} aria-pressed={mode === 'photo'} onClick={() => setMode('photo')}>{dots(photoLabel, !!photos.length)}</Button>
             </div>}
             {topAction && <div className="answer-submit-top ml-auto hidden md:block">{topAction}</div>}
-        </div>
+        </div>}
         {!card && !compact && <p className="text-xs text-muted-foreground">{t.handwriting.combinedHint}</p>}
-        <div id={card ? `${id}-typing-panel` : undefined} role={card ? 'tabpanel' : undefined} aria-labelledby={card ? `${id}-typing-tab` : undefined} hidden={mode !== 'keyboard'} className={review ? 'review-typing-panel' : compact && mode === 'keyboard' ? 'flex min-h-0 flex-1 flex-col' : undefined}>
+        <div id={card ? `${id}-typing-panel` : undefined} role={hasTabs ? 'tabpanel' : undefined} aria-labelledby={hasTabs ? `${id}-typing-tab` : undefined} hidden={mode !== 'keyboard'} className={review ? 'review-typing-panel' : compact && mode === 'keyboard' ? 'flex min-h-0 flex-1 flex-col' : undefined}>
             <label className={compact || card ? "sr-only" : "mb-2 block font-medium"} htmlFor={id}>{review ? t.student.myAnswer : t.app.yourAnswer}</label>
-            <Textarea ref={textarea} id={id} value={value} onChange={event => onChange(event.target.value)} maxLength={5000} disabled={readOnly}
+            <Textarea ref={textarea} id={id} value={value} onChange={event => onChange(event.target.value)} maxLength={maxLength} disabled={readOnly}
                 rows={card ? 3 : 4} placeholder={card ? t.review.answerPlaceholder : undefined}
                 aria-invalid={validationError ? true : undefined} aria-describedby={validationError ? `${id}-error` : undefined}
                 className={review ? 'review-answer-textarea field-sizing-fixed resize-none text-base leading-7 md:text-base' : card ? 'field-sizing-fixed resize-none overflow-y-auto text-base leading-6 md:text-base' : compact ? 'min-h-40 flex-1 field-sizing-fixed' : undefined} />
         </div>
-        <div id={card ? `${id}-ink-panel` : undefined} role={card ? 'tabpanel' : undefined} aria-labelledby={card ? `${id}-ink-tab` : undefined} className={mode === 'handwriting' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
+        <div id={card ? `${id}-ink-panel` : undefined} role={hasTabs ? 'tabpanel' : undefined} aria-labelledby={hasTabs ? `${id}-ink-tab` : undefined} className={mode === 'handwriting' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
             <InkWorkspace expanded={expanded && !submitted} onCollapse={() => setExpanded(false)} question={question} submit={topAction} error={validationError || error}>
-                <HandwritingCanvas onExpand={() => setExpanded(value => !value)} expanded={expanded && !submitted} onPhoto={() => { setExpanded(false); setMode('photo'); }} history={history} onChange={onInkChange} onPenActivity={onPenActivity} readOnly={readOnly} compact={compact || card} review={review} defaultBackground={review ? 'lines' : 'blank'} />
+                <HandwritingCanvas inkHeading={inkHeading} onExpand={() => setExpanded(value => !value)} expanded={expanded && !submitted} onPhoto={() => { setExpanded(false); setMode('photo'); }} history={history} onChange={onInkChange} onPenActivity={onPenActivity} readOnly={readOnly} compact={compact || card} review={review} defaultBackground={defaultPaper ?? (review ? 'lines' : 'blank')} />
             </InkWorkspace>
         </div>
-        <div id={card ? `${id}-photo-panel` : undefined} role={card ? 'tabpanel' : undefined} aria-labelledby={card ? `${id}-photo-tab` : undefined} hidden={mode !== 'photo'} className="min-w-0 overflow-y-auto">
+        <div id={card ? `${id}-photo-panel` : undefined} role={hasTabs ? 'tabpanel' : undefined} aria-labelledby={hasTabs ? `${id}-photo-tab` : undefined} hidden={mode !== 'photo'} className="min-w-0 overflow-y-auto">
             <PhotoAnswer photos={photos} onChange={onPhotosChange} onBusyChange={onPhotoBusyChange} readOnly={readOnly} />
         </div>
         {validationError && <p id={`${id}-error`} role="alert" className="text-sm text-destructive">{validationError}</p>}

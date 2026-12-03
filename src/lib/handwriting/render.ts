@@ -14,16 +14,23 @@ export function drawStrokes(context: CanvasRenderingContext2D, strokes: InkStrok
         context.fill();
     }
 }
-export function drawPaper(context: CanvasRenderingContext2D, background: PaperBackground, height: number) {
+export function drawPaper(context: CanvasRenderingContext2D, background: PaperBackground, height: number, wideRuled = false) {
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, PAGE_WIDTH, height);
     if (background === 'blank') return;
-    context.strokeStyle = '#dbe3ed';
+    const ruled = wideRuled && background === 'lines';
+    const step = ruled ? 68 : 40;
+    context.strokeStyle = ruled ? '#d1dce6' : '#dbe3ed';
     context.lineWidth = 1;
     context.beginPath();
-    for (let y = 40; y < height; y += 40) { context.moveTo(0, y); context.lineTo(PAGE_WIDTH, y); }
+    for (let y = step; y < height; y += step) { context.moveTo(0, y); context.lineTo(PAGE_WIDTH, y); }
     if (background === 'grid') for (let x = 40; x < PAGE_WIDTH; x += 40) { context.moveTo(x, 0); context.lineTo(x, height); }
     context.stroke();
+    if (ruled) {
+        // 左页边线与横线都按纸张坐标绘制，展开、旋转和滚动时与笔迹一同缩放。
+        context.strokeStyle = '#d7c4b9';
+        context.beginPath(); context.moveTo(53, 0); context.lineTo(53, height); context.stroke();
+    }
 }
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) => new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('IMAGE_EXPORT_FAILED')), type, quality);

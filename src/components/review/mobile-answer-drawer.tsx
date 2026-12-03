@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { NoteCard } from '@/components/student/note-card';
+import { PaperCard } from '@/components/student/paper-card';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -48,7 +48,7 @@ export function MobileAnswerDrawer({ id, children, footer, error }: MobileAnswer
         };
     }, []);
     return <div ref={drawer} className="review-drawer" data-drawer-size={size}>
-        <NoteCard className="review-response">
+        <PaperCard className="review-response">
             <Button type="button" variant="ghost" className="review-drawer-handle" aria-controls={`${id}-body`}
                 aria-expanded={size !== 'collapsed'} aria-label={size === 'expanded' ? t.student.collapseAnswer : t.student.expandAnswer}
                 onClick={event => {
@@ -82,6 +82,6 @@ export function MobileAnswerDrawer({ id, children, footer, error }: MobileAnswer
             <div id={`${id}-body`} className="review-answer-body">{children}</div>
             {size === 'collapsed' && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             {footer}
-        </NoteCard>
+        </PaperCard>
     </div>;
 }

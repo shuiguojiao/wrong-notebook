@@ -47,6 +47,11 @@ async function click(text: string) {
     expect(button).toBeTruthy(); await act(async () => button!.click());
 }
 
+async function reviewMode(value: string) {
+    const control = container.querySelector<HTMLSelectElement>('[aria-label="更多作答方式"]')!;
+    await act(async () => { control.value = value; control.dispatchEvent(new Event('change', { bubbles: true })); });
+}
+
 describe('两类作答会话的手写提交', () => {
     it.each(['original', 'practice'] as const)('%s 照片可单独提交，手写在前、照片在后，展示用拼接图', async mode => {
         await renderProbe();
@@ -90,16 +95,20 @@ describe('两类作答会话的手写提交', () => {
         await act(async () => root.render(<LanguageProvider>{mode === 'original'
             ? <OriginalReview id="item-1" onSaved={vi.fn()} />
             : <PracticeSession errorItemId="item-1" embedded />}</LanguageProvider>));
-        if (mode === 'original') await click('提交，看看对不对');
-        await click('拍照'); await click('加入测试照片');
+        if (mode === 'original') {
+            await click('核对答案');
+            await reviewMode('photo');
+        } else await click('拍照');
+        await click('加入测试照片');
         expect(container.querySelector('[role="alert"]')?.textContent ?? '').not.toContain('请先填写答案');
-        await click('提交，看看对不对');
+        await click(mode === 'original' ? '核对答案' : '提交，看看对不对');
         const date = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 4000);
         await click('看不清，重拍一张');
         date.mockRestore();
         const photoTab = container.querySelector<HTMLButtonElement>('[id$="photo-tab"]');
         const photoButton = [...container.querySelectorAll('button')].find(node => node.textContent === '拍照');
-        expect(photoTab?.getAttribute('aria-selected') ?? photoButton?.getAttribute('aria-pressed')).toBe('true');
+        if (mode === 'original') expect(container.querySelector('h3')?.textContent).toBe('拍照');
+        else expect(photoTab?.getAttribute('aria-selected') ?? photoButton?.getAttribute('aria-pressed')).toBe('true');
         expect(container.querySelector('[data-photo-count]')?.getAttribute('data-photo-count')).toBe('1');
         expect(container.textContent).not.toContain('看不清，重拍一张');
         expect(mocks.post.mock.calls.every(call => call[0] === '/api/practice/grade')).toBe(true);
@@ -245,26 +254,34 @@ describe('两类作答会话的手写提交', () => {
         await act(async () => root.render(<LanguageProvider>{mode === 'original'
             ? <OriginalReview id="item-1" onSaved={vi.fn()} onStateChange={vi.fn()} />
             : <PracticeSession errorItemId="item-1" embedded />}</LanguageProvider>));
-        const top = container.querySelector('.answer-submit-top')!;
-        expect(top.className).toContain('md:block');
-        expect(top.closest('.answer-input-heading')).toBeTruthy();
-        expect(top.querySelector('button')?.className).toContain('min-h-11');
-        expect(top.querySelector('button')?.className).not.toContain('w-full');
-        await click('手写'); expect(container.querySelector('canvas')).toBeTruthy();
-        expect(container.querySelector<HTMLSelectElement>('[aria-label="纸张背景"]')?.value).toBe(mode === 'original' ? 'lines' : 'blank');
-        await click(mode === 'original' ? '打字' : '键盘'); expect(container.querySelector('textarea')).toBeTruthy();
+        if (mode === 'original') {
+            expect(container.querySelector('.review-answer-action button')?.textContent).toBe('核对答案');
+            expect(container.querySelector('h3')?.textContent).toBe('手写作答');
+        } else {
+            const top = container.querySelector('.answer-submit-top')!;
+            expect(top.className).toContain('md:block');
+            expect(top.closest('.answer-input-heading')).toBeTruthy();
+            expect(top.querySelector('button')?.className).toContain('min-h-11');
+            expect(top.querySelector('button')?.className).not.toContain('w-full');
+            await click('手写');
+        }
+        expect(container.querySelector('canvas')).toBeTruthy();
+        expect(container.querySelector<HTMLSelectElement>('[aria-label="纸张背景"]')?.value).toBe('blank');
+        if (mode === 'original') await reviewMode('keyboard'); else await click('键盘');
+        expect(container.querySelector('textarea')).toBeTruthy();
     });
     it.each(['original', 'practice'] as const)('%s 界面提交后显示独立撤回按钮，点击恢复原文字且不写记录', async mode => {
         mocks.post.mockReturnValue(new Promise(() => {}));
         await act(async () => root.render(<LanguageProvider>{mode === 'original'
             ? <OriginalReview id="item-1" onSaved={vi.fn()} />
             : <PracticeSession errorItemId="item-1" embedded />}</LanguageProvider>));
+        if (mode === 'original') await reviewMode('keyboard');
         const field = container.querySelector<HTMLTextAreaElement>('textarea')!;
         await act(async () => {
             Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, '保留作答');
             field.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        await click('提交，看看对不对');
+        await click(mode === 'original' ? '核对答案' : '提交，看看对不对');
         expect(container.querySelector('.submit-undo-notice')?.textContent).toBe('撤回，继续写');
         expect(container.querySelector('.review-undo-notice')).toBeNull();
         await click('撤回，继续写');

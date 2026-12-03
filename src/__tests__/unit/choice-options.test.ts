@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { splitChoiceOptions } from '@/lib/print/choice-options';
+import { getReviewChoice } from '@/lib/review-choice';
 
 describe('splitChoiceOptions', () => {
     it('短选项逐行排列时拆出并排成 4 列', () => {
@@ -53,5 +54,24 @@ describe('splitChoiceOptions', () => {
         expect(splitChoiceOptions('已知 A、B、C 三点共线，求证：AB+BC=AC。')).toBeNull();
         // C 选项跨两行，后面的续行无法判断归属
         expect(splitChoiceOptions('下列正确的是\nA. 1\nB. 2\nC. 第一行\n第二行')).toBeNull();
+    });
+});
+
+describe('复习选项', () => {
+    it('题型优先；旧题依据明确问法推断，无提示时允许点选一项或多项', () => {
+        const options = '\nA. 甲 B. 乙 C. 丙';
+        expect(getReviewChoice('下列哪一项正确？' + options)?.kind).toBe('single_choice');
+        expect(getReviewChoice('图上有哪些点？' + options)?.kind).toBe('multiple_choice');
+        expect(getReviewChoice('给定一个三角形。' + options)?.kind).toBeNull();
+        expect(getReviewChoice('下列哪些正确？' + options, '单选题')?.kind).toBe('single_choice');
+        expect(getReviewChoice('请分别解释' + options, 'solution')).toBeNull();
+    });
+    it('支持同行、二选一及超过四项的题，公式中的命令原样保留', () => {
+        const layout = splitChoiceOptions('单选题\n(A) $x \\neq 0$ (B) 2', 'review');
+        expect(layout?.options.map(option => option.content)).toEqual(['$x \\neq 0$', '2']);
+        expect(splitChoiceOptions('多选题\nA. 一 B. 二 C. 三 D. 四 E. 五', 'review')?.options).toHaveLength(5);
+    });
+    it.each(['题干\nA. 1 B. 2 D. 4', '题干\nA. 甲\nB.\nC. 丙', '题干\nA. a\nB. b\nC. c\n(2) 第二题\nA. a\nB. b'])('格式不完整或有多个选项组时保留原文', text => {
+        expect(splitChoiceOptions(text, 'review')).toBeNull();
     });
 });

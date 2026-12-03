@@ -118,7 +118,7 @@ S6 的本内复习依赖 S4 的队列筛选；S7 复用 S5 对照和 S3 照片�
 - 改 `src/components/review/original-review.tsx`、`review-prompt.tsx`、`review-graded.tsx`、`review-question.tsx`、`review-action-bar.tsx`、`src/app/review/session/page.tsx` 和 `globals.css`，解除半屏限制。
 - 新增 `src/components/review/mobile-answer-drawer.tsx`；iPad 横屏全文与作答 55:45，竖屏单栏，手机非模态抽屉；打开键盘后材料和提交仍可达。
 - 改 `src/components/handwriting/answer-input.tsx`、`handwriting-canvas.tsx`、`ink-toolbar.tsx`；复用 `src/lib/hooks/use-ink-canvas.ts`、`use-ink-viewport.ts`、`src/lib/handwriting/render.ts` 的逻辑坐标与导出。
-- 横线纸为复习默认变体，其他场景兼容；预留工具和掌侧空间，旋转屏幕不改点坐标；实际笔迹导出不混入装饰。
+- 今日复习默认使用试卷式白纸，设置可切换横线或方格。为工具和掌侧预留空间，旋转屏幕保留笔迹坐标，导出仅包含笔迹。
 - 改 `src/components/question/answer-compare.tsx`，新增整题对照组与印章；S5 仍只传一个答案，不新增小问数据。
 - 改 `src/components/practice-result-card.tsx` 的 review 分支：双自评按钮与“我觉得我是对的”；对错与把握分开，未知结果先确认，沿用 wrong / correct + sure/unsure 保存，不擅自把不熟等同答错。
 - 同步快捷键、撤销、重复提交锁、后台判题晚到结果；原图只在提交后挂载，不能仅 CSS 隐藏答案图。

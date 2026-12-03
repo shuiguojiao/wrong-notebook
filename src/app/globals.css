@@ -667,6 +667,67 @@
 .review-ink { gap: 0.5rem; }
 /* 工具独立占位，最后一行和掌侧留白均不被浮层覆盖。 */
 .review-ink-tools { flex: none; }
+/* 今日复习的手写纸：工具在页眉占位，侧轨保留原有的手指拖动宽度。 */
+.review-ink-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: .25rem;
+}
+.review-ink-buttons {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+.review-ink-buttons button {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: .65rem;
+  color: var(--muted-foreground);
+}
+.review-ink-buttons svg { width: 1.125rem; height: 1.125rem; stroke-width: 1.65; }
+.review-ink-buttons button:hover:enabled { background: var(--muted); }
+.review-ink-buttons button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.review-ink-swatch {
+  position: absolute;
+  bottom: .38rem;
+  width: .8rem;
+  height: 2px;
+  border-radius: 1px;
+}
+.review-ink-settings {
+  margin-top: .5rem;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: var(--muted);
+}
+/* 手写复习沿用纸质试卷的留白，工具与纸面之间只留一条分隔线。 */
+:root[data-ui="notebook"] body:has([data-review-question]:not([hidden]) [data-review-ink-sheet]) {
+  background-image: none;
+}
+[data-review-ink-sheet] .ink-paper-frame {
+  overflow: hidden;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
+  background: white;
+}
+[data-review-ink-sheet] .review-ink-paper {
+  border: 0;
+  border-radius: 0;
+  scrollbar-width: none;
+}
+[data-review-ink-sheet] .review-ink-paper::-webkit-scrollbar { display: none; }
+[data-review-ink-sheet] [role="scrollbar"] { background: transparent; }
+[data-review-ink-sheet] [role="scrollbar"] > div {
+  inset-inline: auto .4rem;
+  width: .25rem;
+  background: #8090a3;
+}
 .review-focus-layout .review-answer-action { flex: none; margin-top: auto; }
 
 @media (max-width: 767px) {
@@ -699,6 +760,7 @@
   }
   .review-drawer .review-response > div:last-child { gap: 0; }
   .review-drawer-handle { display: flex; width: 100%; min-height: 2.75rem; }
+  .review-focus-layout .review-answer-action > button { width: 100%; }
   .review-focus-layout .review-answer-action {
     position: static;
     background: transparent;
@@ -708,7 +770,14 @@
 
 @media (min-width: 768px) {
   .review-drawer .review-response { min-height: 26rem; padding: 1.5rem; }
-  .review-focus-layout .review-answer-action { display: none; }
+  .review-focus-layout .review-answer-action {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    padding: .5rem 0 0;
+    background: var(--card);
+  }
 }
 
 @media (min-width: 1024px) {

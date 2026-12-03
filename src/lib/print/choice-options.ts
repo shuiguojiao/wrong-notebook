@@ -21,7 +21,8 @@ export interface ChoiceOptionsLayout {
     columns: ChoiceColumns;
 }
 
-const LETTERS = ['A', 'B', 'C', 'D'] as const;
+const PRINT_LETTERS = 'ABCD';
+const ANSWER_LETTERS = 'ABCDEFGH';
 
 /** 4 列、2 列排版允许的最长选项宽度（中文、全角字符按 2 计，其余按 1 计） */
 const FOUR_COLUMN_MAX_WIDTH = 14;
@@ -38,14 +39,14 @@ function innerMarker(letter: string): RegExp {
 }
 
 /** 把一行（已确认以 letters[from] 开头）拆成若干选项，返回选项和下一个待匹配的字母序号 */
-function splitOptionLine(line: string, from: number): { options: ChoiceOption[]; next: number } {
+function splitOptionLine(line: string, from: number, letters: string): { options: ChoiceOption[]; next: number } {
     const options: ChoiceOption[] = [];
     let rest = line;
     let index = from;
-    while (index < LETTERS.length) {
-        const label = rest.match(leadingMarker(LETTERS[index]))![0];
+    while (index < letters.length) {
+        const label = rest.match(leadingMarker(letters[index]))![0];
         rest = rest.slice(label.length);
-        const nextMatch = index + 1 < LETTERS.length ? rest.match(innerMarker(LETTERS[index + 1])) : null;
+        const nextMatch = index + 1 < letters.length ? rest.match(innerMarker(letters[index + 1])) : null;
         const end = nextMatch?.index ?? rest.length;
         options.push({ label: label.trim(), content: rest.slice(0, end).trim() });
         index += 1;
@@ -73,13 +74,14 @@ function chooseColumns(options: ChoiceOption[]): ChoiceColumns {
 }
 
 /**
- * 拆出逐行排列的选择题选项；不是选择题、选项已在同一行或格式无法可靠识别时返回 null，按原文渲染
+ * 拆出连续排列的选项；打印只需重排多行选项，复习也支持同行选项。无法可靠拆分时保留原文。
  */
-export function splitChoiceOptions(content: string | null | undefined): ChoiceOptionsLayout | null {
+export function splitChoiceOptions(content: string | null | undefined, usage: 'print' | 'review' = 'print'): ChoiceOptionsLayout | null {
+    const letters = usage === 'print' ? PRINT_LETTERS : ANSWER_LETTERS;
     if (!content) return null;
-    const { masked, segments } = extractMathSegments(content.replace(/\\n/g, '\n'));
+    const { masked, segments } = extractMathSegments(content);
     // 题干与 A 选项在同一行时先拆开
-    const lines = separateChoiceOptions(masked, '\n').split('\n');
+    const lines = separateChoiceOptions(masked.replace(/\\n/g, '\n'), '\n').split('\n');
 
     const start = lines.findIndex((line) => leadingMarker('A').test(line.trim()));
     if (start < 0) return null;
@@ -87,21 +89,28 @@ export function splitChoiceOptions(content: string | null | undefined): ChoiceOp
     const options: ChoiceOption[] = [];
     let next = 0;
     let end = start;
-    for (let i = start; i < lines.length && next < LETTERS.length; i += 1) {
+    for (let i = start; i < lines.length && next < letters.length; i += 1) {
         const line = lines[i].trim();
         if (!line) continue;
-        if (!leadingMarker(LETTERS[next]).test(line)) break;
-        const result = splitOptionLine(line, next);
+        if (!leadingMarker(letters[next]).test(line)) break;
+        const result = splitOptionLine(line, next, letters);
         options.push(...result.options);
         next = result.next;
         end = i + 1;
     }
 
     // 至少 A、B、C 三项，且全部选项原本就分在多行才需要重排
-    if (options.length < 3 || end - start < 2) return null;
+    if (usage === 'print' && (options.length < 3 || end - start < 2)) return null;
+    if (usage === 'review' && (options.length < 2 || options.some(option => !option.content))) return null;
     const after = lines.slice(end).join('\n').trim();
     // 未到 D 就中断时，后面的文字可能是多行选项的续行，无法可靠拆分
-    if (next < LETTERS.length && after) return null;
+    if (usage === 'print' && next < letters.length && after) return null;
+    if (usage === 'review') {
+        // 遇到第二组选项、漏标或选项续行，保留原题，让学生自由作答。
+        const anotherMarker = /(?:^|\s)(?:[A-Z]\s*[.．、:：]|[(（][A-Z][)）])/m;
+        if (options.some(option => anotherMarker.test(option.content)) || anotherMarker.test(after)) return null;
+        if (after && !/^(?:图示|附图|配图)[：:]/.test(after)) return null;
+    }
 
     const restore = (text: string) => restoreMathSegments(text, segments);
     const restored = options.map((option) => ({ label: option.label, content: restore(option.content) }));

@@ -31,6 +31,8 @@ function button(text: string) {
 }
 async function click(text: string) { await act(async () => button(text).click()); }
 async function answer(text: string) {
+    const modes = active().querySelector<HTMLSelectElement>('[aria-label="更多作答方式"]')!;
+    await act(async () => { modes.value = 'keyboard'; modes.dispatchEvent(new Event('change', { bubbles: true })); });
     const field = active().querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')!;
     await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, text);
@@ -39,7 +41,7 @@ async function answer(text: string) {
 }
 async function grade() {
     mocks.post.mockResolvedValueOnce({ correct: true, reason: '答案正确' });
-    await answer('本次作答'); await click('提交，看看对不对');
+    await answer('本次作答'); await click('核对答案');
 }
 async function save() { mocks.post.mockResolvedValueOnce(record); await click('还不太熟'); }
 
@@ -60,6 +62,23 @@ afterEach(async () => {
 });
 
 describe('专注复习会话', () => {
+    it('选项与补充文字一起核对，撤回后两者都可继续修改', async () => {
+        mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : {
+            ...item, questionType: 'single_choice', questionText: '选出质数\nA. 6 B. 7 C. 8',
+        });
+        await render(<OriginalReview id="a" onSaved={() => {}} />);
+        const optionB = () => container.querySelector<HTMLInputElement>('input[type="radio"][value="B"]')!;
+        await act(async () => optionB().click());
+        await answer('我用了排除法');
+        expect(mocks.post).not.toHaveBeenCalled();
+        mocks.post.mockResolvedValueOnce({ correct: true, reason: '答案正确' });
+        await click('核对答案');
+        expect(mocks.post).toHaveBeenCalledWith('/api/practice/grade', expect.objectContaining({ userAnswer: 'B\n我用了排除法' }), expect.anything());
+        await click('撤回，继续写');
+        expect(optionB().checked).toBe(true);
+        expect(container.querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')?.value).toBe('我用了排除法');
+    });
+
     it('原题作答时只预取后面两道变式，前进后扩展预取范围且不重生成已预取题', async () => {
         const later = ['b', 'c', 'd', 'e'].map(id => ({ id, useVariant: true }));
         mocks.get.mockImplementation(async (url: string) => url.includes('/api/review/due') ? { items: [snapshot[0], ...later] }
@@ -70,7 +89,7 @@ describe('专注复习会话', () => {
         expect(active().textContent).toContain('原题题干');
         await click('跳过');
         expect(mocks.post.mock.calls.map(call => call[1].errorItemId)).toEqual(['b', 'c', 'd']);
-        expect(active().querySelector('h2')?.textContent).toContain('变式题');
+        expect(active().querySelector('.review-prompt')?.textContent).toContain('变式题');
     });
 
     it.each([408, 429, 500])('变式生成返回 %i 时轻提示并继续做原题', async status => {
@@ -97,7 +116,7 @@ describe('专注复习会话', () => {
         expect(active().textContent).not.toContain('单选题');
         expect(active().querySelector('img')).toBeNull();
         mocks.post.mockResolvedValueOnce({ correct: false, reason: '少写了一步' });
-        await answer('本次作答'); await click('提交，看看对不对');
+        await answer('本次作答'); await click('核对答案');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/grade',
             expect.objectContaining({ errorItemId: 'a', mode: 'variant_review', variantToken: variant.variantToken }), expect.anything());
         expect(active().textContent).toContain('变式答案');
@@ -131,28 +150,28 @@ describe('专注复习会话', () => {
         await switchQuestion();
         expect(active().querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('还没提交的变式答案');
         await switchQuestion();
-        expect(active().querySelector('h2')?.textContent).not.toContain('变式题');
+        expect(active().querySelector('.review-prompt')?.textContent).not.toContain('变式题');
         expect(active().textContent).toContain('原题题干');
         expect(active().querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('');
         await grade();
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/grade', expect.objectContaining({ mode: 'original' }), expect.anything());
     });
 
-    it.each([390, 834, 1180])('%spx 作答共用完整题目与便签，提交按 md 断点切换顶部和底部位置', async width => {
+    it.each([390, 834, 1180])('%spx 作答保留题面和浅色答题纸，核对按钮固定在作答区底部', async width => {
         vi.stubGlobal('innerWidth', width);
         await render(<ReviewSession initialSubjectId="" />);
         const question = active();
         expect(question.querySelector('[data-answering="true"]')).toBeTruthy();
         expect(question.querySelector('.review-prompt[data-paper="paper"]')?.textContent).toContain('原题题干');
-        expect(question.querySelector('.review-response[data-paper="note"]')).toBeTruthy();
+        expect(question.querySelector('.review-response[data-paper="paper"]')).toBeTruthy();
         expect(question.querySelectorAll('.review-answer-action button')).toHaveLength(1);
-        const topSubmit = question.querySelector('.answer-input-heading .answer-submit-top')!;
-        expect(topSubmit.classList.contains('md:block')).toBe(true);
-        expect(topSubmit.querySelector('button')?.classList.contains('min-h-11')).toBe(true);
-        expect(button('提交，看看对不对')).toBeTruthy();
+        expect(question.querySelector('.answer-submit-top')).toBeNull();
+        expect(question.querySelector('.review-answer-action button')?.classList.contains('min-h-11')).toBe(true);
+        expect(question.querySelector('.review-answer-action')?.previousElementSibling?.classList.contains('review-answer-body')).toBe(true);
+        expect(button('核对答案')).toBeTruthy();
         expect(question.querySelector('[role="dialog"], [aria-modal], img, a[href^="/checks"]')).toBeNull();
         const css = readFileSync('src/app/globals.css', 'utf8');
-        expect(css).toContain('.review-focus-layout .review-answer-action { display: none; }');
+        expect(css).toMatch(/\.review-focus-layout \.review-answer-action \{\s*position: sticky;[\s\S]*?justify-content: flex-end/);
         expect(css).toContain('.review-drawer .review-answer-body { padding-bottom: 3rem; }');
         if (width < 768) {
             expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*?\.review-drawer\s*\{\s*position: fixed/);
@@ -198,7 +217,7 @@ describe('专注复习会话', () => {
         else mocks.post.mockResolvedValueOnce({ correct, reason: '对照提示。'.repeat(100) });
         await render(<ReviewSession initialSubjectId="" />);
         await answer('本次长材料作答');
-        await click('提交，看看对不对');
+        await click('核对答案');
         await click('展开全文');
         const layout = active().querySelector('[data-answering="false"]')!;
         const prompt = layout.querySelector('.review-prompt')!;
@@ -246,7 +265,7 @@ describe('专注复习会话', () => {
         await act(async () => handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
         expect(drawer.getAttribute('data-drawer-size')).toBe('collapsed');
         expect(handle.getAttribute('aria-expanded')).toBe('false');
-        await click('提交，看看对不对');
+        await click('核对答案');
         // 有答案时进入对照，不会因为抽屉收起而丢失已输入的内容。
         expect(container.textContent).toContain('抽屉草稿');
         expect(field?.value).toBe('抽屉草稿');
@@ -274,7 +293,7 @@ describe('专注复习会话', () => {
         expect(drawer.getAttribute('data-drawer-size')).toBe('expanded');
         await drag(300, 400);
         expect(drawer.getAttribute('data-drawer-size')).toBe('collapsed');
-        await click('提交，看看对不对');
+        await click('核对答案');
         expect([...drawer.querySelectorAll('[role="alert"]')].some(node => !node.closest('.review-answer-body'))).toBe(true);
         viewport.height = 480;
         await act(async () => viewport.dispatchEvent(new Event('resize')));
@@ -287,9 +306,9 @@ describe('专注复习会话', () => {
     it('进度使用剩余队列估时，跳过后相应减少；旧快照不编造估时', async () => {
         mocks.get.mockResolvedValueOnce({ items: snapshot.map((entry, index) => ({ ...entry, estimatedSec: index ? 120 : 240 })) });
         await render(<ReviewSession initialSubjectId="" />);
-        expect(active().querySelector('h2')?.textContent).toBe('数学 · 第 1 题 / 共 2 题 · 还剩约 6 分钟');
+        expect(active().querySelector('h2')?.title).toBe('数学 · 第 1 题 / 共 2 题 · 还剩约 6 分钟');
         await click('跳过');
-        expect(active().querySelector('h2')?.textContent).toBe('英语 · 第 2 题 / 共 2 题 · 还剩约 2 分钟');
+        expect(active().querySelector('h2')?.title).toBe('英语 · 第 2 题 / 共 2 题 · 还剩约 2 分钟');
     });
     it('快照加载默认专注，无内容错误释放，重试加载撤回释放，空队列恢复导航', async () => {
         let releasedPath: string | null = null;
@@ -338,7 +357,7 @@ describe('专注复习会话', () => {
         expect(releasedPath).toBe('/review/session');
         await click('跳过');
         expect(releasedPath).toBeNull();
-        expect(active().textContent).toContain('英语 · 第 2 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
         await click('跳过');
         expect(releasedPath).toBeNull();
         expect(container.textContent).toContain('这一组做完啦');
@@ -348,9 +367,9 @@ describe('专注复习会话', () => {
         expect(mocks.get).toHaveBeenCalledWith('/api/review/due?format=ids&mode=today&subjectId=math');
         expect(container.querySelector('select')).toBeTruthy(); // 手写工具的设置仍存在，但无题量或科目选择。
         expect(container.textContent).not.toContain('本次题量');
-        expect(active().textContent).toContain('数学 · 第 1 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题');
         await click('跳过');
-        expect(active().textContent).toContain('英语 · 第 2 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
         expect(mocks.get).toHaveBeenCalledWith('/api/error-items/b');
         expect(mocks.get.mock.calls.filter(([url]) => url.startsWith('/api/review/due'))).toHaveLength(2);
         expect(mocks.post).not.toHaveBeenCalled();
@@ -368,14 +387,14 @@ describe('专注复习会话', () => {
         expect(mocks.replace).toHaveBeenCalledWith('/review/session?subjectId=math', { scroll: false });
         expect(mocks.get).toHaveBeenCalledTimes(2);
         await act(async () => resolve({ items: snapshot }));
-        expect(active().textContent).toContain('数学 · 第 1 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题');
     });
     it('空提交保持可点并提示；思路默认收起且不显示输入方式说明', async () => {
         await render(<ReviewSession initialSubjectId="" />);
-        expect(button('提交，看看对不对').disabled).toBe(false);
+        expect(button('核对答案').disabled).toBe(false);
         expect(active().querySelector('details')?.open).toBe(false);
         expect(active().textContent).not.toContain('文字与笔迹');
-        await click('提交，看看对不对');
+        await click('核对答案');
         expect(active().querySelector('[role="alert"]')?.textContent).toContain('请先填写答案、手写作答或添加照片');
         expect(mocks.post).not.toHaveBeenCalled();
     });
@@ -391,7 +410,7 @@ describe('专注复习会话', () => {
         await save();
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ source: 'review', result: 'correct', includeReviewPlan: true }));
         expect(mocks.post.mock.calls.at(-1)?.[1]).not.toHaveProperty('questionText');
-        expect(active().textContent).toContain('英语 · 第 2 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
         expect(active().textContent).not.toContain('保存结果'); expect(active().textContent).not.toContain('下一题');
         await click('跳过');
         expect([...container.querySelectorAll('section:not([data-review-layout]) > dl dd')].map(element => element.textContent)).toEqual(['1', '0', '–']);
@@ -406,11 +425,11 @@ describe('专注复习会话', () => {
         expect(button('还不太熟').className).not.toContain('bg-primary text-primary-foreground');
         mocks.post.mockResolvedValueOnce(record); await click('会了，下一题');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ confidence: 'sure', result: 'correct', source: 'review' }));
-        expect(active().textContent).toContain('英语 · 第 2 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
     });
     it('AI 判错时突出错误确认，人工可改选不太确定', async () => {
         await render(<ReviewSession initialSubjectId="" />);
-        mocks.post.mockResolvedValueOnce({ correct: false, reason: '缺少条件' }); await answer('答案'); await click('提交，看看对不对');
+        mocks.post.mockResolvedValueOnce({ correct: false, reason: '缺少条件' }); await answer('答案'); await click('核对答案');
         expect(button('明天再见').className).toContain('bg-primary');
         await click('我觉得我是对的');
         expect(mocks.post).toHaveBeenCalledTimes(1);
@@ -425,13 +444,13 @@ describe('专注复习会话', () => {
         await grade();
         mocks.post.mockRejectedValueOnce(new Error('网络中断'));
         await click('还不太熟');
-        expect(active().textContent).toContain('数学 · 第 1 题 / 共 2 题'); expect(active().textContent).toContain('本次作答');
+        expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题'); expect(active().textContent).toContain('本次作答');
         expect(active().querySelector('[role="alert"]')).toBeTruthy(); expect(button('还不太熟').disabled).toBe(false);
         expect(releasedPath).toBeNull();
         mocks.post.mockResolvedValueOnce(record);
         await act(async () => { const control = button('还不太熟'); control.click(); control.click(); });
         expect(mocks.post.mock.calls.filter(([url]) => url === '/api/practice/record')).toHaveLength(2);
-        expect(active().textContent).toContain('英语 · 第 2 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
     });
     it('撤销删除刚写入记录并回到上一题判题界面，重新确认可以再次保存', async () => {
         await render(<ReviewSession initialSubjectId="" />); await grade(); await save();
@@ -439,15 +458,15 @@ describe('专注复习会话', () => {
         await click('撤销复习结果');
         expect(container.querySelector('[data-reward-feedback]')).toBeNull();
         expect(mocks.delete).toHaveBeenCalledWith('/api/review/undo?recordId=r1');
-        expect(active().textContent).toContain('数学 · 第 1 题 / 共 2 题'); expect(active().textContent).toContain('本次作答');
+        expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题'); expect(active().textContent).toContain('本次作答');
         expect(active().textContent).toContain('做对了'); expect(button('还不太熟').disabled).toBe(false);
         expect(mocks.post.mock.calls.filter(([url]) => url === '/api/practice/grade')).toHaveLength(1);
-        await save(); expect(active().textContent).toContain('英语 · 第 2 题 / 共 2 题');
+        await save(); expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
     });
     it('跳过后仍保留五秒撤销入口，撤销回退保存及后续跳过进度', async () => {
         await render(<ReviewSession initialSubjectId="" />); await grade(); await save(); await click('跳过');
         expect(container.textContent).toContain('这一组做完啦'); await click('撤销复习结果');
-        expect(active().textContent).toContain('数学 · 第 1 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题');
         expect(container.textContent).not.toContain('这一组做完啦');
         expect(mocks.delete).toHaveBeenCalledWith('/api/review/undo?recordId=r1');
     });
@@ -456,7 +475,7 @@ describe('专注复习会话', () => {
         mocks.confirm.mockResolvedValueOnce(false); await click('撤销复习结果');
         expect(mocks.delete).not.toHaveBeenCalled();
         expect(active().querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')?.value).toBe('下一题草稿');
-        await click('撤销复习结果'); expect(active().textContent).toContain('数学 · 第 1 题 / 共 2 题');
+        await click('撤销复习结果'); expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题');
     });
     it('首次只展示题干，未作答前不加载解答或生成任何变式', async () => {
         await render(<OriginalReview id="a" onSaved={vi.fn()} />);
@@ -469,15 +488,15 @@ describe('专注复习会话', () => {
         mocks.get.mockImplementationOnce(async () => ({ items: snapshot.slice(0, 1) }));
         await render(<ReviewSession initialSubjectId="" />); await grade(); await save();
         expect(container.textContent).toContain('这一组做完啦');
-        await click('撤销复习结果'); expect(active().textContent).toContain('数学 · 第 1 题 / 共 1 题');
+        await click('撤销复习结果'); expect(active().querySelector('h2')?.textContent).toBe('第 1 / 1 题');
         expect(container.textContent).not.toContain('这一组做完啦');
     });
     it('撤销失败不倒退进度，可再次重试', async () => {
         await render(<ReviewSession initialSubjectId="" />); await grade(); await save();
         mocks.delete.mockRejectedValueOnce(new Error('离线'));
-        await click('撤销复习结果'); expect(active().textContent).toContain('英语 · 第 2 题 / 共 2 题');
+        await click('撤销复习结果'); expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
         expect(container.textContent).toContain('撤销失败'); expect(button('撤销复习结果').disabled).toBe(false);
-        await click('撤销复习结果'); expect(active().textContent).toContain('数学 · 第 1 题 / 共 2 题');
+        await click('撤销复习结果'); expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题');
     });
     it('撤销提示约 5 秒消失', async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -488,9 +507,9 @@ describe('专注复习会话', () => {
     it('关闭有草稿时确认放弃，取消仍留在本题；确认后返回并保留进度提示', async () => {
         await render(<ReviewSession initialSubjectId="" />); await answer('草稿');
         mocks.confirm.mockResolvedValueOnce(false);
-        await click('关闭复习'); expect(mocks.push).not.toHaveBeenCalled();
+        await click('返回'); expect(mocks.push).not.toHaveBeenCalled();
         expect(active().querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')?.value).toBe('草稿');
-        await click('关闭复习'); expect(mocks.confirm).toHaveBeenCalledWith(expect.stringContaining('放弃本题作答'), { destructive: true });
+        await click('返回'); expect(mocks.confirm).toHaveBeenCalledWith(expect.stringContaining('放弃本题作答'), { destructive: true });
         expect(mocks.push).toHaveBeenCalledWith('/review'); expect(sessionStorage.getItem('review-completed')).toBe('0');
     });
     it('加载失败可以重试，空快照只显示空状态而非小结', async () => {
@@ -503,7 +522,7 @@ describe('专注复习会话', () => {
     it('提交后立即显示对照与确认，AI 在后台判题；返回后再突出建议按钮', async () => {
         let resolveGrade: (value: { correct: boolean; reason: string }) => void = () => {};
         mocks.post.mockReturnValueOnce(new Promise(resolve => { resolveGrade = resolve; }));
-        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer('不必等待'); await click('提交，看看对不对');
+        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer('不必等待'); await click('核对答案');
         expect(container.textContent).toContain('正在看你的答案…'); expect(container.textContent).toContain('标准答案');
         expect(container.textContent).toContain('不必等待'); expect(button('会了').disabled).toBe(false);
         expect(button('会了').classList.contains('bg-primary')).toBe(false);
@@ -514,7 +533,7 @@ describe('专注复习会话', () => {
     it('AI 判题未返回时也可直接确认保存，不带判题依据', async () => {
         const onSaved = vi.fn();
         mocks.post.mockReturnValueOnce(new Promise(() => {}));
-        await render(<OriginalReview id="a" onSaved={onSaved} />); await answer('先确认'); await click('提交，看看对不对');
+        await render(<OriginalReview id="a" onSaved={onSaved} />); await answer('先确认'); await click('核对答案');
         mocks.post.mockResolvedValueOnce(record); await click('没做对');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ result: 'wrong', userAnswer: '先确认', gradeReason: null }));
         expect(onSaved).toHaveBeenCalledWith(record);
@@ -524,7 +543,7 @@ describe('专注复习会话', () => {
         mocks.post.mockReturnValueOnce(new Promise(resolve => { resolveGrade = resolve; }));
         const onSaved = vi.fn();
         await render(<OriginalReview id="a" onSaved={onSaved} />);
-        await answer('先自行确认'); await click('提交，看看对不对');
+        await answer('先自行确认'); await click('核对答案');
         mocks.post.mockResolvedValueOnce(record); await click('会了');
         await act(async () => resolveGrade({ correct: false, reason: '晚到的判题' }));
         expect(container.querySelector('h2')?.textContent).toBe('试卷原图');
@@ -538,7 +557,7 @@ describe('专注复习会话', () => {
         expect(onSaved).toHaveBeenCalledTimes(1);
     });
     it('纯文字作答与标准答案一致时本地判对，不调用 AI 判题', async () => {
-        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer(' 标准答案。'); await click('提交，看看对不对');
+        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer(' 标准答案。'); await click('核对答案');
         expect(container.textContent).toContain('做对了'); expect(container.textContent).not.toContain('正在看你的答案…');
         expect(button('会了，下一题').classList.contains('bg-primary')).toBe(true);
         expect(mocks.post).not.toHaveBeenCalled();
@@ -548,13 +567,13 @@ describe('专注复习会话', () => {
     it('需要论证的题目即使结论一致也交给 AI', async () => {
         mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : { ...item, questionText: '证明两底角相等' });
         mocks.post.mockResolvedValueOnce({ correct: true, reason: '论证完整' });
-        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer('标准答案'); await click('提交，看看对不对');
+        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer('标准答案'); await click('核对答案');
         expect(mocks.post).toHaveBeenCalledWith('/api/practice/grade', expect.objectContaining({ mode: 'original', userAnswer: '标准答案' }), expect.any(Object));
         expect(container.textContent).toContain('做对了');
     });
     it('AI 判题失败保留答案并允许手动确认，不自动写记录', async () => {
         mocks.post.mockRejectedValueOnce(new Error('超时'));
-        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer('保留答案'); await click('提交，看看对不对');
+        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer('保留答案'); await click('核对答案');
         expect(container.textContent).toContain('请自己对一对答案'); expect(container.textContent).toContain('保留答案');
         expect(container.textContent).toContain('标准答案'); expect(button('还不太熟').disabled).toBe(false);
         expect(button('没做对').disabled).toBe(false);
@@ -624,15 +643,15 @@ describe('专注复习会话', () => {
         mocks.get.mockResolvedValueOnce({ items: [snapshot[0]] });
         await click('还想做？再来 5 题');
         expect(mocks.get).toHaveBeenCalledWith('/api/review/due?format=ids&mode=extra&subjectId=math');
-        expect(active().textContent).toContain('数学 · 第 1 题 / 共 1 题');
-        expect(button('提交，看看对不对').disabled).toBe(false);
+        expect(active().querySelector('h2')?.textContent).toBe('第 1 / 1 题');
+        expect(button('核对答案').disabled).toBe(false);
     });
 
     it('勇者会话透传模式并加载单题快照，不按今日任务盖完成章', async () => {
         mocks.get.mockResolvedValueOnce({ items: [snapshot[0]], dayKey: 'user:2026-11-10' });
         await render(<ReviewSession initialSubjectId="" initialMode="brave" />);
         expect(mocks.get).toHaveBeenCalledWith('/api/review/due?format=ids&mode=brave');
-        expect(active().textContent).toContain('勇者题 · 第 1 题 / 共 1 题');
+        expect(active().querySelector('h2')?.title).toContain('勇者题 · 第 1 题 / 共 1 题');
         await click('跳过');
         expect(container.querySelector('h1')?.textContent).toBe('这一组做完啦');
         expect(container.querySelector('[data-stamp="done"]')).toBeNull();
@@ -782,7 +801,7 @@ describe('专注复习会话', () => {
         mocks.post.mockResolvedValueOnce(record);
         await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' })));
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ result: 'correct', confidence: 'unsure' }));
-        expect(active().textContent).toContain('英语 · 第 2 题 / 共 2 题');
+        expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
         const saved = mocks.post.mock.calls.length;
         await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' })));
         expect(mocks.post).toHaveBeenCalledTimes(saved);

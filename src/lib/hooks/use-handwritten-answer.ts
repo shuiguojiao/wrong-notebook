@@ -8,7 +8,7 @@ import { emptyHistory } from '@/lib/handwriting/strokes';
 import type { AnswerInputMode } from '@/components/handwriting/answer-input';
 
 /** 图片在提交时生成，失败保留向量草稿；识别结果不覆盖用户键盘输入。 */
-export function useHandwrittenAnswer(initial?: { photos: string[]; ink: InkHistory; mode: AnswerInputMode }) {
+export function useHandwrittenAnswer(initial?: { photos?: string[]; ink?: InkHistory; mode: AnswerInputMode }) {
     const { t } = useLanguage();
     const [photos, setPhotos] = useState<string[]>(initial?.photos ?? []);
     const [photoBusy, setPhotoBusy] = useState(false);
