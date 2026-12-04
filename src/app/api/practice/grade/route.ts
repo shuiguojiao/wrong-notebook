@@ -14,6 +14,7 @@ import { getErrorMessage } from "@/lib/error-message";
 import { MAX_VARIANT_TOKEN_LENGTH, readReviewVariantToken } from "@/lib/practice/review-variant-token";
 
 import { answerImageSchema } from "@/lib/handwriting/image";
+import type { PracticeGradeResponse } from "@/types/api";
 
 const logger = createLogger('api:practice:grade');
 
@@ -75,7 +76,7 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
         const limited = await consumeAiQuota(user, 'grade');
         if (limited) return limited;
 
-        const result = await gradeAnswer({
+        const result: PracticeGradeResponse = await gradeAnswer({
             questionText: practice.questionText,
             answerText: practice.answerText,
             analysis: practice.analysis,

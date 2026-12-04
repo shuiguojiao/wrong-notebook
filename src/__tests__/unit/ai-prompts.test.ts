@@ -533,6 +533,13 @@ describe('知识点重新标注提示词', () => {
 
 
 describe('按题型判题', () => {
+    it.each(['zh', 'en'] as const)('%s 判错提示定位第一处错误并说明正确做法', language => {
+        const prompt = generateGradingPrompt({ questionText: '题目', answerText: '答案', userAnswer: '步骤', language });
+        for (const text of ['firstMistake', 'correct 为 false', '不超过 60 字', '第一处出错的步骤或位置', '正确做法', '没有作答过程或无法定位时留空字符串', 'correct 为 true 或 null 时省略']) {
+            expect(prompt).toContain(text);
+        }
+        expect(prompt).toContain(language === 'en' ? '"reason" and "firstMistake" fields in English' : '"reason" 和 "firstMistake" 字段使用简体中文');
+    });
     it('证明题检查论证，同时保留等价答案与其他正确解法', () => {
         const prompt = generateGradingPrompt({ questionText: '证明两个底角相等', answerText: '两角相等', userAnswer: '两角相等' });
         expect(prompt).toContain('只有结论而没有证明不能判对');

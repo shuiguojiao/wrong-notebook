@@ -56,6 +56,19 @@ describe('POST /api/practice/grade', () => {
         });
     });
 
+    it('基类解析的第一处错误随接口返回，原判题依据保持独立', async () => {
+        class MockProvider extends BaseAIProvider {
+            protected readonly providerName = 'Test';
+            complete = vi.fn<(request: CompletionRequest) => Promise<string>>()
+                .mockResolvedValue(JSON.stringify({ correct: false, reason: '开平方时漏了负根', firstMistake: '第 2 步开平方应保留正负两个根' }));
+        }
+        const provider = new MockProvider();
+        mocks.gradeAnswer.mockImplementationOnce(input => provider.gradeAnswer(input));
+        const response = await grade({ errorItemId: 'item-1', userAnswer: 'x²=4\nx=2' });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ correct: false, reason: '开平方时漏了负根', firstMistake: '第 2 步开平方应保留正负两个根' });
+    });
+
     it('允许只交图片并将图片传给 AI，返回识别文本', async () => {
         mocks.gradeAnswer.mockResolvedValue({ correct: true, reason: '完整', recognizedAnswer: 'x=±2' });
         const response = await grade({ errorItemId: 'item-1', answerImage: ANSWER_IMAGE });

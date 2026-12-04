@@ -65,6 +65,16 @@ describe('本地模型服务与真实适配器的协议', () => {
         expect(await provider.gradeAnswer({ questionText: '证明奇偶性', answerText: '按定义', userAnswer: '给出论证' })).toMatchObject({ correct: true });
         expect(mock.violations).toEqual([]);
     });
+    it.each(['zh', 'en'] as const)('%s 模拟判错返回第一处错误，供便签截图验收', async language => {
+        await fetch(`${mock.origin}/control/protocol`, { method: 'POST', body: '{"gradeWrong":true}' });
+        try {
+            const result = await provider.gradeAnswer({ questionText: '解方程 x+2=5', answerText: 'x=3', userAnswer: 'x=5+2=7', language });
+            expect(result).toEqual({ correct: false, reason: '测试夹具判定：第二步移项符号有误',
+                firstMistake: language === 'en' ? 'In step 2, change the sign when moving a term.' : '第 2 步移项时应变号，再合并同类项' });
+        } finally {
+            await fetch(`${mock.origin}/control/protocol`, { method: 'POST', body: '{"gradeWrong":false}' });
+        }
+    });
 });
 
 describe('本地模型服务的分题协议', () => {

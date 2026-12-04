@@ -153,6 +153,23 @@ test('手机专注复习：空提交提示、一步确认和最后一题撤销',
     await expect(page.getByRole('heading', { name: '这一组做完啦' })).toHaveCount(0);
 });
 
+test('iPad 判错时在结果标题下显示第一处错误便签', async ({ page }) => {
+    await login(page);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await mockReview(page);
+    await page.route('**/api/practice/grade', route => route.fulfill({ json: {
+        correct: false, reason: '计算结果错误', firstMistake: '第 1 步 1+1 应为 2',
+    } }));
+    await page.goto('/review/session');
+    await page.getByRole('tab', { name: '打字', exact: true }).click();
+    await page.getByLabel('我的答案', { exact: true }).fill('1+1=3');
+    await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
+    const note = page.locator('[data-paper="note"]').filter({ has: page.getByRole('heading', { name: '第一处错在这里', exact: true }) });
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('第 1 步 1+1 应为 2');
+    await expect(page.locator('dl [data-kind]')).toHaveCount(3);
+});
+
 test('保存失败停留判题页，可重新确认', async ({ page }) => {
     await login(page);
     await mockReview(page);

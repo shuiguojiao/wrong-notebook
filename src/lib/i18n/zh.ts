@@ -672,6 +672,7 @@ export const zh = {
             sourceNeedsCheck: "需要看一眼 · 看原图",
             sourceWarning: "查看原图（可能含答案）",
             gradeReason: "判题依据",
+            firstMistake: "第一处错在这里",
             typing: "打字",
             answerPlaceholder: "写下你的答案",
             settingsTitle: "复习",

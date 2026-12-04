@@ -98,14 +98,16 @@ export const AnswerGradingSchema = z.object({
     unreadable: z.boolean().optional(),
     reason: z.string().trim().min(1).max(500),
     recognizedAnswer: z.string().trim().max(20000).optional(),
+    firstMistake: z.string().trim().transform(value => Array.from(value).slice(0, 80).join('')).catch('').optional(),
 });
 
 /**
  * 解析 AI 判题回复
  */
 export function parseAnswerGrading(text: string) {
-    const result = AnswerGradingSchema.parse(extractJsonObject(text));
-    return { ...result, correct: result.unreadable ? null : result.correct ?? null };
+    const { firstMistake, ...result } = AnswerGradingSchema.parse(extractJsonObject(text));
+    const correct = result.unreadable ? null : result.correct ?? null;
+    return { ...result, correct, ...(correct === false && firstMistake !== undefined ? { firstMistake } : {}) };
 }
 
 /**

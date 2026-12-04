@@ -215,6 +215,29 @@ describe('parseTagSuggestion', () => {
 
 
 describe('判题图片可读性', () => {
+    it('旧模型缺少第一处错误时保持原结果', () => {
+        expect(parseAnswerGrading('{"correct":false,"reason":"错误"}')).toEqual({ correct: false, reason: '错误' });
+    });
+    it.each([null, 12, true, {}, []])('第一处错误类型无效时留空，不影响判题：%j', firstMistake => {
+        expect(parseAnswerGrading(JSON.stringify({ correct: false, reason: '错误', firstMistake })))
+            .toEqual({ correct: false, reason: '错误', firstMistake: '' });
+    });
+    it('保留第一处错误并去掉首尾空白', () => {
+        expect(parseAnswerGrading('{"correct":"false","reason":"符号错误","firstMistake":"  第 2 步移项应变号  "}'))
+            .toEqual({ correct: false, reason: '符号错误', firstMistake: '第 2 步移项应变号' });
+    });
+    it('超长第一处错误按字符截到 80 字，不破坏完整字符', () => {
+        const firstMistake = '𠮷'.repeat(81);
+        expect(parseAnswerGrading(JSON.stringify({ correct: false, reason: '错误', firstMistake })).firstMistake).toBe('𠮷'.repeat(80));
+    });
+    it.each([true, 'true', null, undefined])('判对或无法判断时忽略第一处错误：%s', correct => {
+        expect(parseAnswerGrading(JSON.stringify({ correct, reason: '判题依据', firstMistake: '误填的提示' })))
+            .not.toHaveProperty('firstMistake');
+    });
+    it('图片看不清时也忽略第一处错误', () => {
+        expect(parseAnswerGrading('{"correct":false,"unreadable":true,"reason":"看不清","firstMistake":"误填的提示"}'))
+            .toEqual({ correct: null, unreadable: true, reason: '看不清' });
+    });
     it.each([null, undefined, true, false])('看不清时强制进入无法确定分支，correct=%s', correct => {
         expect(parseAnswerGrading(JSON.stringify({ correct, unreadable: true, reason: '看不清，请确认' })))
             .toEqual({ correct: null, unreadable: true, reason: '看不清，请确认' });

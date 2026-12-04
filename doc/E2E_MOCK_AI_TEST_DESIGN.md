@@ -72,11 +72,17 @@ Mock 服务提供 OpenAI 兼容的 `POST /cases/<场景ID>/v1/chat/completions`�
 | --- | --- | --- |
 | 图片识别 | XML 标签映射到 `questionText`、`answerText`、`analysis`、`subject`、`knowledgePoints`、`difficultyStars`，按场景附带 SVG | 标签属于测试错题本的有效知识点范围；题目带场景唯一标记 |
 | 再练一道/出卷 | XML 标签映射到 `ParsedQuestionSchema`，题目带原题标记和变式标记 | 不依赖模型随机生成；可追溯来源题目 |
-| 答案判定 | `correct: true/false`、`reason` | 必须使用当前字段 `correct`，不能写成 `isCorrect` |
+| 答案判定 | `correct: true/false/null`、`reason`，以及可选的 `unreadable`、`recognizedAnswer`、`firstMistake` | 必须使用当前字段 `correct`，不能写成 `isCorrect`；第一处错误只在判错时提供 |
 | 掌握评估 | `probability: 70`、`reason` | 模型结果为百分数，数据库应保存归一化后的 `0.7` |
 
 场景按 URL、请求结构和测试题目标记分流，不匹配整段提示词文本。固定年级模式用于第一阶段，避免引入非目标的年级识别请求。
 后台掌握评估必须有独立响应规则，不能消耗变式题或判题的响应队列。
+
+判题 JSON 中，`firstMistake` 仅在 `correct: false` 时用一句话（≤60 字，英文模式使用英文）指出第一处错误的位置及正确做法；没有过程或无法定位时留空字符串。解析兼容缺失与非字符串（留空），超过 80 字按字符截断；判对或无法判断（包括 `unreadable: true`）时忽略。本次响应经 `/api/practice/grade` 透传到复习结果，在标题下显示「第一处错在这里」便签，不写入作答记录，也不拼入 `gradeReason`。
+
+```json
+{"correct": false, "reason": "第二步移项符号有误，导致结果错误", "firstMistake": "第 2 步移项时应变号，再合并同类项"}
+```
 
 ### 3.2 场景控制
 
@@ -84,6 +90,7 @@ Mock 服务提供 OpenAI 兼容的 `POST /cases/<场景ID>/v1/chat/completions`�
 | --- | --- | --- |
 | `analysis-ok` | 返回固定识别结果 | 免校对导入、现有人工校对用例 |
 | `variant-ok` | 按原题标记返回固定变式，按需附 SVG | 出卷、练习 |
+| `grade-wrong`（控制字段 `gradeWrong: true`） | 返回判错、固定理由与 `firstMistake` 示例，按语言返回中英提示 | 第一处错误便签及截图验收 |
 | `grade-correct` | 返回正确及固定判定理由 | 正常练习 |
 | `grade-error` | 返回不可重试的上游 HTTP 400 错误 | 判题失败后的手工判定 |
 | `exam-partial` | 原题 A 成功、原题 B 持续失败；显式切换阶段后 B 成功 | 部分失败及重试 |

@@ -9,6 +9,8 @@ import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { PracticeResultCard } from '@/components/practice-result-card';
 import { AnswerCompare } from '@/components/question/answer-compare';
 import type { AnswerCompareRow } from '@/components/question/answer-compare';
+import { Highlighter } from '@/components/student/highlighter';
+import { PaperCard } from '@/components/student/paper-card';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { useOriginalReview } from '@/lib/hooks/use-original-review';
 import type { PracticeRecordResponse } from '@/types/api';
@@ -55,6 +57,10 @@ export function ReviewGraded({ id, session, revision, disabled, active, onSaved,
                     {result ? result === 'correct' ? t.review.correct : t.student.closeTry : grading ? t.student.gradeChecking : t.student.gradeUnknown}
                 </h2>
                 {grading && <p className="mt-2 text-sm">{t.student.checkWhileWaiting}</p>}
+                {result === 'wrong' && graded?.firstMistake?.trim() && <PaperCard variant="note" className="mt-3 border-yellow-300 bg-yellow-100 text-yellow-950 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-100">
+                    <h3 className="mb-2 text-base font-semibold"><Highlighter>{t.review.firstMistake}</Highlighter></h3>
+                    <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{graded.firstMistake.trim()}</p>
+                </PaperCard>}
             </section>
             {wrong && <div className="pt-3">
                 {explanation}

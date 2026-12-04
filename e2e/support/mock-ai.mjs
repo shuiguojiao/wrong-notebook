@@ -68,13 +68,13 @@ export async function startMockAI() {
                     const chunks = [];
                     for await (const chunk of request) chunks.push(chunk);
                     const patch = JSON.parse(Buffer.concat(chunks).toString() || '{}');
-                    const state = cases.get(id) || { id, calls: [], inflight: 0, held: [], partial: false, gradeError: false, hold: false, masteryProbability: 30, failNext: 0, distinctAnalysis: false };
+                    const state = cases.get(id) || { id, calls: [], inflight: 0, held: [], partial: false, gradeError: false, gradeWrong: false, hold: false, masteryProbability: 30, failNext: 0, distinctAnalysis: false };
                     // 控制接口只更新声明的标量字段，保持内部集合及对象原型不受请求体影响。
-                    const allowed = new Set(['partial', 'gradeError', 'hold', 'masteryProbability', 'title', 'retry', 'failNext', 'distinctAnalysis', 'locateNumbers', 'locateUnreadable', 'locateCode']);
+                    const allowed = new Set(['partial', 'gradeError', 'gradeWrong', 'hold', 'masteryProbability', 'title', 'retry', 'failNext', 'distinctAnalysis', 'locateNumbers', 'locateUnreadable', 'locateCode']);
                     if (!patch || typeof patch !== 'object' || Array.isArray(patch) || Object.keys(patch).some((key) => !allowed.has(key))) {
                         return json(response, 400, { error: '不支持的场景控制字段' });
                     }
-                    if (['partial', 'gradeError', 'hold', 'distinctAnalysis'].some((key) => patch[key] !== undefined && typeof patch[key] !== 'boolean') ||
+                    if (['partial', 'gradeError', 'gradeWrong', 'hold', 'distinctAnalysis'].some((key) => patch[key] !== undefined && typeof patch[key] !== 'boolean') ||
                         (patch.masteryProbability !== undefined && (!Number.isFinite(patch.masteryProbability) || patch.masteryProbability < 0 || patch.masteryProbability > 100)) ||
                         (patch.title !== undefined && (typeof patch.title !== 'string' || patch.title.length > 500)) ||
                         (patch.retry !== undefined && (!Number.isInteger(patch.retry) || patch.retry < 0)) ||
@@ -87,6 +87,7 @@ export async function startMockAI() {
                     for (const key of ['locateNumbers', 'locateUnreadable', 'locateCode']) if (patch[key] !== undefined) state[key] = patch[key];
                     if (patch.partial !== undefined) state.partial = patch.partial;
                     if (patch.gradeError !== undefined) state.gradeError = patch.gradeError;
+                    if (patch.gradeWrong !== undefined) state.gradeWrong = patch.gradeWrong;
                     if (patch.hold !== undefined) state.hold = patch.hold;
                     if (patch.masteryProbability !== undefined) state.masteryProbability = patch.masteryProbability;
                     if (patch.title !== undefined) state.title = patch.title;
@@ -177,7 +178,9 @@ export async function startMockAI() {
                 let payload;
                 if (operation === 'locate-exam') payload = { pageReadable: !state.locateUnreadable, paperCode: state.locateCode || '', answers: (state.locateNumbers || [1]).map(number => ({ number, region: { x: 0.05, y: 0.1, width: 0.9, height: 0.8 }, transcript: 'working', handMark: 'none', legible: true })) };
                 else if (operation === 'mastery') payload = { probability: state.masteryProbability, reason: '测试夹具的固定掌握评估' };
-                else if (operation === 'grade') payload = { correct: true, reason: '测试夹具判定：结论及论证完整' };
+                else if (operation === 'grade') payload = state.gradeWrong
+                    ? { correct: false, reason: '测试夹具判定：第二步移项符号有误', firstMistake: system.includes('fields in English') ? 'In step 2, change the sign when moving a term.' : '第 2 步移项时应变号，再合并同类项' }
+                    : { correct: true, reason: '测试夹具判定：结论及论证完整' };
                 else if (operation === 'grade-recognition') payload = { gradeSemester: '初二上' };
                 // 后台图文核对：固定返回一致，避免计入识别调用或干扰分题序号
                 else if (operation === 'integrity') payload = { image_text: '', same_question: 'yes', crop: 'complete', text_diffs: [], student_answer: 'not_given', student_answer_diff: '', confidence: 0.9, summary: '测试夹具：图文一致' };

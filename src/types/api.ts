@@ -1,6 +1,6 @@
 import type { ModelPrice } from "@/lib/ai-usage-stats";
 import type { CauseFilter } from "@/lib/error-list/error-list-filters";
-import type { ParsedQuestion } from "@/lib/ai/types";
+import type { AnswerGradingResult, ParsedQuestion } from "@/lib/ai/types";
 import type { VendorConfig, VendorProviderId } from "@/lib/ai/vendor-presets";
 import type { ExamPageIssue } from "@/lib/exam/exam-photo-schema";
 import type { MiniMaxCodeConfig } from "@/lib/minimax-code/constants";
@@ -8,6 +8,9 @@ import type { MasteryStatus } from "@/lib/mastery-status";
 import type { QuestionType } from "@/lib/question/question-type";
 import type { BadgeCategory } from "@/lib/rewards/badges";
 import type { TtsConfig } from "@/lib/tts/constants";
+
+/** 本次判题响应；firstMistake 仅用于即时展示。 */
+export type PracticeGradeResponse = AnswerGradingResult;
 
 // 通用分页响应类型
 export interface PaginatedResponse<T> {

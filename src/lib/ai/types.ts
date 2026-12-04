@@ -77,6 +77,8 @@ export interface AnswerGradingResult {
     correct: boolean | null;
     unreadable?: boolean;
     recognizedAnswer?: string;
+    /** 仅判错时展示的第一处错误与正确做法，不写入作答记录。 */
+    firstMistake?: string;
     /** 说明判定依据及具体错误步骤 */
     reason: string;
 }

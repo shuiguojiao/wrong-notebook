@@ -8,7 +8,7 @@ import { OriginalReview } from '@/components/review/original-review';
 import { ReviewSession } from '@/components/review/review-session';
 import { ReviewSummary } from '@/components/review/review-summary';
 import { FocusShellContext } from '@/contexts/FocusShellContext';
-import { LanguageProvider } from '@/contexts/LanguageContext';
+import { LanguageProvider, loadEnTranslations } from '@/contexts/LanguageContext';
 import type { ReviewOutcome } from '@/lib/review-session';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn(), push: vi.fn(), replace: vi.fn(), confirm: vi.fn() }));
@@ -50,6 +50,7 @@ beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     localStorage.setItem('language', 'zh'); sessionStorage.clear();
+    localStorage.setItem('app-language', 'zh');
     container = document.createElement('div'); document.body.appendChild(container); root = createRoot(container);
     mocks.post.mockReset(); mocks.delete.mockReset().mockResolvedValue({ success: true }); mocks.confirm.mockResolvedValue(true);
     mocks.get.mockReset().mockImplementation(async (url: string) => {
@@ -63,6 +64,43 @@ afterEach(async () => {
 });
 
 describe('专注复习会话', () => {
+    it.each(['zh', 'en'])('%s 判错后在标题下、答案对照前显示第一处错误，保存仍只传原判题依据', async language => {
+        localStorage.setItem('app-language', language);
+        if (language === 'en') await loadEnTranslations();
+        const firstMistake = language === 'en' ? 'In step 2, change the sign when moving a term.' : '第 2 步移项时应变号';
+        mocks.post.mockResolvedValueOnce({ correct: false, reason: '移项符号有误，导致结果错误', firstMistake });
+        await render(<OriginalReview id="a" onSaved={() => {}} />);
+        await answer('第 1 步正确\n第 2 步移项不变号');
+        await click(language === 'en' ? 'Check answer' : '核对答案');
+        const title = container.querySelector('.review-feedback-body h2')!;
+        const noteTitle = container.querySelector('.review-feedback-body h3')!;
+        expect(noteTitle.textContent).toBe(language === 'en' ? 'Your first mistake is here' : '第一处错在这里');
+        const note = noteTitle.closest('[data-paper="note"]')!;
+        expect(note.textContent).toContain(firstMistake);
+        expect(title.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(note.compareDocumentPosition(container.querySelector('dl')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(noteTitle.querySelector('mark')).toBeTruthy();
+        if (language === 'zh') {
+            await click('计算粗心');
+            mocks.post.mockResolvedValueOnce(record);
+            await click('明天再见');
+            const payload = mocks.post.mock.calls.find(([url]) => url === '/api/practice/record')?.[1];
+            expect(payload).toMatchObject({ gradeReason: '移项符号有误，导致结果错误' });
+            expect(payload).not.toHaveProperty('firstMistake');
+        }
+    });
+
+    it.each([
+        { correct: false }, { correct: false, firstMistake: '' }, { correct: false, firstMistake: '   ' },
+        { correct: true, firstMistake: '不应展示' }, { correct: null, firstMistake: '不应展示' },
+    ])('没有可定位的判错提示时不渲染便签：%j', async result => {
+        mocks.post.mockResolvedValueOnce({ ...result, reason: '判题依据' });
+        await render(<OriginalReview id="a" onSaved={() => {}} />);
+        await answer('本次作答'); await click('核对答案');
+        expect(container.textContent).not.toContain('第一处错在这里');
+        expect(container.textContent).not.toContain('不应展示');
+        expect(container.querySelectorAll('dl [data-kind]')).toHaveLength(3);
+    });
     it('选项与补充文字一起核对，撤回后两者都可继续修改', async () => {
         mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : {
             ...item, questionType: 'single_choice', questionText: '选出质数\nA. 6 B. 7 C. 8',

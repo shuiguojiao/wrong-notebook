@@ -9,9 +9,8 @@ import { matchAnswer } from '@/lib/answer-match';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-message';
 import { readAnswerMode } from '@/lib/review-answer-mode';
-import type { AnswerGradingResult } from '@/lib/ai/types';
 import type { GeneratedReviewVariant } from '@/lib/hooks/use-review-variants';
-import type { AppConfig, ErrorItem } from '@/types/api';
+import type { AppConfig, ErrorItem, PracticeGradeResponse } from '@/types/api';
 
 /**
  * 只加载当前错题；有变式时用本次生成的题面与答案。
@@ -32,7 +31,7 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
     const [notes, setNotes] = useState('');
     const [grading, setGrading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
-    const [graded, setGraded] = useState<AnswerGradingResult | null>(null);
+    const [graded, setGraded] = useState<PracticeGradeResponse | null>(null);
     const [gradeFailed, setGradeFailed] = useState(false);
     const [localMatched, setLocalMatched] = useState(false);
     const [durationSec, setDurationSec] = useState(0);
@@ -82,7 +81,7 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
         }
         setGrading(true);
         try {
-            const result = await apiClient.post<AnswerGradingResult>('/api/practice/grade', {
+            const result = await apiClient.post<PracticeGradeResponse>('/api/practice/grade', {
                 ...(variant ? { mode: 'variant_review', variantToken: variant.variantToken } : { mode: 'original' }),
                 errorItemId: id, userAnswer, notes, language, ...(exported.images.length ? { answerImages: exported.images } : {}),
             }, { recoverable: true, timeout, signal: controller.signal });

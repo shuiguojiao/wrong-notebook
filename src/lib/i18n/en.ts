@@ -672,6 +672,7 @@ export const en = {
             sourceNeedsCheck: "Needs a look · View image",
             sourceWarning: "View original (may contain answers)",
             gradeReason: "Grading reason",
+            firstMistake: "Your first mistake is here",
             typing: "Type",
             answerPlaceholder: "Write your answer",
             settingsTitle: "Review",
