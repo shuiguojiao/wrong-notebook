@@ -66,6 +66,7 @@ export async function checkSavedQuestion(id: string, client?: CheckClient): Prom
         if (!item) return null;
         const data = mergeRuleCheckIssues(item.checkIssues, checkQuestionRules({
             ...item,
+            needsFigure: parseCheckIssues(item.checkIssues).some(issue => issue.code === "missing_figure" && issue.evidence === "stem_needs_figure" && !issue.resolved),
             hasSourcePage: item.questionRegions.length > 0,
             sourceType: item.questionRegions[0]?.page.origin
                 ?? (["image", "pdf", "upload"].includes(item.source ?? "") ? item.source : item.originalImageUrl ? "image" : "text"),

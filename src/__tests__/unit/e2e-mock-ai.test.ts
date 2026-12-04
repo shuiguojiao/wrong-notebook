@@ -49,6 +49,13 @@ describe('本地模型服务与真实适配器的协议', () => {
         expect(result).toMatchObject({ answerText: 'x = 3', subject: '数学' });
         expect(mock.cases.get('protocol')?.calls).toContainEqual(expect.objectContaining({ operation: 'analysis', hasImage: true }));
     });
+    it('补全题干携带图片，真实适配器解析模拟的 Markdown 表格', async () => {
+        const result = await provider.completeQuestionStem({ image: { base64: 'dGVzdA==', mimeType: 'image/png' }, questionText: '（2）请结合表中数据求解', language: 'zh' });
+        expect(result).toMatchObject({ changed: true, needsFigure: false });
+        expect(result.questionText).toContain('| 项目 | 数值 |');
+        expect(result.questionText).toContain('（2）请结合表中数据求解');
+        expect(mock.cases.get('protocol')?.calls.at(-1)).toMatchObject({ operation: 'complete-stem', hasImage: true });
+    });
     it('变式题及内嵌 SVG 按正式输出协议解析', async () => {
         const result = await provider.generateSimilarQuestion('求面积。E2E_protocol_A', [], 'zh', 'medium', '初二上');
         expect(result.questionText).toContain('E2E_protocol_A变式');

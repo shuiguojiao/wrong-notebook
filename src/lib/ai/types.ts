@@ -1,3 +1,4 @@
+import type { QuestionStemInput, QuestionStemResult } from "./question-stem";
 import type { MistakeCauseInput, MistakeCauseResult } from "@/lib/question/mistake-cause-backfill";
 // Re-export the Zod-validated type from schema.ts
 export type { ParsedQuestionFromSchema as ParsedQuestion } from './schema';
@@ -117,6 +118,7 @@ import type { QuestionIntegrityInput, QuestionIntegrityResult } from './integrit
 import type { LocateExamAnswersInput, ExamPageLocation } from '@/lib/exam/exam-photo-schema';
 
 export interface AIService {
+    completeQuestionStem(input: QuestionStemInput): Promise<QuestionStemResult>;
     classifyMistakeCauses(items: MistakeCauseInput[]): Promise<MistakeCauseResult[]>;
     locateExamAnswers(input: LocateExamAnswersInput): Promise<ExamPageLocation>;
     checkQuestionIntegrity(input: QuestionIntegrityInput): Promise<QuestionIntegrityResult>;

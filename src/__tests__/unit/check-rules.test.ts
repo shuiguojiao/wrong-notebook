@@ -5,7 +5,7 @@ import type { QuestionCheckInput } from "@/lib/question/check-rules";
 const codes = (input: QuestionCheckInput) => checkQuestionRules({ answerText: "答案", ...input }).map((issue) => issue.code);
 
 describe("题目规则检查（宁可漏报）", () => {
-    it("图表上下文规则升级到第二版", () => expect(CHECK_VERSION).toBe(2));
+    it("图表上下文规则升级到第三版", () => expect(CHECK_VERSION).toBe(3));
     it.each(["如图", "下图", "图中", "右图", "左图", "上图"])("%s 无任何图时才提醒用户", (reference) => {
         expect(checkQuestionRules({ questionText: `${reference}，求面积`, hasFigure: true })).toContainEqual({
             code: "missing_figure", severity: "minor", visibility: "user", field: "questionText", evidence: reference,

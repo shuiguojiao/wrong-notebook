@@ -178,3 +178,18 @@ export function parseMistakeCauses(text: string, ids: string[]): MistakeCauseRes
     }
     return ids.map(id => ({ id, mistakeCause: values.get(id) ?? null }));
 }
+
+/** 兼容思考标签、代码围栏和包裹说明；缺字段、伪布尔及截断输出均拒绝。 */
+export function parseQuestionStem(text: string, currentText: string) {
+    try {
+        const result = z.object({
+            questionText: z.string().min(1).max(100_000).refine(value => !!value.trim()),
+            changed: z.boolean(), needsFigure: z.boolean(),
+            note: z.string().trim().min(1).max(60),
+        }).parse(extractJsonObject(text));
+        return { ...result, questionText: result.changed ? result.questionText : currentText,
+            changed: result.changed && result.questionText !== currentText };
+    } catch {
+        throw new Error("AI_RESPONSE_ERROR: 补全题干结果格式无效");
+    }
+}

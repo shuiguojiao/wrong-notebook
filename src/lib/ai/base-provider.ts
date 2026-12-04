@@ -1,5 +1,8 @@
 import "server-only";
 
+import type { QuestionStemInput, QuestionStemResult } from "./question-stem";
+import { generateQuestionStemRequest } from "./prompts/question-stem";
+import { parseQuestionStem } from "./response-parser";
 import { generateMistakeCauseRequest } from "./prompts/mistake-cause";
 import { parseMistakeCauses } from "./response-parser";
 import { MISTAKE_CAUSE_BATCH_SIZE } from "@/lib/question/mistake-cause-backfill";
@@ -109,6 +112,17 @@ export abstract class BaseAIProvider implements AIService {
         }
         const code = parseErrorCode(error);
         throw new Error(code, { cause: error });
+    }
+
+    async completeQuestionStem(input: QuestionStemInput): Promise<QuestionStemResult> {
+        try {
+            // 沿用图片识别传输，兼容各渠道的图片格式与模型输出上限。
+            const text = await this.completeTracked({ task: "analyze", ...generateQuestionStemRequest(input), image: input.image });
+            return parseQuestionStem(text, input.questionText);
+        } catch (error) {
+            this.handleBusinessError(error);
+            throw error;
+        }
     }
 
     async checkQuestionIntegrity(input: QuestionIntegrityInput): Promise<QuestionIntegrityResult> {

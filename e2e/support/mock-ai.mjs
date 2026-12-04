@@ -118,7 +118,7 @@ export async function startMockAI() {
             const text = textOf(messages);
             const system = typeof messages[0]?.content === 'string' ? messages[0].content : '';
             const image = messages.some((message) => Array.isArray(message.content) && message.content.some((part) => part.type === 'image_url'));
-            const operation = system.includes('pageReadable') && system.includes('paperCode') ? 'locate-exam' : system.includes('错题录入的质检员') || system.includes('You check the quality of imported questions') ? 'integrity' : system.includes('【分题输出协议】') ? 'split' : system.includes('【文字修正输出协议】') ? 'fix-text' : /"correct"/.test(system) ? 'grade' : image ? 'analysis' : /"probability"/.test(system) ? 'mastery' :
+            const operation = system.includes('【补全题干输出协议】') ? 'complete-stem' : system.includes('pageReadable') && system.includes('paperCode') ? 'locate-exam' : system.includes('错题录入的质检员') || system.includes('You check the quality of imported questions') ? 'integrity' : system.includes('【分题输出协议】') ? 'split' : system.includes('【文字修正输出协议】') ? 'fix-text' : /"correct"/.test(system) ? 'grade' : image ? 'analysis' : /"probability"/.test(system) ? 'mastery' :
                 system.includes('【可选知识点】') ? 'tag-suggest' :
                 system.includes('<mistake_status>内容') && !system.includes('<question_text>内容') ? 'reanswer' :
                 /"gradeSemester"/.test(system) && !/question_text|"questionText"/.test(system) ? 'grade-recognition' : /question_text|"questionText"/.test(system) ? 'variant' : 'unknown';
@@ -135,6 +135,13 @@ export async function startMockAI() {
                     call.failed = true;
                     // 使用不会被 SDK 自动重试的状态码，确保失败真正交给应用处理
                     return json(response, 400, { error: { message: 'E2E 固定上游失败', type: 'invalid_request_error', code: 'e2e_failure' } });
+                }
+                if (operation === 'complete-stem') {
+                    const user = JSON.parse(textOf(messages.filter(message => message.role === 'user')) || '{}');
+                    const content = { questionText: `共用实验数据如下：\n\n| 项目 | 数值 |\n| --- | --- |\n| A | 2 |\n| B | 4 |\n\n${user.questionText}`, changed: true, needsFigure: false, note: '补充了共用数据表' };
+                    return json(response, 200, { id: `e2e-${state.id}-${state.calls.length}`, object: 'chat.completion', created: 0, model: 'e2e-mock-model',
+                        choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(content) }, finish_reason: 'stop' }],
+                        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } });
                 }
                 if (operation === 'split') {
                     const user = JSON.parse(messages.find((message) => message.role === 'user') ? textOf(messages.filter((message) => message.role === 'user')) : '{}');

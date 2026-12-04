@@ -11,12 +11,13 @@ import { toast } from "@/lib/feedback";
 
 interface RegenerateFigureButtonProps {
     errorItemId: string;
+    label?: string;
     /** 生成完成后回调新的配图（无配图时为 null） */
     onDone: (figure: { hasFigure: boolean; figureSvg: string | null }) => void;
 }
 
 /** 用原题图片让 AI 重新绘制 SVG 配图 */
-export function RegenerateFigureButton({ errorItemId, onDone }: RegenerateFigureButtonProps) {
+export function RegenerateFigureButton({ errorItemId, onDone, label }: RegenerateFigureButtonProps) {
     const { t } = useLanguage();
     const [running, setRunning] = useState(false);
     const target = `error-item:${errorItemId}:figure`;
@@ -62,7 +63,7 @@ export function RegenerateFigureButton({ errorItemId, onDone }: RegenerateFigure
     return (
         <Button variant="outline" size="sm" onClick={handleClick} disabled={busy} className="flex items-center gap-2">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shapes className="h-4 w-4" />}
-            {busy ? t.figure.regenerating : t.figure.regenerate}
+            {busy ? t.figure.regenerating : label ?? t.figure.regenerate}
         </Button>
     );
 }

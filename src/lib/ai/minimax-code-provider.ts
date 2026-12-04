@@ -27,6 +27,10 @@ export class MiniMaxCodeProvider implements AIService {
         })));
     }
 
+    completeQuestionStem(...args: Parameters<AIService['completeQuestionStem']>) {
+        return this.run((p) => p.completeQuestionStem(...args));
+    }
+
     checkQuestionIntegrity(...args: Parameters<AIService['checkQuestionIntegrity']>) {
         return this.run((p) => p.checkQuestionIntegrity(...args));
     }

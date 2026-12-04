@@ -9,7 +9,7 @@ import { createLogger } from "@/lib/logger";
 import { describeQuestion, findRunningTask, reserveBackgroundTask, runReservedTask } from "@/lib/background-tasks";
 import { serializeWrite } from "@/lib/db-write-queue";
 import { consumeAiQuota } from "@/lib/ai-quota";
-import { checkSavedQuestion } from "@/lib/question/check-store";
+import { checkSavedQuestion, parseCheckIssues } from "@/lib/question/check-store";
 import { withRecoverableResponse } from "@/lib/recoverable-response";
 import { sanitizeFigureSvg } from "@/lib/figure-svg";
 
@@ -30,14 +30,18 @@ async function handlePost(
     try {
         const item = await prisma.errorItem.findUnique({
             where: { id },
-            select: { userId: true, shortId: true, originalImageUrl: true, questionText: true },
+            select: { userId: true, shortId: true, originalImageUrl: true, questionText: true, checkIssues: true,
+                questionRegions: { where: { page: { userId: user.id } }, orderBy: { order: "asc" }, take: 1, select: { page: { select: { imageUrl: true } } } } },
         });
         if (!item || item.userId !== user.id) {
             return notFound("Item not found");
         }
 
         // 按需把本地文件或旧 Base64 还原为 data URL；文字录入的题目可能没有原图，无法重绘
-        const match = (await imageDataUrl(item.originalImageUrl || '')).match(/^data:([^;]+);base64,([\s\S]+)$/);
+        // 补全后仍缺的共用图可能位于小问裁剪外，使用同一题所属的整页出处。
+        const sharedFigure = parseCheckIssues(item.checkIssues).some(issue => issue.code === "missing_figure" && issue.evidence === "stem_needs_figure" && !issue.dismissed && !issue.resolved);
+        const imageUrl = sharedFigure ? item.questionRegions?.[0]?.page.imageUrl || item.originalImageUrl : item.originalImageUrl;
+        const match = (await imageDataUrl(imageUrl || '')).match(/^data:([^;]+);base64,([\s\S]+)$/);
         if (!match) {
             return badRequest("NO_ORIGINAL_IMAGE");
         }

@@ -294,3 +294,22 @@ describe('批量补错因', () => {
         await expect(provider.classifyMistakeCauses([item])).rejects.toThrow('AI_TIMEOUT_ERROR');
     });
 });
+
+
+describe("补全题干基类能力", () => {
+    const input = { image: { base64: "image", mimeType: "image/png" }, questionText: "见表求解", subject: "数学", language: "zh" as const };
+    it("图片与题干传入 complete，返回严格解析的建议", async () => {
+        const provider = new TestProvider();
+        const result = { questionText: "共用条件\n\n见表求解", changed: true, needsFigure: false, note: "已补充" };
+        provider.complete.mockResolvedValue(JSON.stringify(result));
+        expect(await provider.completeQuestionStem(input)).toEqual(result);
+        expect(provider.complete).toHaveBeenCalledWith(expect.objectContaining({ task: "analyze", image: input.image, system: expect.stringContaining("只转写印刷内容") }));
+    });
+    it("非法响应与上游错误经过现有错误归类", async () => {
+        const provider = new TestProvider();
+        provider.complete.mockResolvedValue("{}");
+        await expect(provider.completeQuestionStem(input)).rejects.toThrow("AI_RESPONSE_ERROR");
+        provider.complete.mockRejectedValue(new Error("timeout"));
+        await expect(provider.completeQuestionStem(input)).rejects.toThrow("AI_TIMEOUT_ERROR");
+    });
+});

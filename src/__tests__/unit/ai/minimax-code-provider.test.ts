@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     configs: [] as unknown[],
     gradeAnswer: vi.fn(),
     analyzeImage: vi.fn(),
+    completeQuestionStem: vi.fn(),
     withAccessToken: vi.fn(),
 }));
 
@@ -17,6 +18,7 @@ vi.mock('@/lib/ai/anthropic-provider', () => ({
         }
         gradeAnswer = mocks.gradeAnswer;
         analyzeImage = mocks.analyzeImage;
+        completeQuestionStem = mocks.completeQuestionStem;
     },
 }));
 vi.mock('@/lib/minimax-code/auth', () => ({ withAccessToken: mocks.withAccessToken }));
@@ -45,6 +47,14 @@ describe('MiniMaxCodeProvider', () => {
         await new MiniMaxCodeProvider({ model: ' MiniMax-M3 ' }).analyzeImage('base64', 'image/png', 'en');
         expect(mocks.configs[0]).toMatchObject({ model: 'MiniMax-M3' });
         expect(mocks.analyzeImage).toHaveBeenCalledWith('base64', 'image/png', 'en');
+    });
+
+    it('补全题干转发到统一基类能力', async () => {
+        const input = { image: { base64: 'image', mimeType: 'image/png' }, questionText: '见表', language: 'zh' as const };
+        const result = { questionText: '共用表格', changed: true, needsFigure: false, note: '补充表格' };
+        mocks.completeQuestionStem.mockResolvedValue(result);
+        await expect(new MiniMaxCodeProvider().completeQuestionStem(input)).resolves.toEqual(result);
+        expect(mocks.completeQuestionStem).toHaveBeenCalledWith(input);
     });
 
     it('重试时用刷新后的 Token 重新构造客户端', async () => {

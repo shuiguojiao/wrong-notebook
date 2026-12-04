@@ -20,6 +20,7 @@ vi.mock("@/lib/page-title", () => ({ usePageTitle: vi.fn() }));
 vi.mock("@/lib/feedback", () => ({ confirmDialog: mocks.confirm }));
 vi.mock("@/components/ui/focus-card", () => ({ FocusCard: ({ title, children, footer }: { title: string; children: ReactNode; footer: ReactNode }) => <section><h2>{title}</h2>{children}{footer}</section> }));
 vi.mock("@/components/question/source-thumb", () => ({ SourceThumb: () => <img alt="原图" /> }));
+vi.mock("@/components/regenerate-figure-button", () => ({ RegenerateFigureButton: ({ label }: { label: string }) => <button>{label}</button> }));
 vi.mock("@/components/replace-question-image-button", () => ({ ReplaceQuestionImageButton: ({ label }: { label: string }) => <button>{label}</button> }));
 let root: Root;
 let container: HTMLDivElement;
@@ -90,7 +91,8 @@ describe("核对页", () => {
     });
     it.each([
         [first, "采用 kěn"], [next, "补原图"],
-        [{ ...next, originalImageUrl: "/source.png", issues: [{ ...next.issues[0], code: "missing_source_context" }] }, "替换原图"],
+        [{ ...next, issues: [{ ...next.issues[0], evidence: "stem_needs_figure" }] }, "重绘配图"],
+        [{ ...next, originalImageUrl: "/source.png", issues: [{ ...next.issues[0], code: "missing_source_context" }] }, "补全题干"],
         [{ ...first, issues: [{ ...first.issues[0], code: "image_mismatch" }] }, "替换原图"],
         [{ ...first, hasSource: true, issues: [{ ...first.issues[0], code: "image_mismatch" }] }, "重新框选"],
     ] satisfies Array<[PendingQuestion, string]>)("按问题类型显示现成动作 %j", async (item, label) => {
@@ -100,6 +102,55 @@ describe("核对页", () => {
         expect(button("删掉")).toBeDefined();
         if (item === first) expect(container.textContent).toContain("原图kěn系统里kě");
         if (item.issues[0].code === "missing_source_context") expect(container.textContent).toContain("题干提到表格/图，但缺少对应内容");
+    });
+    it("补全题干生成后显示 Markdown 对照，确认采用才提交", async () => {
+        const item = { ...next, issues: [{ ...next.issues[0], code: "missing_source_context" }] };
+        const suggestion = { currentText: "（2）表中数据", questionText: "共用数据\n\n| 名称 | 值 |\n| --- | --- |\n| A | 2 |\n\n（2）表中数据", changed: true, needsFigure: false, note: "补充表格", expectedUpdatedAt: item.updatedAt };
+        mocks.get.mockResolvedValueOnce({ total: 1, items: [item] }).mockResolvedValue({ total: 0, items: [] });
+        mocks.post.mockResolvedValueOnce(suggestion).mockResolvedValueOnce({});
+        await render(<ChecksPage />); await click("补全题干");
+        expect(container.textContent).toContain("现在的题干"); expect(container.textContent).toContain("补全后");
+        expect(container.querySelector("table")?.textContent).toContain("名称值A2");
+        expect(mocks.post).toHaveBeenCalledTimes(1);
+        await click("采用");
+        expect(mocks.post).toHaveBeenLastCalledWith("/api/checks/second/resolve", { action: "accept-stem", expectedUpdatedAt: item.updatedAt, issueIndex: 0, questionText: suggestion.questionText, needsFigure: false, durationMs: expect.any(Number) });
+        expect(container.textContent).toContain("都处理好了");
+    });
+    it("题干已完整时只提供忽略提示与重新生成", async () => {
+        const item = { ...next, issues: [{ ...next.issues[0], code: "missing_source_context" }] };
+        mocks.post.mockResolvedValue({ currentText: item.preview, questionText: item.preview, changed: false, needsFigure: false, note: "没有缺失", expectedUpdatedAt: item.updatedAt });
+        const onResolve = vi.fn();
+        await render(<CheckQuestionCard item={item} position={1} total={1} busy={false} onClose={vi.fn()} onResolve={onResolve} onReframe={vi.fn()} onReplaced={vi.fn()} />);
+        await click("补全题干");
+        expect(container.textContent).toContain("AI 认为题干已完整"); expect(button("采用")).toBeUndefined();
+        expect(button("重新生成")).toBeDefined();
+        await click("忽略这个提示"); expect(onResolve).toHaveBeenCalledWith("dismiss");
+    });
+    it("补全失败显示行内错误，可重试，并在加载时禁用采用和忽略", async () => {
+        const item = { ...next, issues: [{ ...next.issues[0], code: "missing_source_context" }] };
+        mocks.post.mockRejectedValueOnce(new Error("离线")).mockResolvedValueOnce({ currentText: item.preview, questionText: "完整题干", changed: true, needsFigure: true, note: "还需配图", expectedUpdatedAt: item.updatedAt });
+        await render(<CheckQuestionCard item={item} position={1} total={1} busy={false} onClose={vi.fn()} onResolve={vi.fn()} onReframe={vi.fn()} onReplaced={vi.fn()} />);
+        await click("补全题干"); expect(container.querySelector('[role="alert"]')?.textContent).toContain("补全失败");
+        await click("重试"); expect(button("采用")).toBeDefined(); expect(container.textContent).toContain("采用后可重绘配图");
+        let finish!: (value: unknown) => void;
+        mocks.post.mockImplementationOnce(() => new Promise(done => { finish = done; }));
+        await click("重新生成"); expect(button("正在补全题干…").disabled).toBe(true); expect(button("没问题").disabled).toBe(true);
+        await act(async () => finish({ currentText: item.preview, questionText: item.preview, changed: false, needsFigure: false, note: "完整", expectedUpdatedAt: item.updatedAt }));
+    });
+    it("批量按顺序生成并缓存，下一卡直接显示建议，没有全部采用", async () => {
+        const a = { ...next, id: "a", issues: [{ ...next.issues[0], code: "missing_source_context" }] };
+        const b = { ...a, id: "b" };
+        mocks.get.mockResolvedValueOnce({ total: 2, items: [a, b] }).mockResolvedValue({ total: 1, items: [b] });
+        let finish!: (value: unknown) => void;
+        const suggestion = { currentText: "原文", questionText: "补全的题干", changed: true, needsFigure: false, note: "已补充", expectedUpdatedAt: a.updatedAt };
+        mocks.post.mockImplementationOnce(() => new Promise(done => { finish = done; })).mockResolvedValueOnce(suggestion).mockResolvedValueOnce({});
+        await render(<ChecksPage />); await click("一次生成 2 道补全建议");
+        expect(mocks.post).toHaveBeenCalledTimes(1); expect(container.textContent).toContain("补全建议 0 / 2 道");
+        await act(async () => finish(suggestion));
+        expect(mocks.post.mock.calls.slice(0, 2).map(call => call[0])).toEqual(["/api/checks/a/complete-stem", "/api/checks/b/complete-stem"]);
+        expect(container.textContent).toContain("补全建议 2 / 2 道"); expect(button("全部采用")).toBeUndefined();
+        await click("采用"); expect(container.textContent).toContain("补全后"); expect(button("采用")).toBeDefined();
+        expect(mocks.post).toHaveBeenCalledTimes(3);
     });
     it("处理完自动下一张，全部完成后可返回", async () => {
         mocks.get.mockResolvedValueOnce({ total: 2, items: [first, next] }).mockResolvedValueOnce({ total: 1, items: [next] }).mockResolvedValueOnce({ total: 0, items: [] });

@@ -67,7 +67,7 @@ describe("代理出处页完整流程（临时 SQLite 与图片目录）", () =>
             expect.objectContaining({ code: "missing_answer", source: "rules", visibility: "agent" }),
         ] } });
         const stored = await state.client.errorItem.findUniqueOrThrow({ where: { id: saved.id } });
-        expect(stored).toMatchObject({ checkStatus: "flagged", checkVersion: 2, checkedAt: expect.any(Date) });
+        expect(stored).toMatchObject({ checkStatus: "flagged", checkVersion: 3, checkedAt: expect.any(Date) });
         const current = await read(saved.id);
         expect(current.check).toEqual(saved.check);
         const ai = { code: "text_mismatch", field: "questionText", source: "ai", visibility: "user", severity: "major", dismissed: true, evidence: "保留 AI 证据" };

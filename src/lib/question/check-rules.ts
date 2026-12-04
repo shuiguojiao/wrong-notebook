@@ -3,7 +3,7 @@ import { needsSourceContext } from "@/lib/question/needs-source-context";
 import { normalizeQuestionType } from "@/lib/question/question-type";
 
 /** 规则发生变化时递增，供后续按需重检使用。 */
-export const CHECK_VERSION = 2;
+export const CHECK_VERSION = 3;
 
 export interface CheckIssue {
     code: string;
@@ -21,6 +21,8 @@ export interface QuestionCheckInput {
     answerText?: string | null;
     questionType?: string | null;
     hasFigure?: boolean;
+    /** 补全题干仍需重绘的共用图，沿用检查记录保存。 */
+    needsFigure?: boolean;
     figureSvg?: string | null;
     figurePreviewUrl?: string | null;
     originalImageUrl?: string | null;
@@ -51,8 +53,11 @@ export function checkQuestionRules(input: QuestionCheckInput): CheckIssue[] {
     });
     const reference = question.match(/如图|下图|图中|右图|左图|上图/);
     const missingContext = needsSourceContext(input);
+    if (input.needsFigure && !input.figureSvg?.trim() && !input.figurePreviewUrl?.trim()) {
+        issues.push({ code: "missing_figure", severity: "minor", visibility: "user", field: "questionText", evidence: "stem_needs_figure" });
+    }
     // hasFigure 仅是识别标记，不能证明真的存有图片。
-    if (reference && missingContext && !input.originalImageUrl?.trim()) {
+    if (!issues.length && reference && missingContext && !input.originalImageUrl?.trim()) {
         issues.push({ code: "missing_figure", severity: "minor", visibility: "user", field: "questionText", evidence: reference[0] });
     }
     // 原图存在也不能代替题干中的共用表格；已有缺图问题时不重复提示。
