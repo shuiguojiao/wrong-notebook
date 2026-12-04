@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { ReviewAssessmentButton } from '@/components/review/review-assessment-button';
 import { ReviewActionBar } from '@/components/review/review-action-bar';
 import { ReviewUnderstand } from '@/components/review/review-understand';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -78,10 +79,11 @@ export function ReviewResultActions({ suggested, mistakeCause, mistakeLesson, di
             onBack={manualWrong ? () => { setManualWrong(false); onWrongChange?.(false); } : undefined} /> : <>
             <p className="text-center text-sm text-muted-foreground">{t.student.selfAssessment}</p>
             <div className={cn('grid gap-2', options.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
-                {options.map(option => <Button key={option.label}
+                {options.map(option => <ReviewAssessmentButton key={option.label}
+                    tone={option.result === 'wrong' ? 'wrong' : option.confidence === 'unsure' ? 'unsure' : 'sure'}
                     className={cn('min-h-12 whitespace-normal px-2 text-xs sm:text-sm', suggested === null && 'hover:bg-background hover:text-foreground hover:border-foreground/30 dark:bg-background dark:hover:bg-background')}
                     variant={option.primary ? 'default' : 'outline'} disabled={disabled}
-                    onClick={() => choose(option)}>{option.label}</Button>)}
+                    onClick={() => choose(option)}>{option.label}</ReviewAssessmentButton>)}
             </div>
         </>}
         {suggested === 'wrong' && !disputed && <Button variant="link" className="min-h-11" disabled={disabled}

@@ -494,6 +494,19 @@ describe('专注复习会话', () => {
         expect(mocks.post.mock.calls.filter(([url]) => url === '/api/practice/record')).toHaveLength(2);
         expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
     });
+    it('保存提示在标题栏之后、题干卡之前留位，顶部居中且撤销可触控', async () => {
+        await render(<ReviewSession initialSubjectId="" />); await grade(); await save();
+        const notice = active().querySelector('.review-undo-notice')!;
+        expect(notice.classList.contains('review-undo-notice-top')).toBe(true);
+        expect(notice.classList.contains('fixed')).toBe(false);
+        expect(notice.previousElementSibling?.tagName).toBe('HEADER');
+        expect(notice.nextElementSibling?.textContent).toContain('原题题干');
+        expect(button('撤销复习结果').classList.contains('min-h-11')).toBe(true);
+        expect(container.querySelectorAll('.review-undo-notice')).toHaveLength(1);
+        const css = readFileSync('src/app/globals.css', 'utf8');
+        expect(css).toMatch(/\.review-undo-notice-top\s*\{[^}]*max-width: min\(30rem,[^}]*safe-area-inset-left[^}]*margin-inline: auto;[^}]*animation: none;/);
+        expect(css).not.toMatch(/\.review-undo-notice[^{}]*\{[^}]*bottom:/);
+    });
     it('撤销删除刚写入记录并回到上一题判题界面，重新确认可以再次保存', async () => {
         await render(<ReviewSession initialSubjectId="" />); await grade(); await save();
         expect(container.querySelector('[data-reward-feedback]')?.textContent).toBe('+1 能量豆');

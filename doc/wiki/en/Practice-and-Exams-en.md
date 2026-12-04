@@ -60,6 +60,10 @@ Mastery probability helps plan reviews. It does not guarantee the student unders
 
 ## Daily review
 
+The save notice is centered below the top heading, sized to its content up to 480px, and reserves space above the question. Phones respect safe areas; Undo is at least 44px high and the notice disappears after about five seconds. Self-assessment uses icons and semantic outlines: orange for wrong or still unsure how to solve it, amber/neutral for not quite sure yet, and green for got it or correct this time. Primary-button priority is unchanged.
+
+Mistake Daily/Monthly Trend keeps the added/newly mastered bar series, grouped in the application time zone, with bars visible immediately. A period without additions says “No new mistakes in this period”. Newly mastered activity remains visible; when both series are zero, empty axes are hidden.
+
 Today shows due questions within the daily minute budget. Legacy `/review` links redirect to Today (`/`) without query parameters. Start review directly from Today; returning, wrapping up or reaching an empty queue goes back to Today with the completed-count notice preserved. Go to Review in statistics starts today’s session directly.
 
 - English and Chinese fill-in-the-blank questions use a memory schedule; other subjects and types use a method schedule. The current type list cannot identify every dictation or recitation question, so only Chinese fill-in-the-blank is treated as memory.

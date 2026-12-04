@@ -910,6 +910,7 @@ export const zh = {
             SubjectDistribution: "科目分布",
             added: "新增",
             newlyMastered: "新掌握",
+            noNewErrors: "这段时间没有新增错题",
             trendSubtitle: "新增与新掌握的错题数",
             viewMastered: "查看已掌握错题",
             mistakeCause: "错因分布",

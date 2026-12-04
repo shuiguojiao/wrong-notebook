@@ -910,6 +910,7 @@ export const en = {
             SubjectDistribution: "Subject Distribution",
             added: "Added",
             newlyMastered: "Newly Mastered",
+            noNewErrors: "No new mistakes in this period",
             trendSubtitle: "Newly added and newly mastered wrong answers",
             viewMastered: "View mastered wrong answers",
             mistakeCause: "Mistake Cause",

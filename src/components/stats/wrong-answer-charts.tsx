@@ -24,6 +24,9 @@ export function WrongAnswerCharts({ data, onCausesUpdated }: WrongAnswerChartsPr
         ? t.wrongAnswerStats.dailyTrend
         : t.wrongAnswerStats.monthlyTrend;
 
+    const hasAdditions = data.activityData.some(point => point.added > 0);
+    const hasActivity = hasAdditions || data.activityData.some(point => point.mastered > 0);
+
     return (
         <div className="grid gap-4 md:grid-cols-2">
             <SubjectPieChart
@@ -42,8 +45,9 @@ export function WrongAnswerCharts({ data, onCausesUpdated }: WrongAnswerChartsPr
                         {t.wrongAnswerStats.trendSubtitle}
                     </p>
                 </CardHeader>
-                <CardContent className="h-[300px]">
-                    <ResponsiveContainer width="100%" height="100%">
+                <CardContent className={hasActivity ? "h-[300px]" : undefined}>
+                    {!hasAdditions && <p className="text-center text-sm text-muted-foreground">{t.wrongAnswerStats.noNewErrors}</p>}
+                    {hasActivity && <ResponsiveContainer width="100%" height={hasAdditions ? "100%" : "90%"}>
                         <BarChart data={data.activityData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={CHART_GRID_COLOR} />
                             <XAxis
@@ -73,6 +77,7 @@ export function WrongAnswerCharts({ data, onCausesUpdated }: WrongAnswerChartsPr
                                 wrapperStyle={{ paddingTop: '20px' }}
                             />
                             <Bar
+                                isAnimationActive={false}
                                 dataKey="added"
                                 name={t.wrongAnswerStats.added}
                                 fill={CHART_ADDED_COLOR}
@@ -80,6 +85,7 @@ export function WrongAnswerCharts({ data, onCausesUpdated }: WrongAnswerChartsPr
                                 barSize={20}
                             />
                             <Bar
+                                isAnimationActive={false}
                                 dataKey="mastered"
                                 name={t.wrongAnswerStats.newlyMastered}
                                 fill={CHART_MASTERED_COLOR}
@@ -87,7 +93,7 @@ export function WrongAnswerCharts({ data, onCausesUpdated }: WrongAnswerChartsPr
                                 barSize={20}
                             />
                         </BarChart>
-                    </ResponsiveContainer>
+                    </ResponsiveContainer>}
                 </CardContent>
             </Card>
 

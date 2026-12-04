@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import { ReviewAssessmentButton } from '@/components/review/review-assessment-button';
 import { ReviewActionBar } from '@/components/review/review-action-bar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { PracticeResult } from '@/types/api';
@@ -33,9 +33,9 @@ export function ReviewRetryActions({ suggested, disabled, busy, error, onSave }:
     });
     return <ReviewActionBar label={t.student.selfAssessment} busy={busy} className="space-y-3 lg:landscape:border-0 lg:landscape:pb-0">
         <div className="grid grid-cols-2 gap-2">
-            {options.map(option => <Button key={option.result} className="min-h-12 whitespace-normal px-2" disabled={disabled}
+            {options.map(option => <ReviewAssessmentButton tone={option.result === 'correct' ? 'sure' : 'wrong'} key={option.result} className="min-h-12 whitespace-normal px-2" disabled={disabled}
                 aria-pressed={suggested === option.result} variant={suggested === option.result ? 'default' : 'outline'}
-                onClick={() => void onSave(option.result)}>{option.label}</Button>)}
+                onClick={() => void onSave(option.result)}>{option.label}</ReviewAssessmentButton>)}
         </div>
         {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
     </ReviewActionBar>;

@@ -567,8 +567,7 @@
     }
   }
 
-  .review-focus-layout .review-action-bar,
-  .review-undo-notice {
+  .review-focus-layout .review-action-bar {
     left: max(1rem, calc((100vw - 72rem) / 2 + 2rem));
     right: max(1rem, calc((100vw - 72rem) / 2 + 2rem));
   }
@@ -577,17 +576,8 @@
     padding-inline: 0;
   }
 
-  .review-undo-notice {
-    bottom: var(--review-notice-bottom, calc(5rem + env(safe-area-inset-bottom)));
-  }
-
-  .review-session-layout:not(:has([data-review-question]:not([hidden]))) .review-undo-notice {
-    bottom: max(1rem, env(safe-area-inset-bottom));
-  }
-
   @media (min-width: 768px) {
-    .review-focus-layout .review-action-bar,
-    .review-undo-notice {
+    .review-focus-layout .review-action-bar {
       left: max(2rem, calc((100vw - 72rem) / 2 + 2rem));
       right: max(2rem, calc((100vw - 72rem) / 2 + 2rem));
     }
@@ -932,9 +922,38 @@
   .student-shell { --student-nav-height: 0px; --student-sidebar-width: 88px; }
 }
 
-/* 收工后恢复底栏，撤销提示仍留在其上方。 */
-.student-shell .review-undo-notice {
-  bottom: calc(var(--student-nav-height, 0px) + max(1rem, env(safe-area-inset-bottom, 0px)));
+/* 保存提示在标题下参与排版，安全区由标题留出，不覆盖题干和作答区。 */
+.review-undo-notice-top {
+  position: relative;
+  flex: none;
+  width: fit-content;
+  max-width: min(30rem, calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  animation: none;
+}
+
+/* 自评沿用手账语义色，描边配图标；主按钮继续保留原有实底层级。 */
+.review-assessment-wrong { --assessment-ink: var(--nb-orange-ink, color-mix(in oklab, var(--warning) 55%, var(--foreground))); }
+.review-assessment-unsure { --assessment-ink: var(--nb-note-muted, var(--muted-foreground)); }
+.review-assessment-sure { --assessment-ink: var(--nb-success, color-mix(in oklab, var(--success) 55%, var(--foreground))); }
+.review-assessment-button {
+  border: 1px solid var(--assessment-ink);
+  transition-property: background-color, box-shadow;
+}
+.review-assessment-button[data-variant="outline"],
+.review-assessment-button[data-variant="outline"]:hover {
+  color: var(--assessment-ink);
+  background: var(--background);
+}
+.review-assessment-button[data-variant="default"] {
+  color: var(--background);
+  background: var(--assessment-ink);
+  box-shadow: inset 0 0 0 1px var(--assessment-ink);
+}
+.review-assessment-button:hover { outline: 1px solid var(--assessment-ink); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .review-assessment-button { transition: none; }
 }
 
 /* 提交撤回独立于自评保存后的撤销，沿用当前操作栏的提示避让高度。 */
@@ -951,11 +970,6 @@
 @media (max-width: 767px) {
   .review-drawer .review-answer-body { padding-bottom: 3rem; }
   .practice-answering { padding-bottom: calc(3rem + 5rem + env(safe-area-inset-bottom, 0px)); }
-}
-
-/* 上一题已保存的撤销与本题提交撤回可以同时存在，分别占位。 */
-.review-session-layout:has(.submit-undo-notice) .review-undo-notice {
-  bottom: calc(var(--review-notice-bottom, 1rem) + 4rem);
 }
 
 /* 非模态时参与原布局，专心写时由原生 dialog 进入顶层，保留同一张纸。 */

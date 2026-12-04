@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Ellipsis } from 'lucide-react';
 import { OriginalReview } from '@/components/review/original-review';
 import type { ReviewQuestionState } from '@/components/review/original-review';
@@ -16,6 +17,7 @@ import type { PracticeRecordResponse, ReviewSessionItem } from '@/types/api';
 
 interface ReviewQuestionProps {
     item: ReviewSessionItem;
+    headerNotice?: ReactNode;
     variant?: GeneratedReviewVariant | null;
     index: number;
     total: number;
@@ -30,7 +32,7 @@ interface ReviewQuestionProps {
     onStateChange: (state: ReviewQuestionState) => void;
 }
 
-export function ReviewQuestion({ item, variant, index, total, remainingMinutes, brave = false, retry = false, active, disabled, revision, onComplete, onClose, onStateChange }: ReviewQuestionProps) {
+export function ReviewQuestion({ headerNotice, item, variant, index, total, remainingMinutes, brave = false, retry = false, active, disabled, revision, onComplete, onClose, onStateChange }: ReviewQuestionProps) {
     const { t } = useLanguage();
     const [state, setState] = useState<ReviewQuestionState>({ busy: false, submitted: false, dirty: false });
     const [error, setError] = useState(false);
@@ -75,7 +77,7 @@ export function ReviewQuestion({ item, variant, index, total, remainingMinutes, 
         </DropdownMenu>}
     </div>;
     const counter = t.review.questionCounter.replace('{current}', String(index + 1)).replace('{total}', String(total));
-    return <FocusCard className="review-focus-layout" title={counter} titleHint={title} backLabel={t.common.back}
+    return <FocusCard headerNotice={headerNotice} className="review-focus-layout" title={counter} titleHint={title} backLabel={t.common.back}
         progress={index / total * 100} closeDisabled={disabled || state.busy}
         onClose={() => { if (!disabled && !state.busy) void leave(false); }}
         headerActions={!retry && !state.submitted && <Button variant="ghost" className="min-h-11" disabled={disabled || state.busy || error}

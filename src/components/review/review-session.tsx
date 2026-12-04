@@ -80,6 +80,12 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         } catch { setUndoError(true); }
         finally { undoLock.current = false; setUndoing(false); }
     }
+    const undoNotice = notice ? <aside role="status" className="review-undo-notice review-undo-notice-top flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-lg">
+            <div><span>{notice.result === 'correct' ? t.review.recordedCorrect : t.review.recordedWrong}</span>
+                <RewardFeedback entries={notice.rewards} result={notice.result} enabled={rewardsEnabled} /></div>
+            <Button variant="link" aria-label={t.review.undoResult} className="min-h-11" disabled={undoing || (!!current && state.busy)} onClick={() => void undo()}>{t.review.undo}</Button>
+            {undoError && <p role="alert" className="w-full text-sm text-destructive">{t.review.undoFailed}</p>}
+        </aside> : null;
     const remainingItems = session.items?.slice(session.completed) ?? [];
     const hasEstimates = remainingItems.every(entry => typeof entry.estimatedSec === 'number' && Number.isFinite(entry.estimatedSec) && entry.estimatedSec > 0);
     const remainingMinutes = hasEstimates && remainingItems.length
@@ -94,6 +100,7 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         {/* 已访问的题保持挂载，使撤销可恢复原判题界面；不加载尚未访问的题。 */}
         {!session.retryStarted && session.items?.slice(0, session.completed + 1).map((item, index) => <div key={`${session.generation}:${item.id}`} data-review-question={item.id} hidden={session.current?.id !== item.id}>
             <ReviewQuestion item={item} index={index} total={session.total}
+                headerNotice={session.current?.id === item.id ? undoNotice : null}
                 variant={variants?.get(item.id)}
                 brave={session.mode === 'brave' && rewardsEnabled}
                 remainingMinutes={remainingMinutes}
@@ -102,18 +109,15 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         </div>)}
         {session.retryItems.slice(0, session.retryCompleted + 1).map((item, index) => <div key={`${session.generation}:retry:${item.id}`} data-review-question={item.id} hidden={!session.retryActive || session.retryCurrent?.id !== item.id}>
             <ReviewQuestion item={item} index={index} total={session.retryItems.length} retry
+                headerNotice={session.retryActive && session.retryCurrent?.id === item.id ? undoNotice : null}
                 active={session.retryActive && session.retryCurrent?.id === item.id}
                 revision={revisions[`retry:${item.id}`] ?? 0} disabled={undoing} onComplete={complete} onClose={close} onStateChange={setState} />
         </div>)}
+        {!current && undoNotice}
         {session.retryOffer && <ReviewRetryOffer items={session.retryQueue} disabled={undoing}
             onStart={() => { setNotice(null); session.startRetry(); }} onFinish={session.finishRetry} />}
         {session.error && !!session.items && <p role="alert">{session.error}</p>}
         {!!session.items?.length && !session.current && !session.retryOffer && !session.retryActive && <ReviewSummary retryOutcomes={session.retryStarted ? session.retryOutcomes : undefined} startedAt={session.startedAt} rewardsEnabled={rewardsEnabled} progress={session.progress} mode={session.mode} completionDate={session.completionDate} remainingToday={session.remainingToday} onToday={() => { setNotice(null); setState({ busy: false, submitted: false, dirty: false }); void session.start('', 'today'); }} items={session.items} outcomes={session.outcomes} onExtra={() => { setNotice(null); setState({ busy: false, submitted: false, dirty: false }); void session.start(initialSubjectId, 'extra'); }} loading={session.loading} />}
-        {notice && <div role="status" className="review-undo-notice fixed z-40 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-lg">
-            <div><span>{notice.result === 'correct' ? t.review.recordedCorrect : t.review.recordedWrong}</span>
-                <RewardFeedback entries={notice.rewards} result={notice.result} enabled={rewardsEnabled} /></div>
-            <Button variant="link" aria-label={t.review.undoResult} className="min-h-11" disabled={undoing || (!!current && state.busy)} onClick={() => void undo()}>{t.review.undo}</Button>
-            {undoError && <p role="alert" className="w-full text-sm text-destructive">{t.review.undoFailed}</p>}
-        </div>}
+
     </div>;
 }

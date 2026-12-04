@@ -96,6 +96,33 @@ describe('复习确认按钮的判题建议', () => {
     });
 });
 
+describe('自评的语义外观', () => {
+    it.each([
+        ['review', null, ['wrong', 'unsure', 'sure'], ['rotate-ccw', 'circle-question-mark', 'circle-check']],
+        ['review', 'correct', ['unsure', 'sure'], ['circle-question-mark', 'circle-check']],
+        ['review_retry', 'wrong', ['sure', 'wrong'], ['circle-check', 'rotate-ccw']],
+        ['review_retry', 'correct', ['sure', 'wrong'], ['circle-check', 'rotate-ccw']],
+    ] as const)('%s 建议 %s 时图标与色系一致，保留主次和预选状态', async (source, suggested, tones, icons) => {
+        await act(async () => root.render(<LanguageProvider>
+            <PracticeResultCard errorItemId="item-1" source={source} suggested={suggested} difficulty=""
+                question={{ questionText: '', answerText: '', analysis: '' }} userAnswer="答案" notes="" gradeReason={null} />
+        </LanguageProvider>));
+        const buttons = [...container.querySelectorAll('.review-assessment-button')];
+        expect(buttons).toHaveLength(tones.length);
+        buttons.forEach((button, index) => {
+            expect(button.classList.contains(`review-assessment-${tones[index]}`)).toBe(true);
+            expect(button.querySelector(`.lucide-${icons[index]}[aria-hidden="true"]`)).not.toBeNull();
+            expect(button.querySelector('.lucide-x')).toBeNull();
+            expect(button.classList.contains('min-h-12')).toBe(true);
+            if (source === 'review_retry') {
+                const selected = suggested === (index === 0 ? 'correct' : 'wrong');
+                expect(button.getAttribute('aria-pressed')).toBe(String(selected));
+                expect(button.getAttribute('data-variant')).toBe(selected ? 'default' : 'outline');
+            }
+        });
+    });
+});
+
 async function renderReview(suggested: 'correct' | 'wrong' | null, disabled = false, mistakeCause?: string | null, mistakeLesson?: string | null) {
     await act(async () => root.render(<LanguageProvider>
         <PracticeResultCard errorItemId="item-1" source="review" suggested={suggested} difficulty="" disabled={disabled} mistakeCause={mistakeCause} mistakeLesson={mistakeLesson}
