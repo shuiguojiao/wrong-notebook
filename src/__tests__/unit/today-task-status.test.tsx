@@ -62,7 +62,7 @@ describe('今天任务状态卡', () => {
         mocks.checks = 2;
         await render();
         expect(container.querySelectorAll('[data-paper]')).toHaveLength(1);
-        expect(container.textContent).toContain('2 道题可能和原图不一样 · 看一眼');
+        expect(container.textContent).toContain('2 道题需要看一眼 · 去看看');
         await act(async () => container.querySelector('button')!.click());
         expect(mocks.push).toHaveBeenCalledWith('/checks');
         mocks.data = { tasks: [task('a', 'analyzing')], activeCount: 1, unreadCount: 0 };

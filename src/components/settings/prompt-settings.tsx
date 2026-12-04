@@ -71,7 +71,7 @@ export function PromptSettings({ config, onUpdate }: PromptSettingsProps) {
                         {t.settings?.prompts?.analysisTab || "Analysis Prompt"}
                     </TabsTrigger>
                     <TabsTrigger value="similar">
-                        {t.settings?.prompts?.similarTab || "Similar Question Prompt"}
+                        {t.settings?.prompts?.similarTab || "One more like this prompt"}
                     </TabsTrigger>
                 </TabsList>
 
@@ -123,7 +123,7 @@ export function PromptSettings({ config, onUpdate }: PromptSettingsProps) {
                     <div className="space-y-4">
                         <div className="flex justify-between items-center">
                             <Label className="text-base font-semibold">
-                                {t.settings?.prompts?.customSimilar || "Custom Similar Question Template"}
+                                {t.settings?.prompts?.customSimilar || "Custom One more like this template"}
                             </Label>
                             <Button variant="outline" size="sm" onClick={() => handleReset('similar')}>
                                 <RotateCcw className="w-4 h-4 mr-2" />

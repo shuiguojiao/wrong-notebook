@@ -117,7 +117,7 @@ BACKUP_EXTENSIONS.push(bankMeta);
 
 文件：`src/lib/exam/exam-sources.ts`
 
-「举一反三」与「原题直出」两种模式的选题逻辑可插拔：上游默认注册 `error-items`（从错题本按掌握情况与抽题规则选题），fork 项目可注册自己的 provider（如按知识点×题型×难度配比从 AI 题库选题），复用后续的出题、打印、成绩记录流程。
+「再练一道」与「原题直出」两种模式的选题逻辑可插拔：上游默认注册 `error-items`（从错题本按掌握情况与抽题规则选题），fork 项目可注册自己的 provider（如按知识点×题型×难度配比从 AI 题库选题），复用后续的出题、打印、成绩记录流程。
 
 ```ts
 import type { ExamSourceProvider } from "@/lib/exam/exam-sources";

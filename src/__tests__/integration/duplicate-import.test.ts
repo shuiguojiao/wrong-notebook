@@ -205,7 +205,7 @@ describe('题目导入自动判重（真实 SQLite）', () => {
 
         expect(response.status).toBe(200);
         expect(data).toMatchObject({ id: original.id, shortId: 'AbC234', subjectId: 'math', duplicate: true, mistakeRecorded: true, similarity: 1 });
-        expect(data.message).toContain('已在已有题目的举一反三记录中记录');
+        expect(data.message).toContain('已在已有题目的练习记录中记录');
         expect(await database.errorItem.count()).toBe(1);
         const updated = await database.errorItem.findUniqueOrThrow({ where: { id: original.id } });
         // 原题内容保持不变；同步规则检查只补写检查元数据与更新时间。

@@ -65,7 +65,7 @@ describe('复习首页', () => {
         await act(async () => details.querySelector('summary')!.click());
         expect(details.open).toBe(true);
         expect(container.querySelector('ol a')?.getAttribute('href')).toBe('/error-items/0');
-        for (const text of ['复习中', '做错了', '第 1 / 6 轮', '举一反三', '间隔', '默认 20']) expect(container.textContent).not.toContain(text);
+        for (const text of ['复习中', '做错了', '第 1 / 6 轮', '再练一道', '间隔', '默认 20']) expect(container.textContent).not.toContain(text);
     });
     it('依据所有错题本省略共同前缀，卡片与题目列表显示一致', async () => {
         mocks.get.mockImplementation(async (url: string) => url === '/api/notebooks'

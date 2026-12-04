@@ -76,7 +76,7 @@ test('做错的题按计划出现在今日复习中，首页显示今天要复�
         await expect(entry).toBeVisible();
         await expect(entry.getByRole('link')).toHaveAttribute('href', `/error-items/${item.id}`);
         await expect(entry).not.toContainText('轮');
-        await expect(entry.getByRole('button', { name: '举一反三' })).toHaveCount(0);
+        await expect(entry.getByRole('button', { name: '再练一道' })).toHaveCount(0);
     } finally {
         expect((await page.request.delete(`/api/error-items/${item.id}/delete`)).ok()).toBeTruthy();
         expect((await page.request.delete(`/api/notebooks/${notebook.id}`)).ok()).toBeTruthy();
@@ -134,8 +134,8 @@ test('手机专注复习：空提交提示、一步确认和最后一题撤销',
     await expect(current()).toContainText('做对了');
     await expect(current().getByRole('button', { name: '跳过', exact: true })).toHaveCount(0);
     await expect(current().locator('details').filter({ hasText: '详细解析' })).not.toHaveAttribute('open');
-    await current().locator('summary').filter({ hasText: '再来一道类似的' }).click();
-    await expect(current().getByRole('link', { name: '再来一道类似的' })).toBeVisible();
+    await current().locator('summary').filter({ hasText: '再练一道' }).click();
+    await expect(current().getByRole('link', { name: '再练一道' })).toBeVisible();
     await current().getByRole('button', { name: '还不太熟', exact: true }).click();
     await expect(page.getByRole('heading', { name: '这一组做完啦' })).toBeVisible();
     await expect(page.locator('ol:visible .katex')).toBeVisible();

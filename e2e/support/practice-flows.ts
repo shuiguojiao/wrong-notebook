@@ -6,7 +6,7 @@ export async function generatePractice(page: Page, scenario: Scenario) {
     await scenario.login(page);
     await scenario.control({ hold: true, masteryProbability: 70 });
     await page.goto(`/practice?id=${item.id}`);
-    const generate = page.getByRole('button', { name: '生成练习题', exact: true });
+    const generate = page.getByRole('button', { name: '再练一道', exact: true });
     await generate.click();
     await expect.poll(async () => (await scenario.model()).calls.filter((call) => call.operation === 'variant').length).toBe(1);
     await expect(page.getByRole('button', { name: 'AI 正在出题...', exact: true })).toBeDisabled();

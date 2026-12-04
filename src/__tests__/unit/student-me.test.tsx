@@ -34,7 +34,7 @@ describe('我的', () => {
         await render();
         expect([...container.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual(['/history', '/questions', '/stats', '/exams', '/import-tasks']);
         expect(container.querySelector('a[href="/questions"]')?.textContent).toBe('全部题目');
-        expect(container.querySelector('a[href="/import-tasks"]')?.textContent).toBe('上传记录');
+        expect(container.querySelector('a[href="/import-tasks"]')?.textContent).toBe('导入记录');
         const learning = container.querySelector('[aria-labelledby="me-learning"]')!;
         const settings = container.querySelector('[aria-labelledby="me-settings"]')!;
         expect(learning.textContent).not.toContain('后台任务');

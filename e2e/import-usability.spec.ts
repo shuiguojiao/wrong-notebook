@@ -90,7 +90,7 @@ test("多张整页照片先选择处理方式，再创建可预览的分题批�
     await page.getByRole("button", { name: "每张含多题，自动分题" }).click();
     await expect(page.getByTestId("album-submitted")).toContainText("已提交 2 张");
     await expect.poll(() => scenario.db.importBatch.count({ where: { userId: scenario.user.id, source: "image" } })).toBe(2);
-    await page.getByRole("link", { name: "查看识别任务与分题预览" }).click();
+    await page.getByRole("link", { name: "查看导入记录与分题预览" }).click();
     await expect.poll(async () => (await scenario.model()).calls.filter((call) => call.operation === "split").length).toBe(2);
     expect(await scenario.db.errorItem.count({ where: { userId: scenario.user.id } })).toBe(0);
 });

@@ -121,7 +121,7 @@ describe('按来源回看', () => {
     it('详情显示快照与当时作答，参考答案与 AI 转写默认折叠，无原题时不显示入口', async () => {
         mocks.get.mockResolvedValue(detail);
         await render(<HistoryDetail id="r1" />);
-        expect(container.textContent).toContain('再来一道类似的');
+        expect(container.textContent).toContain('再练一道');
         expect(container.textContent).toContain('我当时写的');
         expect(container.textContent).toContain('我写的答案');
         expect(container.textContent).toContain('为什么这样判');

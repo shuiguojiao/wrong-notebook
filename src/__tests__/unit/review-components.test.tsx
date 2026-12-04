@@ -406,7 +406,7 @@ describe('专注复习会话', () => {
         expect([...active().querySelectorAll('button')].some(node => node.textContent === '跳过')).toBe(false);
         const analysis = [...active().querySelectorAll('details')].find(node => node.textContent?.includes('解析正文'))!;
         expect(analysis.open).toBe(false);
-        expect(active().querySelector('a')?.textContent).toBe('再来一道类似的');
+        expect(active().querySelector('a')?.textContent).toBe('再练一道');
         expect(mocks.post).toHaveBeenCalledTimes(1);
         await save();
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ source: 'review', result: 'correct', includeReviewPlan: true }));
@@ -481,7 +481,7 @@ describe('专注复习会话', () => {
     it('首次只展示题干，未作答前不加载解答或生成任何变式', async () => {
         await render(<OriginalReview id="a" onSaved={vi.fn()} />);
         expect(container.textContent).toContain('原题题干');
-        for (const text of ['标准答案', '解析正文', '过去的错答', '再来一道类似的']) expect(container.textContent).not.toContain(text);
+        for (const text of ['标准答案', '解析正文', '过去的错答', '再练一道']) expect(container.textContent).not.toContain(text);
         expect(mocks.post).not.toHaveBeenCalled();
         expect(mocks.get.mock.calls.some(([url]) => url.startsWith('/api/practice/generate'))).toBe(false);
     });
@@ -696,7 +696,7 @@ describe('专注复习会话', () => {
         expect(reason.open).toBe(false); expect(reason.querySelector('summary')?.textContent).not.toContain('答案正确');
         expect(card.querySelector('[data-paper=note]')?.textContent).toContain('答案正确');
         expect(card.querySelector('[data-stamp=correct]')).toBeTruthy();
-        for (const title of ['详细解析', '再来一道类似的']) {
+        for (const title of ['详细解析', '再练一道']) {
             const detail = [...card.querySelectorAll('details')].find(node => node.querySelector('summary')?.textContent === title)!;
             expect(detail).toBeTruthy(); expect(detail.open).toBe(false);
         }
@@ -755,22 +755,22 @@ describe('专注复习会话', () => {
     it.each(['/test.png', ''])('待核对题仅在提交后显示提示和定位链接，仍可正常确认：%s', async originalImageUrl => {
         mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : { ...item, originalImageUrl, needsCheck: true });
         await render(<OriginalReview id="a" onSaved={vi.fn()} />);
-        expect(container.textContent).not.toContain('这道题可能与原图不一致');
-        expect(container.textContent).not.toContain('看一眼');
+        expect(container.textContent).not.toContain('需要看一眼');
+        expect(container.textContent).not.toContain('去看看');
         expect(container.querySelector('a[href^="/checks"]')).toBeNull();
         expect(container.querySelector('img')).toBeNull();
         expect(mocks.get.mock.calls.some(([url]) => url.endsWith('/source'))).toBe(false);
         await grade();
         // 各视口共用同一张原图卡与核对入口。
         const sources = [...container.querySelectorAll<HTMLDetailsElement>('details')].filter(detail =>
-            detail.querySelector('summary')?.textContent === '这道题可能与原图不一致 · 看原图');
+            detail.querySelector('summary')?.textContent === '需要看一眼 · 看原图');
         expect(sources).toHaveLength(1);
         for (const detail of sources) {
             expect(detail.open).toBe(false);
             expect(detail.querySelector('summary [aria-hidden="true"]')?.className).toContain('bg-yellow-500');
             await act(async () => detail.querySelector('summary')!.click());
             expect(detail.open).toBe(true);
-            expect(detail.querySelector('a')?.textContent).toBe('看一眼');
+            expect(detail.querySelector('a')?.textContent).toBe('去看看');
             expect(detail.querySelector('a')?.getAttribute('href')).toBe('/checks?id=a');
             expect(container.querySelector('.review-prompt img[src="/test.png"]') !== null).toBe(!!originalImageUrl);
         }
@@ -785,7 +785,7 @@ describe('专注复习会话', () => {
         expect(sources[0].querySelector('.student-paper-tape')).toBeTruthy();
         expect(sources[0].textContent).toContain('试卷原图');
         expect(sources[0].querySelector('img[src="/test.png"]')).toBeTruthy();
-        expect(container.textContent).not.toContain('这道题可能与原图不一致');
+        expect(container.textContent).not.toContain('需要看一眼');
         expect(container.querySelector('a[href^="/checks"]')).toBeNull();
     });
     it('提交快捷键遵守空答案校验；按 1/2/3 只保存当前可见题，输入框聚焦时不触发', async () => {

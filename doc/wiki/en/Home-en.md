@@ -14,7 +14,7 @@ This Wiki covers [shuiguojiao/wrong-notebook](https://github.com/shuiguojiao/wro
 | Deploy with Docker or installers (desktop, fnOS, Android, npm), enable HTTPS or upgrade | [Deployment and Upgrades](Deployment-en) |
 | Configure MiniMax, GLM, DeepSeek, Kimi, Qwen, StepFun, Volcengine, Anthropic, Azure, OpenAI or Gemini, plus cloud voices | [AI Configuration](AI-Configuration-en) |
 | Add, organize, review and search questions | [User Guide](User-Guide-en) |
-| Similar-question practice, exam papers, printing and recording results | [Practice and Exams](Practice-and-Exams-en) |
+| One more like this, exam papers, printing and recording results | [Practice and Exams](Practice-and-Exams-en) |
 | Preferences, the app time zone and user permissions | [Settings and Users](Settings-and-Users-en) |
 | Export personal data or back up the whole site | [Backup and Restore](Backup-and-Restore-en) |
 | Import structured questions with Codex / WorkBuddy or other agents | [AI Agent Integration](AI-Agent-Integration-en) |
@@ -29,7 +29,7 @@ This Wiki covers [shuiguojiao/wrong-notebook](https://github.com/shuiguojiao/wro
 - Duplicate detection by question similarity; a repeated import records another wrong attempt on the original question.
 - Markdown, LaTeX, SVG figures, SVG animated explanations with voice narration and optional GeoGebra interactive demos.
 - Question bank file import (JSON / Word / Excel / CSV / PDF, with an as-is mode that skips AI calls) and exporting selected questions as JSON, Excel or Word.
-- Similar-question practice with AI grading, daily review, exam papers built from mistakes, answer history, mastery probability, statistics and print export.
+- One more like this with AI grading, daily review, exam papers built from mistakes, answer history, mastery probability, statistics and print export.
 - Per-user data isolation, daily AI limits, admin settings, personal preferences and Openclaw batch import.
 - Fresh installs set up the admin with a one-time setup link (the install wizard on fnOS) instead of a fixed default password, then the setup wizard helps configure AI and create a notebook.
 
@@ -38,7 +38,7 @@ This Wiki covers [shuiguojiao/wrong-notebook](https://github.com/shuiguojiao/wro
 1. [Deploy the app](Deployment-en) and create the admin account: the desktop and standalone Android apps open the setup page automatically, fnOS asks in the install wizard, and Docker and npm use the one-time setup link from the startup log.
 2. [Configure and test the AI](AI-Configuration-en); image recognition needs a model that accepts image input.
 3. Create a notebook with its school stage and subject, then [add and review questions](User-Guide-en).
-4. Review with [similar questions and exam papers](Practice-and-Exams-en), and record the results.
+4. Review with [One more like this and exam papers](Practice-and-Exams-en), and record the results.
 5. Regularly [export personal data and back up the site](Backup-and-Restore-en).
 
 ## Project links

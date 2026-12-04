@@ -145,7 +145,7 @@ S6 的本内复习依赖 S4 的队列筛选；S7 复用 S5 对照和 S3 照片�
 - 改 `src/components/question/source-thumb.tsx`，组合现有 `SourcePageImage`、`SourceViewer`：固定照片预览高度、按真实坐标画框，保留多页、多框、旧图和重新框选。
 - 改 `src/components/error-detail/detail-menu.tsx` 与 `src/components/ui/more-menu.tsx`：四组分隔，复用 `separatorBefore`；保持所有工具、能力开关、删除确认和任务恢复入口。
 - 使用 `src/lib/latex-check.ts` 的 `findLatexIssuesByField` / `countLatexIssues` 条件展示修复；必要时接渲染失败信号，不因普通反斜杠常驻。
-- 主按钮改为“再来一道类似的”；圆点读取现有复习阶段，手机操作条避开四标签底栏。
+- 主按钮改为“再练一道”；圆点读取现有复习阶段，手机操作条避开四标签底栏。
 - 验收：菜单开关两态、公式正常/失败、无原图、长题、编辑取消保存、来源框选冲突、管理员/普通账号；详情与出处相关单元/集成通过。
 - 建议提交：`feat: 整理题目详情与分组工具菜单`。
 

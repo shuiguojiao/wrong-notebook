@@ -63,7 +63,7 @@ The verifier does not validate external configuration, certificates or third-par
 
 | Method | Contents | Use |
 | --- | --- | --- |
-| Web JSON export (full backup) | Notebooks, system and custom tags, questions, review schedules, practice records, random exam papers, unprocessed recognition tasks and some profile data | Keeping personal data, importing supported fields |
+| Web JSON export (full backup) | Notebooks, system and custom tags, questions, review schedules, practice records, random exam papers, unprocessed import records and some profile data | Keeping personal data, importing supported fields |
 | Question Exchange JSON (Export JSON) | Selected error item question content (question text, answer, analysis, knowledge points, difficulty, figures, optional original images) | Exchanging question content, cross-system import |
 | Automatic server snapshots | Complete SQLite database, all users and shared image mirror; excludes external configuration and certificates | Scheduled data protection and offline restore |
 | Full-site file backup | The complete SQLite database, image directory, `config/`, deployment configuration and any certificates | Disaster recovery, moving the site, preparing a rollback before upgrades |
@@ -91,11 +91,11 @@ System and custom tags retain their tag system and parent-child hierarchy. Ident
 
 Question figures, GeoGebra demos, Chinese and English SVG animations with their synthesized cloud voice (MP3), the latest similar question and mastery probability are all restored from the export file; SVG is sanitized again on import, and questions without a mastery probability are re-evaluated after import. Exam papers are restored together with their questions and every recorded result; questions still being generated at export time show as failed after import and can be regenerated on the exam page. Importing your own export file also restores preferences such as the question grade rule and fixed grade, review before import, the duplicate threshold, GeoGebra demos, SVG animations and the interface theme.
 
-Export files use version 23, which includes unprocessed recognition tasks (drafts awaiting review and failed tasks, with the question image or question text and the recognition result) and unfinished multi-question batches (split drafts with your adjustments, batches whose split failed, and started batches with questions not yet imported); saved tasks and fully imported batches are not exported. On import, review drafts and split drafts stay as they were; all other tasks, including those still recognizing or saving at export time, show as failed, and batches that were still splitting show as split failed, so you can retry them when needed. Importing never calls the AI. Tasks of a batch stay in their batch after import, and importing the same file again creates nothing new. Older backups without these fields import as before.
+Export files use version 23, which includes unprocessed import records (drafts awaiting review and failed tasks, with the question image or question text and the recognition result) and unfinished multi-question batches (split drafts with your adjustments, batches whose split failed, and started batches with questions not yet imported); saved tasks and fully imported batches are not exported. On import, review drafts and split drafts stay as they were; all other tasks, including those still recognizing or saving at export time, show as failed, and batches that were still splitting show as split failed, so you can retry them when needed. Importing never calls the AI. Tasks of a batch stay in their batch after import, and importing the same file again creates nothing new. Older backups without these fields import as before.
 
 Version 7 adds an `extensions` namespace for fork projects to store private extension data (such as question-bank metadata). `extensions` is organized as `<key>: { version, data }`; each extension manages its own version. The upstream exports an empty object `{}` by default; on import, unregistered keys are safely skipped with a warning, and extensions newer than the running program are skipped as well. Fork projects can register extensions in the `BACKUP_EXTENSIONS` array in `src/lib/backup-extensions.ts`.
 
-Version 8 adds a `mode` field to `examPapers` (`generate` for similar questions / `original` for original questions). Older files without this field import as `generate`.
+Version 8 adds a `mode` field to `examPapers` (`generate` for One more like this / `original` for original questions). Older files without this field import as `generate`.
 
 Version 9 adds a `questionType` field to `errorItems` (question type such as single choice, fill in the blank, calculation, etc.). Older files without this field import as null.
 
@@ -126,7 +126,7 @@ npm run images:migrate -- --offline
 npm run images:prune -- --offline
 ```
 
-Migration processes question images, answer snapshots, recognition tasks, page images and images inside split drafts in pages. Files are written and verified before references change; timestamps are preserved and reruns are safe. If interrupted, migrated images remain usable and unmigrated rows retain Base64. The commands do not stop the app: `--offline` declares that all app processes using this database and image directory have been stopped.
+Migration processes question images, answer snapshots, import records, page images and images inside split drafts in pages. Files are written and verified before references change; timestamps are preserved and reruns are safe. If interrupted, migrated images remain usable and unmigrated rows retain Base64. The commands do not stop the app: `--offline` declares that all app processes using this database and image directory have been stopped.
 
 Pruning only reports unreferenced files by default. After stopping and backing up, add `--delete` to remove them. Shared images remain while any question, source page, answer record, task or draft references them. Files left by deleted questions, replaced images or failed database transactions are cleaned here to avoid deleting shared files during concurrent operations. Pruning aborts before deleting anything if any referenced file is missing or corrupt.
 
@@ -213,6 +213,6 @@ Version 19 preserves the speech style when present, so Marin’s Chinese teachin
 
 Full backups include `mistakeCause` and `mistakeLesson` on each question. Missing fields in older backups restore as empty, and unrecognized causes become Unclassified. Reminders are limited to 80 characters.
 
-## Variant review (version 23)
+## Variant (version 23)
 
-Personal backups restore the **Use variants in later reviews** setting. Older backups default to on. Saved variant reviews restore with the original question, including the variant prompt, answer, grading reason, duration and confidence.
+Personal backups restore the **Use variants during review** setting. Older backups default to on. Saved Variant records restore with the original question, including the variant prompt, answer, grading reason, duration and confidence.
