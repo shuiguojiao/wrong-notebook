@@ -26,6 +26,8 @@ import { createAgentToken } from "@/lib/agent-token";
 import { imageDataUrl, readStoredImage } from "@/lib/image-storage";
 import { pruneImages } from "@/lib/image-maintenance";
 import { saveSourcePage } from "@/lib/source-page";
+import { parseCheckIssues } from "@/lib/question/check-store";
+import { visibleCheckIssues } from "@/lib/question/pending-checks";
 
 let database: ReturnType<typeof createAgentTestDatabase>;
 let user: User;
@@ -65,7 +67,7 @@ describe("代理出处页完整流程（临时 SQLite 与图片目录）", () =>
             expect.objectContaining({ code: "missing_answer", source: "rules", visibility: "agent" }),
         ] } });
         const stored = await state.client.errorItem.findUniqueOrThrow({ where: { id: saved.id } });
-        expect(stored).toMatchObject({ checkStatus: "flagged", checkVersion: 1, checkedAt: expect.any(Date) });
+        expect(stored).toMatchObject({ checkStatus: "flagged", checkVersion: 2, checkedAt: expect.any(Date) });
         const current = await read(saved.id);
         expect(current.check).toEqual(saved.check);
         const ai = { code: "text_mismatch", field: "questionText", source: "ai", visibility: "user", severity: "major", dismissed: true, evidence: "保留 AI 证据" };
@@ -84,6 +86,23 @@ describe("代理出处页完整流程（临时 SQLite 与图片目录）", () =>
         const withSource = await update(request("error-items/update", "PATCH", { id: saved.id, expectedRevision: updated.revision,
             patch: { sourcePage: { page, regions } } }));
         expect((await withSource.json()).item.check.issues).not.toContainEqual(expect.objectContaining({ code: "missing_source_page" }));
+    });
+    it("共用表格遗漏时有出处也进入维护入口，补齐表格后清除且不调用 AI", async () => {
+        const aiCalls = state.ai.mock.calls.length;
+        const saved = await createItem({ page, regions }, "第（3）问：请结合表中数据求平均值");
+        expect(saved.check).toMatchObject({ status: "flagged", issues: expect.arrayContaining([
+            expect.objectContaining({ code: "missing_source_context", visibility: "user", source: "rules" }),
+        ]) });
+        const stored = await state.client.errorItem.findUniqueOrThrow({ where: { id: saved.id } });
+        expect(visibleCheckIssues(parseCheckIssues(stored.checkIssues))).toEqual([
+            expect.objectContaining({ code: "missing_source_context" }),
+        ]);
+        const current = await read(saved.id);
+        const response = await update(request("error-items/update", "PATCH", { id: saved.id, expectedRevision: current.revision,
+            patch: { questionText: "第（3）问：请结合表中数据求平均值\n\n| 数据 | 次数 |\n|---|---|\n| 10 | 2 |", answerText: "10" } }));
+        expect(response.status).toBe(200);
+        expect((await response.json()).item.check).toEqual({ status: "pass", issues: [] });
+        expect(state.ai.mock.calls.length).toBe(aiCalls);
     });
     it("旧 image 导入记录无出处，补出处后清除；检查写入失败不影响保存", async () => {
         const saved = await createItem();

@@ -17,7 +17,7 @@ describe("规则检查记录", () => {
         const merged = mergeRuleCheckIssues(JSON.stringify([ai, rule]), [rule]);
         expect(JSON.parse(merged.checkIssues)).toEqual([ai, rule]);
         expect(parseCheckIssues(JSON.stringify([null, ai, {}]))).toEqual([ai]);
-        expect(merged).toMatchObject({ checkStatus: "flagged", checkVersion: 1, checkedAt: expect.any(Date) });
+        expect(merged).toMatchObject({ checkStatus: "flagged", checkVersion: 2, checkedAt: expect.any(Date) });
         expect(mergeRuleCheckIssues(JSON.stringify([rule]), [rule]).checkStatus).toBe("pass");
         expect(mergeRuleCheckIssues(null, [rule]).checkStatus).toBe("flagged");
         expect(mergeRuleCheckIssues(JSON.stringify([rule]), [{ ...rule, field: "answerText" }]).checkStatus).toBe("flagged");
@@ -37,17 +37,17 @@ describe("规则检查记录", () => {
         mocks.findUnique.mockResolvedValue({ questionText: "如图", answerText: "3", originalImageUrl: "image", questionRegions: [{ page: { origin: "pdf" } }], checkIssues: JSON.stringify([ai]), checkedAt: new Date() });
         mocks.update.mockImplementation(async ({ data }) => data);
         const result = await checkSavedQuestion("item");
-        expect(result).toMatchObject({ checkStatus: "flagged", checkIssues: JSON.stringify([ai]), checkVersion: 1, checkedAt: expect.any(Date) });
+        expect(result).toMatchObject({ checkStatus: "flagged", checkIssues: JSON.stringify([ai, { code: "missing_source_context", severity: "minor", visibility: "user", field: "questionText", source: "rules", dismissed: false }]), checkVersion: 2, checkedAt: expect.any(Date) });
         expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "item" } }));
     });
-    it("缺图题写 flagged，无出处的旧图仅记后台", async () => {
+    it("缺图与缺上下文写 flagged，无出处问题仍仅记后台", async () => {
         mocks.update.mockImplementation(async ({ data }) => data);
         mocks.findUnique.mockResolvedValue({ questionText: "如图", answerText: "3", originalImageUrl: "", questionRegions: [] });
         expect(await checkSavedQuestion("item")).toMatchObject({ checkStatus: "flagged" });
         mocks.findUnique.mockResolvedValue({ questionText: "如图", answerText: "3", originalImageUrl: "image", questionRegions: [] });
         const result = await checkSavedQuestion("item");
-        expect(result?.checkStatus).toBe("pass");
-        expect(parseCheckIssues(result?.checkIssues)).toEqual([expect.objectContaining({ code: "missing_source_page", source: "rules", visibility: "agent" }), expect.objectContaining({ code: "check_context", context: expect.objectContaining({ origin: "import" }) })]);
+        expect(result?.checkStatus).toBe("flagged");
+        expect(parseCheckIssues(result?.checkIssues)).toEqual([expect.objectContaining({ code: "missing_source_context", source: "rules", visibility: "user" }), expect.objectContaining({ code: "missing_source_page", source: "rules", visibility: "agent" }), expect.objectContaining({ code: "check_context", context: expect.objectContaining({ origin: "import" }) })]);
     });
     it("检查失败只记录日志，题目不存在时不写入", async () => {
         mocks.findUnique.mockRejectedValueOnce(new Error("test-failure"));

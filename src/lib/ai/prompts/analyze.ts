@@ -3,6 +3,7 @@
  */
 
 import { MISTAKE_CAUSE_RULES } from "./mistake-cause-rules";
+import { SHARED_QUESTION_CONTEXT_RULES } from "./question-split";
 import type { GradeLevel } from '../types';
 import {
     generateFieldLanguageInstruction,
@@ -85,6 +86,8 @@ ${MISTAKE_CAUSE_RULES}
 3. **填空统一**：所有填空处（含已被学生手写填入答案的横线）统一还原写作 ____（4 个下划线），不论原图横线长短。
 4. **选择题选项另起一行**：如果题目是选择题，题干与选项必须分行，选项必须在题干下方另起新行书写（不要将选项紧接在题干同一行后面）。
 5. **图形描述**：如果题目依赖图形，在题干原文之后空一行，单独写**一段**以「图示：」开头的图形描述；只能使用「图示：」这一种写法（不要写「图示信息」「图示说明」等），描述中不要重复题干已有的文字，且不要包含学生的手写草稿或作答痕迹。题目不依赖图形时不要写图示段落。
+
+${SHARED_QUESTION_CONTEXT_RULES}
 
 【表格处理规则】
 如果图片中包含表格，必须完整转录表格内容，遵循以下原则：
@@ -305,6 +308,7 @@ ${politicsTagsString}`;
   }).trim() + '\n\n' + [
     '请完整识别用户图片中的题目、独立求解，并仅根据可见的正式作答分析错因，过滤掉草稿与人的思考过程。',
     generateOutputContract('analyze'), DRAFT_FILTER_RULES, langInstruction, LATEX_RULES,
+    SHARED_QUESTION_CONTEXT_RULES,
     options?.customTemplate ? 'mistake_cause：' + MISTAKE_CAUSE_RULES : '',
     generateGradeInstruction(gradeSemester), generateGradeRecognitionInstruction(gradeSemester),
     tagsSection, DIFFICULTY_STARS_RULES, QUESTION_TYPE_RULES,

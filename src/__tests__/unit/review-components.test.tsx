@@ -766,24 +766,28 @@ describe('专注复习会话', () => {
         }
     });
     it.each([
-        { questionText: '如图，求面积', visible: true },
-        { questionText: '请结合表中数据作答', visible: true },
+        { questionText: '如图，求面积', visible: true, auto: true },
+        { questionText: '请结合表中数据作答', visible: true, auto: true },
+        { questionText: 'Use the TABLE below', visible: true, auto: true },
+        { questionText: 'As shown in the figure', visible: true, auto: true },
+        { questionText: '请结合表中数据\n\n| A | B |\n|---|---|\n| 1 | 2 |', visible: true },
         { questionText: '求面积', requiresImage: true, visible: true },
-        { questionText: '如图', hasFigure: true, visible: true },
+        { questionText: '如图', hasFigure: true, visible: true, auto: true },
         { questionText: '观察下图', figureSvg: '<svg />', visible: false },
         { questionText: '观察下图', requiresImage: true, figureSvg: '<svg />', visible: false },
         { questionText: '观察下图', requiresImage: true, figurePreviewUrl: '/figure.png', visible: false },
         { questionText: '如图', originalImageUrl: '', visible: false },
         { questionText: '求面积', requiresImage: true, originalImageUrl: '', visible: false },
         { questionText: '不依赖图形的题', visible: false },
-        { questionText: '', ocrText: '见图', visible: true },
-    ])('作答前按需提供原图入口，默认不渲染原图：%j', async ({ visible, ...question }) => {
+        { questionText: '', ocrText: '见图', visible: true, auto: true },
+    ])('作答前缺图表自动展开原图，其他题保留入口行为：%j', async ({ visible, auto = false, ...question }) => {
         mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : { ...item, ...question });
         await render(<OriginalReview id="a" onSaved={vi.fn()} />);
-        expect(container.querySelector('img[src="/test.png"]')).toBeNull();
+        expect(!!container.querySelector('img[src="/test.png"]')).toBe(auto);
+        expect(container.textContent?.includes('题目里的表格/图在原图上')).toBe(auto);
         const peek = [...container.querySelectorAll('button')].find(node => node.textContent === '看原图');
-        expect(!!peek).toBe(visible);
-        expect(container.textContent?.includes('原图上可能有答案')).toBe(visible);
+        expect(!!peek).toBe(visible && !auto);
+        expect(container.textContent?.includes('原图上可能有答案')).toBe(visible && !auto);
         expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(mocks.get.mock.calls.some(([url]) => url.endsWith('/source'))).toBe(visible);
         if (peek) {
@@ -793,6 +797,22 @@ describe('专注复习会话', () => {
         }
         if ('figurePreviewUrl' in question) expect(container.querySelector('img[src="/figure.png"]')).toBeTruthy();
     });
+    it.each(['zh', 'en'])('%s 自动展开提示使用对应语言，再挑战也可阅读图表', async language => {
+        localStorage.setItem('app-language', language);
+        if (language === 'en') await loadEnTranslations();
+        mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : { ...item, questionText: 'See the chart' });
+        await render(<OriginalReview id="a" retry onSaved={vi.fn()} />);
+        expect(container.textContent).toContain(language === 'en' ? 'The question’s table or figure is in the original image' : '题目里的表格/图在原图上');
+        expect(container.querySelector('img[src="/test.png"]')).toBeTruthy();
+        expect(container.textContent).not.toContain('原图上可能有答案');
+    });
+    it('变式题不自动借用原题的图表', async () => {
+        mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : { ...item, questionText: '请结合表中数据' });
+        await render(<OriginalReview id="a" variant={{ ...variant, questionText: 'See the chart' }} onSaved={vi.fn()} />);
+        expect(container.querySelector('img[src="/test.png"]')).toBeNull();
+        expect(container.textContent).not.toContain('题目里的表格/图在原图上');
+        expect(mocks.get.mock.calls.some(([url]) => url.endsWith('/source'))).toBe(false);
+    });
     it('作答时点击即可打开同一出处查看器，关闭保留答案，提交后仍显示原图卡', async () => {
         const source = { page: { id: 'page', imageUrl: '/paper.png', width: 1000, height: 1400,
             fileName: '数学试卷', pageNumber: 2, origin: 'image', createdAt: '2026-11-10T00:00:00Z' },
@@ -800,7 +820,7 @@ describe('专注复习会话', () => {
         mocks.get.mockImplementation(async (url: string) => url === '/api/settings' ? {} : url.endsWith('/source') ? source : { ...item, questionText: '如图，求面积' });
         await render(<OriginalReview id="a" onSaved={vi.fn()} />);
         await answer('先写的答案');
-        await click('看原图');
+        await click('查看图片 · 原始问题');
         const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
         expect(dialog).toBeTruthy();
         expect(dialog.querySelector('img')?.getAttribute('src')).toBe('/paper.png');
@@ -810,7 +830,7 @@ describe('专注复习会话', () => {
         await act(async () => dialog.querySelector<HTMLButtonElement>('button[aria-label="关闭"]')!.click());
         expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(active().querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')?.value).toBe('先写的答案');
-        expect(button('看原图').getAttribute('aria-expanded')).toBe('false');
+        expect(button('查看图片 · 原始问题').getAttribute('aria-expanded')).toBe('false');
         await grade();
         expect(container.textContent).toContain('试卷原图');
         expect(container.textContent).not.toContain('原图上可能有答案');

@@ -34,7 +34,7 @@ export function ReviewSource({ src, errorItemId, needsCheck = false }: ReviewSou
     </PaperCard>;
 }
 
-/** 作答时仅为缺配图的图表题提供主动查看入口，对照时沿用原图卡。 */
+/** 作答时为缺少图表上下文的原题展开题图，对照时沿用原图卡。 */
 export function ReviewPrompt({ item, submitted, original, stem, questionTools, retry = false, mistakeLesson }: ReviewPromptProps) {
     const { t } = useLanguage();
     const [hintCollapsed, setHintCollapsed] = useState(false);
@@ -98,7 +98,7 @@ export function ReviewPrompt({ item, submitted, original, stem, questionTools, r
             <QuestionFigure svg={item.figureSvg} scale={item.figureScale} align={item.figureAlign} />
             {!item.figureSvg && item.figurePreviewUrl && <img src={item.figurePreviewUrl} alt={t.figure.alt}
                 className="my-3 max-h-90 max-w-full rounded border bg-white p-2" />}
-            {!retry && !original && <ReviewSourcePeek key={item.id} item={item} />}
+            {!original && <ReviewSourcePeek key={item.id} item={item} contextOnly={retry} />}
         </>}
         {original && <details className="review-disclosure mt-3 border-t">
             <summary>{t.review.originalQuestion}</summary>

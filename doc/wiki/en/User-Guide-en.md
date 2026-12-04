@@ -250,7 +250,7 @@ Next: [Practice and Exams](Practice-and-Exams-en).
 
 In a Variant, **View original question** shows its question text and figure. Toggle variants under **Settings → General → Review**. See [Daily review](Practice-and-Exams-en#daily-review).
 
-Original images stay hidden by default while answering. If a question explicitly needs an image or refers to a figure or table, has no SVG figure or figure preview, and has an original image, a secondary View original button appears below the question with “The original image may contain answers”. It opens the same source viewer used after submission. Questions with a figure or without an original image have no button. The Original paper card after submission is unchanged.
+When an original review question (including Retry) refers to a table or figure, chart or diagram but has no SVG figure, figure preview or Markdown table, its cropped original image appears below the question with “The question’s table or figure is in the original image” and no answer warning. Tap the image to enlarge it in the same source viewer and adjust source regions. Variants are excluded. Other questions retain the existing optional View original entry; questions with a figure or without an original image have no entry. The Original paper card after submission is unchanged.
 
 ## Daily review reminders
 

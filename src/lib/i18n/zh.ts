@@ -206,6 +206,7 @@ export const zh = {
     },
     questionCheck: {
         missingFigure: "题干提到图形，但没有配图或原图。",
+        missingSourceContext: "题干提到表格/图，但缺少对应内容，请对照原图补充题干或调整题图区域。",
         addImageHint: "请补充原图或添加配图后再保存，也可稍后补充。",
     },
     handwriting: {
@@ -584,6 +585,7 @@ export const zh = {
             paperOriginal: "试卷原图",
             viewOriginal: "看原图",
             originalMayContainAnswer: "原图上可能有答案",
+            sourceContextOnOriginal: "题目里的表格/图在原图上",
 
             submitAnswer: "提交，看看对不对",
             myAnswer: "我的答案",

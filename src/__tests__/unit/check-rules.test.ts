@@ -5,7 +5,7 @@ import type { QuestionCheckInput } from "@/lib/question/check-rules";
 const codes = (input: QuestionCheckInput) => checkQuestionRules({ answerText: "答案", ...input }).map((issue) => issue.code);
 
 describe("题目规则检查（宁可漏报）", () => {
-    it("使用第一版规则", () => expect(CHECK_VERSION).toBe(1));
+    it("图表上下文规则升级到第二版", () => expect(CHECK_VERSION).toBe(2));
     it.each(["如图", "下图", "图中", "右图", "左图", "上图"])("%s 无任何图时才提醒用户", (reference) => {
         expect(checkQuestionRules({ questionText: `${reference}，求面积`, hasFigure: true })).toContainEqual({
             code: "missing_figure", severity: "minor", visibility: "user", field: "questionText", evidence: reference,
@@ -16,6 +16,19 @@ describe("题目规则检查（宁可漏报）", () => {
     });
     it("英文与普通文字不猜测为缺图，hasFigure 标记本身也不触发", () => {
         expect(codes({ questionText: "Find the area of a square.", hasFigure: true })).not.toContain("missing_figure");
+    });
+    it.each(["请结合表中数据", "Read the table", "See the chart", "图中阴影"])("原图存在仍记录缺少图表上下文：%s", questionText => {
+        expect(checkQuestionRules({ questionText, originalImageUrl: "image", answerText: "答案" })).toEqual([
+            { code: "missing_source_context", field: "questionText", severity: "minor", visibility: "user" },
+        ]);
+    });
+    it("缺少原图的表格题也进入入口，已有缺图问题不重复记录", () => {
+        expect(codes({ questionText: "下表" })).toContain("missing_source_context");
+        expect(codes({ questionText: "如图" })).toContain("missing_figure");
+        expect(codes({ questionText: "如图" })).not.toContain("missing_source_context");
+    });
+    it.each([{ figureSvg: "<svg />" }, { figurePreviewUrl: "/figure.png" }, { questionText: "下表\n\n| A | B |\n|---|---|\n| 1 | 2 |" }])("已有表格或配图不记录上下文缺失：%j", content => {
+        expect(codes({ questionText: "下表", ...content })).not.toContain("missing_source_context");
     });
     it("只把缺图展示给用户，空答案仅给代理", () => {
         expect(checkQuestionRules({ questionText: "计算", answerText: "  " })).toEqual([

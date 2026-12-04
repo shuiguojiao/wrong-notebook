@@ -1,8 +1,9 @@
 import { findLatexIssues } from "@/lib/latex-check";
+import { needsSourceContext } from "@/lib/question/needs-source-context";
 import { normalizeQuestionType } from "@/lib/question/question-type";
 
 /** 规则发生变化时递增，供后续按需重检使用。 */
-export const CHECK_VERSION = 1;
+export const CHECK_VERSION = 2;
 
 export interface CheckIssue {
     code: string;
@@ -16,10 +17,12 @@ export interface CheckIssue {
 
 export interface QuestionCheckInput {
     questionText?: string | null;
+    ocrText?: string | null;
     answerText?: string | null;
     questionType?: string | null;
     hasFigure?: boolean;
     figureSvg?: string | null;
+    figurePreviewUrl?: string | null;
     originalImageUrl?: string | null;
     hasSourcePage?: boolean;
     sourceType?: string | null;
@@ -47,9 +50,14 @@ export function checkQuestionRules(input: QuestionCheckInput): CheckIssue[] {
         code, field, severity: "minor" as const, visibility: "agent" as const, ...(evidence ? { evidence } : {}),
     });
     const reference = question.match(/如图|下图|图中|右图|左图|上图/);
+    const missingContext = needsSourceContext(input);
     // hasFigure 仅是识别标记，不能证明真的存有图片。
-    if (reference && !input.figureSvg?.trim() && !input.originalImageUrl?.trim()) {
+    if (reference && missingContext && !input.originalImageUrl?.trim()) {
         issues.push({ code: "missing_figure", severity: "minor", visibility: "user", field: "questionText", evidence: reference[0] });
+    }
+    // 原图存在也不能代替题干中的共用表格；已有缺图问题时不重复提示。
+    if (missingContext && !issues.some(issue => issue.code === "missing_figure")) {
+        issues.push({ code: "missing_source_context", severity: "minor", visibility: "user", field: "questionText" });
     }
     if (!answer) add("missing_answer", "answerText");
     const type = normalizeQuestionType(input.questionType);

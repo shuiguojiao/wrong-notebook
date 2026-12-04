@@ -191,9 +191,9 @@ describe('识别导入任务', () => {
         expect(regions).toHaveLength(1);
         expect(regions[0]).toMatchObject({ x: 0, y: 0, width: 1, height: 1, order: 0, page: { origin: 'upload', width: 16, height: 24 } });
         expect(await imageDataUrl(regions[0].page.imageUrl)).toBe(IMAGE);
-        expect(item).toMatchObject({ checkStatus: 'pass', checkVersion: 1, checkedAt: expect.any(Date) });
+        expect(item).toMatchObject({ checkStatus: 'pass', checkVersion: 2, checkedAt: expect.any(Date) });
         expect(JSON.parse(item.checkIssues!)).toEqual([expect.objectContaining({ code: 'check_context', context: { origin: 'import', observedAt: expect.any(String), importIssueCodes: [] } })]);
-        expect(body).toMatchObject({ checkStatus: 'pass', checkVersion: 1 });
+        expect(body).toMatchObject({ checkStatus: 'pass', checkVersion: 2 });
 
         // 重复确认：返回原结果，不重复入库
         const again = await confirm(task.id);
@@ -213,13 +213,17 @@ describe('识别导入任务', () => {
         const body = await saved.json();
         expect(saved.status).toBe(201);
         const before = await database.errorItem.findUniqueOrThrow({ where: { id: body.id } });
-        expect(before.checkStatus).toBe('pass');
-        expect(JSON.parse(before.checkIssues!)).toEqual([expect.objectContaining({ code: 'missing_answer', visibility: 'agent' }), expect.objectContaining({ code: 'check_context', context: { origin: 'import', observedAt: expect.any(String), importIssueCodes: [] } })]);
+        expect(before.checkStatus).toBe('flagged');
+        expect(JSON.parse(before.checkIssues!)).toEqual([
+            expect.objectContaining({ code: 'missing_source_context', visibility: 'user', source: 'rules' }),
+            expect.objectContaining({ code: 'missing_answer', visibility: 'agent' }),
+            expect.objectContaining({ code: 'check_context', context: { origin: 'import', observedAt: expect.any(String), importIssueCodes: ['missing_source_context'] } }),
+        ]);
         const edited = await EDIT_ITEM(json({ questionText: '请选择一个答案', answerText: 'A', questionType: 'single_choice' }, 'PUT'), params(body.id));
         expect(edited.status).toBe(200);
         const updated = await database.errorItem.findUniqueOrThrow({ where: { id: body.id } });
-        expect(updated).toMatchObject({ checkStatus: 'pass', checkVersion: 1, checkedAt: expect.any(Date) });
-        expect(JSON.parse(updated.checkIssues!)).toEqual([expect.objectContaining({ code: 'missing_options', visibility: 'agent' }), expect.objectContaining({ code: 'check_context', context: { origin: 'import', observedAt: expect.any(String), importIssueCodes: [] } })]);
+        expect(updated).toMatchObject({ checkStatus: 'pass', checkVersion: 2, checkedAt: expect.any(Date) });
+        expect(JSON.parse(updated.checkIssues!)).toEqual([expect.objectContaining({ code: 'missing_options', visibility: 'agent' }), expect.objectContaining({ code: 'check_context', context: { origin: 'import', observedAt: expect.any(String), importIssueCodes: ['missing_source_context'] } })]);
     });
 
     it('并发重复确认只入库一次', async () => {

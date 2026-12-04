@@ -68,7 +68,7 @@ export function CheckQuestionCard({ item, position, total, busy, onClose, onReso
                     <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 py-4"><dt className="text-sm text-muted-foreground">{t.checks.original}</dt><dd className="break-words">{suggestion.imageSays}</dd></div>
                     <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 py-4"><dt className="text-sm text-muted-foreground">{t.checks.stored}</dt><dd className="break-words"><mark className="rounded bg-amber-100 px-1 text-amber-950">{suggestion.textSays}</mark></dd></div>
                 </dl> : <p className="rounded-lg bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
-                    {issue.code === "image_mismatch" ? t.checks.mismatch : t.questionCheck.missingFigure}
+                    {issue.code === "image_mismatch" ? t.checks.mismatch : issue.code === "missing_source_context" ? t.questionCheck.missingSourceContext : t.questionCheck.missingFigure}
                 </p>}
                 <p className="whitespace-pre-wrap break-words text-[17px] leading-[1.75]">{item.preview}</p>
             </div>

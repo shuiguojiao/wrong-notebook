@@ -90,6 +90,7 @@ describe("核对页", () => {
     });
     it.each([
         [first, "采用 kěn"], [next, "补原图"],
+        [{ ...next, originalImageUrl: "/source.png", issues: [{ ...next.issues[0], code: "missing_source_context" }] }, "替换原图"],
         [{ ...first, issues: [{ ...first.issues[0], code: "image_mismatch" }] }, "替换原图"],
         [{ ...first, hasSource: true, issues: [{ ...first.issues[0], code: "image_mismatch" }] }, "重新框选"],
     ] satisfies Array<[PendingQuestion, string]>)("按问题类型显示现成动作 %j", async (item, label) => {
@@ -98,6 +99,7 @@ describe("核对页", () => {
         expect(button("没问题")).toBeDefined();
         expect(button("删掉")).toBeDefined();
         if (item === first) expect(container.textContent).toContain("原图kěn系统里kě");
+        if (item.issues[0].code === "missing_source_context") expect(container.textContent).toContain("题干提到表格/图，但缺少对应内容");
     });
     it("处理完自动下一张，全部完成后可返回", async () => {
         mocks.get.mockResolvedValueOnce({ total: 2, items: [first, next] }).mockResolvedValueOnce({ total: 1, items: [next] }).mockResolvedValueOnce({ total: 0, items: [] });

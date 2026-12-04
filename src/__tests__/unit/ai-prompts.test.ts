@@ -3,6 +3,7 @@
  * 测试提示词模板变量替换和生成逻辑
  */
 import { describe, it, expect } from 'vitest';
+import { generateQuestionSplitPrompt } from '@/lib/ai/prompts/question-split';
 import {
     generateAnalyzePrompt,
     generateSimilarQuestionPrompt,
@@ -20,6 +21,26 @@ import {
 } from '@/lib/ai/prompts';
 
 describe('AI Prompts', () => {
+    describe('共用题干与表格回归规则', () => {
+        it.each(['text', 'image'] as const)('%s 分题保留共用题干与表格', kind => {
+            const prompt = generateQuestionSplitPrompt(kind);
+            expect(prompt).toContain('每个小问的题干都必须包含解题所需的共用题干');
+            expect(prompt).toContain('共用表格必须完整转写为 Markdown 表格');
+            expect(prompt).toContain('不能只写“见表”');
+            expect(prompt).toContain('|---|---|');
+            expect(prompt).toContain('选项和小问永远留在所属题内');
+            if (kind === 'text') expect(prompt).toContain('文字分题只返回行号');
+        });
+        it.each(['zh', 'en'] as const)('%s 识别即使使用自定义模板也要求补齐共用内容', language => {
+            for (const options of [undefined, { customTemplate: '自定义识别要求' }]) {
+                const prompt = generateAnalyzePrompt(language, undefined, undefined, options);
+                expect(prompt).toContain('每个小问的题干都必须包含解题所需的共用题干');
+                expect(prompt).toContain('共用表格必须完整转写为 Markdown 表格');
+                expect(prompt).toContain('不能只写“见表”');
+                expect(prompt).toContain('保留所有单元格、标题、单位和注释');
+            }
+        });
+    });
     describe('默认模板存在性', () => {
         it('应该导出 DEFAULT_ANALYZE_TEMPLATE', () => {
             expect(DEFAULT_ANALYZE_TEMPLATE).toBeDefined();

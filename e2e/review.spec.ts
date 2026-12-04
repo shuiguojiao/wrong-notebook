@@ -195,7 +195,7 @@ test('保存失败停留判题页，可重新确认', async ({ page }) => {
 });
 
 for (const viewport of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
-    test(`图表题作答可主动查看原图并保留答案：${viewport.width}×${viewport.height}`, async ({ page }) => {
+    test(`缺图表时自动展开原图并可放大且保留答案：${viewport.width}×${viewport.height}`, async ({ page }) => {
         await login(page);
         await page.setViewportSize(viewport);
         await mockReview(page);
@@ -209,12 +209,13 @@ for (const viewport of [{ width: 1180, height: 820 }, { width: 820, height: 1180
             regions: [{ x: 0.1, y: 0.1, width: 0.8, height: 0.8, order: 0 }],
         } }));
         await page.goto('/review/session');
-        await expect(page.getByRole('button', { name: '看原图', exact: true })).toBeVisible();
-        await expect(page.getByText('原图上可能有答案', { exact: true })).toBeVisible();
-        await expect(page.locator('.review-prompt img')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: '查看图片 · 原始问题', exact: true })).toBeVisible();
+        await expect(page.getByText('题目里的表格/图在原图上', { exact: true })).toBeVisible();
+        await expect(page.getByText('原图上可能有答案', { exact: true })).toHaveCount(0);
+        await expect(page.locator('.review-prompt img[data-question-crop]')).toBeVisible();
         await page.getByRole('tab', { name: '打字', exact: true }).click();
         await page.getByLabel('我的答案', { exact: true }).fill('2');
-        await page.getByRole('button', { name: '看原图', exact: true }).click();
+        await page.getByRole('button', { name: '查看图片 · 原始问题', exact: true }).click();
         const viewer = page.getByRole('dialog');
         await expect(viewer).toBeVisible();
         await expect(viewer.locator('img')).toHaveAttribute('src', imageUrl);

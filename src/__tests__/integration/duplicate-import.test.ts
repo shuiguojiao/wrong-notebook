@@ -211,7 +211,7 @@ describe('题目导入自动判重（真实 SQLite）', () => {
         // 原题内容保持不变；同步规则检查只补写检查元数据与更新时间。
         expect(updated).toEqual({
             ...original, reviewStage: 0, reviewWrongStreak: 1, reviewSyncedAt: expect.any(Date), nextReviewAt: expect.any(Date),
-            checkStatus: 'pass', checkVersion: 1, checkedAt: expect.any(Date), updatedAt: expect.any(Date),
+            checkStatus: 'pass', checkVersion: 2, checkedAt: expect.any(Date), updatedAt: expect.any(Date),
             checkIssues: expect.any(String),
         });
         expect(JSON.parse(updated.checkIssues!)).toEqual([
@@ -219,7 +219,7 @@ describe('题目导入自动判重（真实 SQLite）', () => {
             { code: 'missing_source_page', field: 'sourcePage', severity: 'minor', visibility: 'agent', source: 'rules', dismissed: false },
             { code: 'check_context', field: 'checkIssues', source: 'rules', visibility: 'agent', severity: 'minor', context: { origin: 'import', observedAt: expect.any(String), importIssueCodes: [] } },
         ]);
-        expect(data).toMatchObject({ checkStatus: updated.checkStatus, checkIssues: updated.checkIssues, checkVersion: 1 });
+        expect(data).toMatchObject({ checkStatus: updated.checkStatus, checkIssues: updated.checkIssues, checkVersion: 2 });
         expect(updated.nextReviewAt!.getTime()).toBeGreaterThan(Date.now());
         expect(await mapImageFields(await database.practiceRecord.findUnique({ where: { id: data.practiceRecordId } }), imageDataUrl)).toMatchObject({
             userId: 'user-1', errorItemId: original.id, subject: '数学', result: 'wrong', isCorrect: false,

@@ -206,6 +206,7 @@ export const en = {
     },
     questionCheck: {
         missingFigure: "The question refers to a figure, but has no figure or original image.",
+        missingSourceContext: "The question refers to a table or figure that is missing. Check the original to complete the question text or adjust its image region.",
         addImageHint: "Add an original image or a figure before saving, or add one later.",
     },
     handwriting: {
@@ -584,6 +585,7 @@ export const en = {
             paperOriginal: "Original paper",
             viewOriginal: "View original",
             originalMayContainAnswer: "The original image may contain answers",
+            sourceContextOnOriginal: "The question’s table or figure is in the original image",
 
             submitAnswer: "Submit and check my answer",
             myAnswer: "My answer",
