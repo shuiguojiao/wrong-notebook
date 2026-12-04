@@ -39,6 +39,46 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
 
 describe('收工会话核对与统计', () => {
+    it.each(['', 'math'])('今日 %s 会话只取前十题，复用一次小结核对；下一组重新取数', async subjectId => {
+        const many = Array.from({ length: 28 }, (_, index) => ({ id: String(index), nextReviewAt: null }));
+        let queue = many;
+        mocks.get.mockImplementation(async () => ({ items: queue, dayKey, todayReviewed: 10 }));
+        await act(async () => session.start(subjectId));
+        expect(session.items).toEqual(many.slice(0, 10));
+        const calls = mocks.get.mock.calls.length;
+        queue = many.slice(10);
+        await finish(session.items!.map(item => ({ ...item, result: 'correct' })));
+        expect(mocks.get).toHaveBeenCalledTimes(calls + 1);
+        expect(session.remainingToday).toBe(18);
+        expect(session.completionDate).toBeUndefined();
+        await act(async () => session.start(''));
+        expect(session.items).toEqual(many.slice(10, 20));
+        expect(session.remainingToday).toBeUndefined();
+        expect(session.completed).toBe(0);
+    });
+    it('分组未覆盖全天，即使额度变化后核对为空也不盖完成章', async () => {
+        const many = Array.from({ length: 11 }, (_, index) => ({ id: String(index), nextReviewAt: null }));
+        mocks.get.mockResolvedValueOnce({ items: many, dayKey }).mockResolvedValue({ items: [], dayKey, todayReviewed: 10 });
+        await act(async () => session.start(''));
+        await finish(session.items!.map(item => ({ ...item, result: 'correct' })));
+        expect(session.remainingToday).toBe(0);
+        expect(session.completionDate).toBeUndefined();
+    });
+    it('跳过后仍核对剩余量，撤销使剩余量失效，最后一组保存后才盖章', async () => {
+        mocks.get.mockResolvedValueOnce({ items: items.slice(0, 1), dayKey }).mockResolvedValue({ items: items.slice(0, 1), dayKey, todayReviewed: 0 });
+        await act(async () => session.start(''));
+        await finish([{ ...items[0], result: 'skipped' }]);
+        expect(session.remainingToday).toBe(1);
+        expect(session.completionDate).toBeUndefined();
+        await act(async () => session.start(''));
+        mocks.get.mockResolvedValue({ items: [], dayKey, todayReviewed: 1 });
+        await finish([{ ...items[0], result: 'correct' }]);
+        expect(session.remainingToday).toBe(0);
+        expect(session.completionDate).toBe('2026-11-10');
+        await act(async () => session.undo('a'));
+        expect(session.remainingToday).toBeUndefined();
+        expect(session.completionDate).toBeUndefined();
+    });
     it('真实会话读取开始与结束快照，显示彻底掌握与新贴纸；撤销立即失效', async () => {
         const base = { stickers: [{ key: 'tag', state: 'missing', itemIds: ['a'] }], items: { a: { status: 'new', pending: false }, b: { status: 'new', pending: false }, c: { status: 'mastered', pending: false } }, streak: 2 };
         const after = { ...base, stickers: [{ key: 'tag', state: 'earned', itemIds: ['a'] }], items: { ...base.items, a: { status: 'mastered', pending: false } }, streak: 3 };
@@ -109,7 +149,8 @@ describe('收工会话核对与统计', () => {
         mocks.get.mockResolvedValue({ items: [], dayKey, todayReviewed: 1 });
         await finish([{ ...items[0], result: 'correct' }]);
         expect(session.completionDate).toBeUndefined();
-        expect(mocks.get).toHaveBeenCalledTimes(2);
+        expect(mocks.get).toHaveBeenCalledTimes(3);
+        expect(session.remainingToday).toBe(0);
     });
     it('核对晚到结果不能覆盖撤销后的状态', async () => {
         await act(async () => session.start(''));

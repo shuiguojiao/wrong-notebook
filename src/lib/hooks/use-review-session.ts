@@ -19,6 +19,7 @@ export function useReviewSession() {
     const [coversToday, setCoversToday] = useState(false);
     const [dayKey, setDayKey] = useState<string>();
     const [verified, setVerified] = useState<{ outcomes: ReviewOutcome[]; date: string } | null>(null);
+    const [remaining, setRemaining] = useState<{ outcomes: ReviewOutcome[]; count: number } | null>(null);
     const [generation, setGeneration] = useState(0);
     const [retryPhase, setRetryPhase] = useState<'pending' | 'active' | 'done'>('pending');
     const [retryItems, setRetryItems] = useState<ReviewSessionItem[]>([]);
@@ -45,14 +46,16 @@ export function useReviewSession() {
             ]);
             setStartedAt(started);
             setGeneration(value => value + 1);
-            const snapshot = createReviewSnapshot(data.items);
-            setItems(mode === 'extra' ? snapshot.slice(0, 5) : snapshot);
+            const snapshot = createReviewSnapshot(data.items, mode);
+            setItems(snapshot);
             // 单科可能扣光全局额度，不能只看结束后的空队列就宣称其他科也已完成。
-            setCoversToday(!subjectId || !!allToday && allToday.dayKey === data.dayKey
-                && allToday.items.every(item => snapshot.some(entry => entry.id === item.id)));
+            const todayQueue = subjectId ? allToday : data;
+            setCoversToday(!!todayQueue && todayQueue.dayKey === data.dayKey
+                && todayQueue.items.every(item => snapshot.some(entry => entry.id === item.id)));
             setMode(mode);
             setDayKey(data.dayKey);
             setVerified(null);
+            setRemaining(null);
             setOutcomes([]);
             setRetryPhase('pending');
             setRetryItems([]);
@@ -64,14 +67,16 @@ export function useReviewSession() {
             setLoading(false);
         }
     }
-    // 只在整组都已保存后核对全科队列；撤销、换组或跨日使旧核对结果失效。
+    // 整组结束后只核对一次全科剩余量；有跳过仍取数，但不能盖完成章。
+    // 撤销、换组或跨日使旧核对结果失效。
     useEffect(() => {
-        if (!coversToday || loading || mode !== 'today' || !dayKey || !items?.length || outcomes.length !== items.length || outcomes.some(outcome => outcome.result === 'skipped')) return;
+        if (loading || mode !== 'today' || !dayKey || !items?.length || outcomes.length !== items.length) return;
         let cancelled = false;
         apiClient.get<ReviewQueueResponse>('/api/review/due?format=overview').then(data => {
-            if (!cancelled && data.dayKey === dayKey && data.items.length === 0 && data.todayReviewed > 0) {
+            if (cancelled || data.dayKey !== dayKey) return;
+            setRemaining({ outcomes, count: data.items.length });
+            if (coversToday && !outcomes.some(outcome => outcome.result === 'skipped') && data.items.length === 0 && data.todayReviewed > 0)
                 setVerified({ outcomes, date: dayKey.slice(dayKey.lastIndexOf(':') + 1) });
-            }
         }).catch(() => {
             // 核对失败时保留本次已保存的小结，不宣称当天任务已清空。
         });
@@ -108,5 +113,6 @@ export function useReviewSession() {
         retryStarted: retryPhase !== 'pending' && retryItems.length > 0,
         retryActive: retryPhase === 'active' && !!retryProgress.current, retryCurrent: retryProgress.current,
         retryCompleted: retryProgress.completed, startRetry, completeRetry, finishRetry: () => setRetryPhase('done'),
+        remainingToday: !loading && remaining?.outcomes === outcomes ? remaining.count : undefined,
         startedAt, progress: progressData.progress, mode, completionDate: !loading && verified?.outcomes === outcomes ? verified.date : undefined, generation, undo, items, outcomes, loading, error, start, complete, ...getReviewProgress(items ?? [], outcomes) };
 }

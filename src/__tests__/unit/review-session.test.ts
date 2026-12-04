@@ -5,15 +5,16 @@ import type { ReviewOutcome } from '@/lib/review-session';
 const items = Array.from({ length: 25 }, (_, index) => ({ id: String(index), nextReviewAt: '2026-11-08T00:00:00Z' }));
 
 describe('复习会话队列与小结', () => {
-    it('服务端额度队列超过二十题时完整保留，不再按题量截断', () => {
-        expect(createReviewSnapshot(items)).toHaveLength(25);
+    it.each([['today', 10], ['extra', 5], ['brave', 25]] as const)('%s 按原顺序截取 %i 题，不修改源队列', (mode, count) => {
+        expect(createReviewSnapshot(items, mode)).toEqual(items.slice(0, count));
+        expect(items).toHaveLength(25);
     });
     it('固定开始顺序，去重并复制，源列表变化不改变会话', () => {
         const source = items.map(item => ({ ...item }));
         const snapshot = createReviewSnapshot([...source, source[0]]);
         source[0].id = 'changed';
         source.shift();
-        expect(snapshot).toEqual(items);
+        expect(snapshot).toEqual(items.slice(0, 10));
     });
     it('依次完成，忽略重复或过期回调，不跳题', () => {
         const first = { ...items[0], result: 'correct' as const };

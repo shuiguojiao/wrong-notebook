@@ -30,6 +30,46 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
 
 describe('今天页复习区域', () => {
+    it.each([
+        { count: 10, label: '开始复习', greeting: '小林，今天 25 分钟 搞定' },
+        { count: 11, label: '先做 10 题 · 约 11 分钟', greeting: '小林，先做 10 题' },
+    ])('$count 题按阈值显示按钮与问候，估时只加前十题并向上取整', async ({ count, label, greeting }) => {
+        queueOnce({ ...budget, items: items.slice(0, count).map((item, index) => ({ ...item, estimatedSec: index < 10 ? 61 : 1800 })) });
+        await render();
+        expect(container.querySelector('a[href="/review/session?autostart=1"]')?.textContent).toBe(label);
+        expect(container.querySelector('h1')?.textContent).toBe(greeting);
+        expect(container.textContent?.includes(`今天共 ${count} 题，约 25 分钟`)).toBe(count > 10);
+    });
+    it.each([390, 834, 1180])('%spx 保留窄屏清单默认状态，横屏右列默认收起', async width => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: width >= (query.includes('1024') ? 1024 : 768), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+        await render();
+        expect(container.querySelector('details')?.open).toBe(width >= 768 && width < 1024);
+    });
+    it('英文大队列显示先做十题与全天灰字', async () => {
+        localStorage.setItem('app-language', 'en');
+        await loadEnTranslations();
+        await render();
+        expect(container.querySelector('h1')?.textContent).toBe('小林, Start with 10 questions');
+        expect(container.querySelector('a[href="/review/session?autostart=1"]')?.textContent).toBe('Start with 10 questions · About 10 minutes');
+        expect(container.textContent).toContain('25 questions today, about 25 minutes');
+    });
+    it.each([false, true])('注意卡按队列顺序取非空原文，宽屏 %s 最多三条、窄屏最多两条且没有跳转', async wide => {
+        vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+        queueOnce({ ...budget, items: items.slice(0, 6).map((item, index) => ({ ...item, mistakeLesson: [null, '   ', '  移项要变号  ', '先看条件', '检查单位', '最后检查'][index] })) });
+        await render();
+        const card = container.querySelector('section[aria-label="复习前先看一眼"]')!;
+        expect([...card.querySelectorAll('li')].map(node => node.firstElementChild?.textContent)).toEqual(wide ? ['  移项要变号  ', '先看条件', '检查单位'] : ['  移项要变号  ', '先看条件']);
+        expect(card.querySelector('li .text-muted-foreground')?.textContent).toBe('数学');
+        expect(card.querySelector('a, button')).toBeNull();
+        const paper = card.closest('[data-paper]')!;
+        if (!wide) expect(paper.nextElementSibling?.textContent).toBe('明天约 18 分钟');
+        else expect(paper.nextElementSibling?.querySelector('#today-questions')).toBeTruthy();
+    });
+    it('没有下次注意或只有空白时不显示注意卡', async () => {
+        queueOnce({ ...budget, items: items.slice(0, 2).map(item => ({ ...item, mistakeLesson: '  ' })) });
+        await render();
+        expect(container.querySelector('section[aria-label="复习前先看一眼"]')).toBeNull();
+    });
     it('概览新字段传递到今日题目列表并渲染公式', async () => {
         queueOnce({ ...budget, items: [{ ...items[0], questionPreview: '旧公式摘要', questionPreviewMarkdown: '计算 $\\frac{1}{2}+x_1^2$' }] });
         await render();
@@ -44,9 +84,9 @@ describe('今天页复习区域', () => {
         expect(container.querySelector('select')).toBeNull();
         expect(container.textContent).not.toContain('只复习某一科');
         expect(container.textContent).not.toContain('需要看一眼');
-        const start = [...container.querySelectorAll('a')].find(node => node.textContent === '开始复习')!;
+        const start = [...container.querySelectorAll('a')].find(node => node.textContent === '先做 10 题 · 约 10 分钟')!;
         expect(start.getAttribute('href')).toBe('/review/session?autostart=1');
-        expect([...container.querySelectorAll('a')].filter(node => node.textContent === '开始复习')).toHaveLength(1);
+        expect([...container.querySelectorAll('a')].filter(node => node.textContent === '先做 10 题 · 约 10 分钟')).toHaveLength(1);
         expect(container.textContent).toContain('今天要复习'); expect(container.textContent).toContain('15 题'); expect(container.textContent).toContain('10 题');
         expect(container.querySelector('[aria-label="已复习 0 题，应复习 15 题"]')?.textContent).toBe('0/15');
         expect(container.querySelector('[aria-label="已复习 0 题，应复习 10 题"]')?.textContent).toBe('0/10');
@@ -56,8 +96,8 @@ describe('今天页复习区域', () => {
         expect(container.querySelectorAll('ol li')).toHaveLength(6);
         await act(async () => [...container.querySelectorAll('button')].find(node => node.textContent === '查看全部 25 题')!.click());
         expect(container.querySelectorAll('ol li')).toHaveLength(25);
-        expect(container.querySelector('h1')?.textContent).toBe('小林，今天 25 分钟 搞定');
-        expect(container.querySelector('mark')?.textContent).toBe('25 分钟');
+        expect(container.querySelector('h1')?.textContent).toBe('小林，先做 10 题');
+        expect(container.querySelector('mark')?.textContent).toBe('先做 10 题');
         expect(container.querySelector('summary')?.textContent).toBe('看看是哪 25 题');
         expect(container.textContent?.match(/看看是哪 25 题/g)).toHaveLength(1);
         expect([...container.querySelectorAll('button')].some(node => node.textContent === '看看是哪 25 题')).toBe(false);
@@ -119,21 +159,21 @@ describe('今天页复习区域', () => {
         expect(container.querySelector('section ul')?.textContent).toContain('英语 · 3 题完成');
         expect(container.querySelector('a[href*="subjectId=english"]')).toBeNull();
     });
-    it.each(['zh', 'en'])('%s 平板清单默认展开前六题，只用列表标题折叠与展开', async language => {
+    it.each(['zh', 'en'])('%s 平板清单默认收起，只用列表标题展开与折叠', async language => {
         localStorage.setItem('app-language', language);
         await loadEnTranslations();
         vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
         await render();
-        expect(container.querySelector('details')?.open).toBe(true);
+        expect(container.querySelector('details')?.open).toBe(false);
         expect(container.querySelectorAll('ol li')).toHaveLength(6);
         expect(container.querySelector('section[aria-label] button[aria-controls="today-questions"]')).toBeNull();
         expect(container.textContent).not.toContain(language === 'zh' ? '看看是哪 25 题' : 'See today’s 25 questions');
         const toggle = container.querySelector('summary')!;
         expect(toggle.textContent).toBe(language === 'zh' ? '今天的 25 题' : "Today's 25 questions");
         await act(async () => toggle.click());
-        expect(container.querySelector('details')?.open).toBe(false);
-        await act(async () => toggle.click());
         expect(container.querySelector('details')?.open).toBe(true);
+        await act(async () => toggle.click());
+        expect(container.querySelector('details')?.open).toBe(false);
     });
     it('明日用时与紧凑状态紧跟复习卡，不再夹入奖励组件', async () => {
         await render();

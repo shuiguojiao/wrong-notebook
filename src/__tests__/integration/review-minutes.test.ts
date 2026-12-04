@@ -109,16 +109,26 @@ describe('每日分钟额度（正式迁移后的真实 SQLite）', () => {
             expect(result.items.map((item: { id: string }) => item.id)).toEqual([id]);
         }
     });
+    it('仅 overview 返回今天队列的下次注意原文与空值，ids 保持轻量', async () => {
+        await create('a'); await create('b');
+        const mistakeLesson = '先检查条件，再计算';
+        await db.errorItem.update({ where: { id: 'a' }, data: { mistakeLesson } });
+        const overview = await (await DUE(new Request('http://localhost/api/review/due?format=overview'))).json();
+        const ids = await (await DUE(new Request('http://localhost/api/review/due?format=ids'))).json();
+        expect(overview.items.map((item: { mistakeLesson: string | null }) => item.mistakeLesson)).toEqual([mistakeLesson, null]);
+        for (const item of ids.items) expect(item).not.toHaveProperty('mistakeLesson');
+        expect(overview.items.map((item: { id: string }) => item.id)).toEqual(ids.items.map((item: { id: string }) => item.id));
+    });
     it('首页、会话与提醒共享额度队列和分钟数，不暴露未排入的积压题', async () => {
         for (const id of ['a', 'b', 'c', 'd']) await create(id);
         const overview = await (await DUE(new Request('http://localhost/api/review/due?format=overview'))).json();
         const session = await (await DUE(new Request('http://localhost/api/review/due?format=ids'))).json();
         expect(overview.items.map((item: { id: string }) => item.id)).toEqual(['a', 'b']);
         expect(overview).toMatchObject({ dailyMinutes: 10, remainingMinutes: 10, consumedMinutes: 0, estimatedMinutes: 8 });
-        expect(session.items).toEqual(overview.items);
+        expect(overview.items).toEqual(session.items.map((item: object) => ({ ...item, mistakeLesson: null })));
         expect(session.estimatedMinutes).toBe(overview.estimatedMinutes);
         const subject = await (await DUE(new Request('http://localhost/api/review/due?format=ids&subjectId=math'))).json();
-        expect(subject.items).toEqual(overview.items);
+        expect(overview.items).toEqual(subject.items.map((item: object) => ({ ...item, mistakeLesson: null })));
         expect(subject.estimatedMinutes).toBe(overview.estimatedMinutes);
         expect(await getDueReviewSummary('u', now, zone)).toEqual({ total: 2, subjects: { '数学': 2 }, estimatedMinutes: 8 });
     });

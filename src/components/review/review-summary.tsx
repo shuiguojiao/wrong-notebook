@@ -21,14 +21,17 @@ interface ReviewSummaryProps {
     retryOutcomes?: ReviewOutcome[];
     mode?: 'today' | 'extra' | 'brave';
     completionDate?: string;
+    remainingToday?: number;
+    onToday?: () => void;
     onExtra?: () => void;
     loading?: boolean;
 }
 
-export function ReviewSummary({ progress: sessionProgress, items, outcomes, retryOutcomes, mode = 'today', completionDate, onExtra, loading, startedAt, rewardsEnabled }: ReviewSummaryProps) {
+export function ReviewSummary({ progress: sessionProgress, items, outcomes, retryOutcomes, mode = 'today', completionDate, remainingToday, onToday, onExtra, loading, startedAt, rewardsEnabled }: ReviewSummaryProps) {
     const { t } = useLanguage();
     const progress = getReviewProgress(items, outcomes);
     const summary = getReviewSummary(outcomes);
+    const hasMoreToday = mode === 'today' && (remainingToday ?? 0) > 0 && !!onToday;
     const mastered = sessionProgress?.mastered ?? summary.mastered;
     const cleared = mode === 'today' && !!completionDate && items.length > 0 && progress.completed === items.length && progress.skipped === 0;
     const braveTitle = mode === 'brave' && rewardsEnabled !== false
@@ -78,8 +81,9 @@ export function ReviewSummary({ progress: sessionProgress, items, outcomes, retr
         </PaperCard>
         <div className="flex flex-col gap-3">
             <Button asChild variant="link" className="min-h-11"><Link href="/history">{t.history.viewToday}</Link></Button>
-            <Button asChild className="min-h-12"><Link href="/" onClick={() => sessionStorage.setItem('review-completed', String(summary.answered))}>{t.review.wrapUp}</Link></Button>
-            {onExtra && mode !== 'brave' && <Button variant="ghost" className="min-h-11 whitespace-normal" disabled={loading} onClick={onExtra}>{loading ? t.common.loading : t.review.extraPrompt}</Button>}
+            {hasMoreToday && <Button className="min-h-12 whitespace-normal" disabled={loading} onClick={onToday}>{loading ? t.common.loading : t.review.nextChunk.replace('{count}', String(remainingToday))}</Button>}
+            <Button asChild variant={hasMoreToday ? 'outline' : 'default'} className="min-h-12"><Link href="/" onClick={() => sessionStorage.setItem('review-completed', String(summary.answered))}>{t.review.wrapUp}</Link></Button>
+            {!hasMoreToday && onExtra && mode !== 'brave' && <Button variant="ghost" className="min-h-11 whitespace-normal" disabled={loading} onClick={onExtra}>{loading ? t.common.loading : t.review.extraPrompt}</Button>}
         </div>
     </section>;
 }

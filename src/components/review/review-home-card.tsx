@@ -5,6 +5,7 @@ import { Check, ChevronRight } from "lucide-react";
 import { NoteCard } from "@/components/student/note-card";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { REVIEW_CHUNK_SIZE } from "@/lib/review-session";
 import type { ReviewQueueResponse, ReviewSessionItem } from "@/types/api";
 
 interface ReviewHomeCardProps {
@@ -14,6 +15,9 @@ interface ReviewHomeCardProps {
 
 export function ReviewHomeCard({ items, reviewedSubjects = [] }: ReviewHomeCardProps) {
     const { t } = useLanguage();
+    const startLabel = items.length > REVIEW_CHUNK_SIZE
+        ? t.review.startChunk.replace("{count}", String(REVIEW_CHUNK_SIZE)).replace("{minutes}", String(Math.ceil(items.slice(0, REVIEW_CHUNK_SIZE).reduce((sum, item) => sum + (item.estimatedSec ?? 0), 0) / 60)))
+        : t.student.startReview;
     const subjects = new Map<string, { name: string; count: number; seconds: number; reviewed: number }>();
     for (const item of items) {
         const key = item.subjectId ?? "";
@@ -50,7 +54,7 @@ export function ReviewHomeCard({ items, reviewedSubjects = [] }: ReviewHomeCardP
                 })}
             </ul>
             {items.length > 0 && <>
-                <Button asChild className="min-h-14 w-full bg-primary text-primary-foreground shadow-nb-primary hover:bg-primary/90"><Link href="/review/session?autostart=1">{t.student.startReview}</Link></Button>
+                <Button asChild className="min-h-14 w-full bg-primary text-primary-foreground shadow-nb-primary hover:bg-primary/90"><Link href="/review/session?autostart=1">{startLabel}</Link></Button>
             </>}
         </section>
     </NoteCard>;

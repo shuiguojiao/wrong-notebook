@@ -3,10 +3,13 @@ import type { PracticeRecordResponse, ReviewSessionItem } from '@/types/api';
 
 export type ReviewOutcome = ReviewSessionItem & { result: 'correct' | 'wrong' | 'skipped'; source?: string; recordId?: string; durationSec?: number; rewards?: PracticeRecordResponse['rewards']; masteryBefore?: MasteryStatus; masteryAfter?: MasteryStatus };
 
+export const REVIEW_CHUNK_SIZE = 10;
+
 /** 固定顺序并去重，完成记录不得改变本次会话的队列。 */
-export function createReviewSnapshot(items: ReviewSessionItem[]): ReviewSessionItem[] {
+export function createReviewSnapshot(items: ReviewSessionItem[], mode: 'today' | 'extra' | 'brave' = 'today'): ReviewSessionItem[] {
     const unique = [...new Map(items.map(item => [item.id, item])).values()];
-    return unique.map(item => ({ ...item }));
+    const chunk = mode === 'brave' ? unique : unique.slice(0, mode === 'extra' ? 5 : REVIEW_CHUNK_SIZE);
+    return chunk.map(item => ({ ...item }));
 }
 
 /** 只接纳当前题一次；重复保存回调和过期回调不推进进度。 */

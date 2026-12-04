@@ -5,6 +5,7 @@ import { CalendarCheck } from "lucide-react";
 import { HomeHero } from "@/components/home-hero";
 import { ReviewCompletedCard } from "@/components/review/review-completed-card";
 import { ReviewHomeCard } from "@/components/review/review-home-card";
+import { ReviewLessonCard } from "@/components/review/review-lesson-card";
 import { ReviewQuestionList } from "@/components/review/review-question-list";
 import { NetworkNotice } from "@/components/student/network-notice";
 import { StreakReward } from "@/components/student/progress-rewards";
@@ -32,6 +33,13 @@ const subscribeWidth = (callback: () => void) => {
 };
 const wideSnapshot = () => window.matchMedia(mediaQuery).matches;
 const serverSnapshot = () => false;
+const layoutQuery = "(min-width: 1024px)";
+const subscribeLayout = (callback: () => void) => {
+    const media = window.matchMedia(layoutQuery);
+    media.addEventListener("change", callback);
+    return () => media.removeEventListener("change", callback);
+};
+const layoutSnapshot = () => window.matchMedia(layoutQuery).matches;
 
 /** 今天页展示今日任务与轻量复习队列。 */
 export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboardProps) {
@@ -52,7 +60,8 @@ export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboar
     const rewards = !progress.error ? progress.data : null;
     const [openOverride, setQuestionsOpen] = useState<boolean>();
     const wide = useSyncExternalStore(subscribeWidth, wideSnapshot, serverSnapshot);
-    const questionsOpen = openOverride ?? wide;
+    const wideLayout = useSyncExternalStore(subscribeLayout, layoutSnapshot, serverSnapshot);
+    const questionsOpen = openOverride ?? (wide && !wideLayout);
     const target = notebooks.find(notebook => notebook.id === notebookId);
     return <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8">
         <div className="space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
@@ -65,6 +74,7 @@ export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboar
                 {data && <>
                     {data.items.length > 0 && <ReviewHomeCard items={data.items} reviewedSubjects={data.reviewedSubjects} />}
                     {!data.items.length && (data.todayReviewed > 0 ? <ReviewCompletedCard answeredCount={data.todayReviewed} dayKey={data.dayKey} durationSec={data.todayDurationSec} /> : <EmptyState variant="student" icon={CalendarCheck} title={t.review.empty} description={t.review.emptyHint} />)}
+                    {!wideLayout && <ReviewLessonCard items={data.items} limit={2} />}
                     <p className="text-sm text-muted-foreground">{t.review.tomorrowMinutes.replace("{minutes}", String(Math.ceil(data.tomorrowMinutes)))}</p>
                 </>}
                 <TodayTaskStatus />
@@ -74,7 +84,8 @@ export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboar
             {progress.error && <NetworkNotice onRetry={progress.reload} />}
             <WeekHarvest rewards={beans} progress={rewards} />
         </div>
-        <div className="empty:hidden lg:col-start-2 lg:row-start-1">
+        <div className="space-y-6 empty:hidden lg:col-start-2 lg:row-start-1">
+            {wideLayout && data && <ReviewLessonCard items={data.items} limit={3} />}
             {data && data.items.length > 0 && <ReviewQuestionList items={data.items} wide={wide} open={questionsOpen} onOpenChange={setQuestionsOpen} previewLimit={6} />}
         </div>
         <div className="empty:hidden lg:col-span-2 lg:row-start-3"><TodayEntry key={notebookId || "home"} notebookId={notebookId} notebookName={target?.name} photoEntry={photoEntry} /></div>

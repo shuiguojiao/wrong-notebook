@@ -46,6 +46,7 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
             const questions = await prisma.errorItem.findMany({
                 where: { userId: user.id, id: { in: snapshot.map(({ id }) => id) } },
                 select: { id: true, questionText: true, ocrText: true, subjectId: true,
+                    ...(parsedQuery.data.format === 'overview' ? { mistakeLesson: true } : {}),
                     ...(checkVariants ? { questionType: true, answerText: true } : {}),
                     subject: { select: { name: true, ...(checkVariants ? { subjectKey: true } : {}) } } },
             });
@@ -59,6 +60,7 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
                 questionPreview: reviewQuestionPreview(item.questionText || item.ocrText),
                 questionPreviewMarkdown: reviewQuestionPreviewMarkdown(item.questionText || item.ocrText),
                 subjectId: item.subjectId, subjectName: item.subject?.name ?? null,
+                ...(parsedQuery.data.format === 'overview' ? { mistakeLesson: item.mistakeLesson ?? null } : {}),
             }]));
             return NextResponse.json({ ...budget, items: snapshot.map(({ id, plan, estimatedSec }) => ({
                 id, estimatedSec, nextReviewAt: plan.nextReviewAt, ...previews.get(id),

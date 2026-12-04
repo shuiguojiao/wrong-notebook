@@ -630,6 +630,25 @@ describe('专注复习会话', () => {
         }
         expect(mocks.post).toHaveBeenCalledTimes(1);
     });
+    it.each([
+        { mode: 'today' as const, remaining: 18, show: true },
+        { mode: 'today' as const, remaining: 0, show: false },
+        { mode: 'today' as const, remaining: undefined, show: false },
+        { mode: 'extra' as const, remaining: 18, show: false },
+        { mode: 'brave' as const, remaining: 18, show: false },
+    ])('小结只在今日仍有服务端确认的剩余题时提供下一组：$mode / $remaining', async ({ mode, remaining, show }) => {
+        const next = vi.fn();
+        await render(<ReviewSummary items={snapshot} outcomes={[]} mode={mode} remainingToday={remaining} onToday={next} onExtra={vi.fn()} />);
+        const primary = [...container.querySelectorAll('button')].find(node => node.textContent?.startsWith('再来一组'));
+        expect(!!primary).toBe(show);
+        expect(container.querySelector('a[href="/"]')?.classList.contains('bg-primary')).toBe(!show);
+        expect(container.textContent?.includes('还想做？再来 5 题')).toBe(!show && mode !== 'brave');
+        if (primary) {
+            expect(primary.textContent).toBe('再来一组 · 还剩 18 题');
+            await act(async () => primary.click());
+            expect(next).toHaveBeenCalledTimes(1);
+        }
+    });
     it('小结三格不借用跳过数，做对与判错分组，收工回今天', async () => {
         const outcomes: ReviewOutcome[] = [
             { id: 'a', result: 'correct', nextReviewAt: null, masteryBefore: 'reviewing', masteryAfter: 'mastered' },

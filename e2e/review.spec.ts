@@ -70,7 +70,7 @@ test('做错的题按计划出现在今日复习中，首页显示今天要复�
     try {
         await page.goto('/');
         await expect(page.getByRole('heading', { name: '今天要复习', exact: true })).toBeVisible({ timeout: 15000 });
-        await expect(page.getByRole('link', { name: '开始复习' })).toBeVisible();
+        await expect(page.getByRole('link', { name: /^(开始复习|先做 10 题)/ })).toBeVisible();
         await expect(page.getByTestId('today-entry-toggle')).toHaveAttribute('aria-expanded', 'false');
         await page.goto('/review?legacy=1');
         await expect(page).toHaveURL(new URL('/', page.url()).href);
@@ -153,7 +153,7 @@ test('手机专注复习：空提交提示、一步确认和最后一题撤销',
     await expect(page.locator('ol:visible .katex')).toBeVisible();
     await expect(page.locator('dd:visible')).toHaveText(['1', '0', '–']);
     await expect(page.getByText('1 题 · 用了 3 分钟', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '还想做？再来 5 题', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '再来一组 · 还剩 1 题', exact: true })).toBeVisible();
     const undoRequest = page.waitForRequest(request => request.url().includes('/api/review/undo?') && request.method() === 'DELETE');
     await page.getByRole('button', { name: '撤销复习结果', exact: true }).click();
     expect((await undoRequest).url()).toContain('recordId=review-ui-record');
@@ -232,7 +232,7 @@ test('没有到期题时不显示题量和开始入口', async ({ page }) => {
     await mockReview(page, true);
     await page.goto('/');
     await expect(page.getByText('今天没有需要复习的错题', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: '开始复习', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^(开始复习|先做 10 题)/, exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: '还想做？再来 5 题', exact: true })).toHaveCount(0);
     await expect(page.getByText('明天约 4 分钟', { exact: true })).toBeVisible();
     await expect(page.locator('#today-questions summary')).toHaveCount(0);
