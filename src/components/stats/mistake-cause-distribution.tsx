@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CauseBackfillButton } from "@/components/cause-backfill-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { AnalyticsData } from "@/types/api";
@@ -9,9 +10,10 @@ interface MistakeCauseDistributionProps {
     stats: NonNullable<AnalyticsData["mistakeCauseStats"]>;
     subjectId?: string;
     range: AnalyticsData["range"];
+    onFinished?: () => void;
 }
 
-export function MistakeCauseDistribution({ stats, subjectId, range }: MistakeCauseDistributionProps) {
+export function MistakeCauseDistribution({ stats, subjectId, range, onFinished }: MistakeCauseDistributionProps) {
     const { t } = useLanguage();
     const total = stats.reduce((sum, row) => sum + row.count, 0);
     const path = subjectId ? `/notebooks/${encodeURIComponent(subjectId)}` : "/notebooks";
@@ -37,6 +39,7 @@ export function MistakeCauseDistribution({ stats, subjectId, range }: MistakeCau
                     </li>;
                 })}
             </ul>
+            <CauseBackfillButton notebookId={subjectId} onFinished={onFinished} showAction={stats.some(row => row.cause === "unclassified" && row.count > 0)} />
         </CardContent>
     </Card>;
 }

@@ -1,5 +1,9 @@
 import "server-only";
 
+import { generateMistakeCauseRequest } from "./prompts/mistake-cause";
+import { parseMistakeCauses } from "./response-parser";
+import { MISTAKE_CAUSE_BATCH_SIZE } from "@/lib/question/mistake-cause-backfill";
+import type { MistakeCauseInput, MistakeCauseResult } from "@/lib/question/mistake-cause-backfill";
 import { normalizeMistakeCause } from "@/lib/question/mistake-cause";
 import { generateExamLocationRequest } from './prompts/exam-location';
 import { parseExamAnswers } from './response-parser';
@@ -50,6 +54,7 @@ export type CompletionTask =
     | 'mastery'
     | 'recognize-grade'
     | 'grading'
+    | 'mistake-cause'
     | 'tag-suggest'
     | 'figure'
     | 'latex-fix'
@@ -277,6 +282,18 @@ export abstract class BaseAIProvider implements AIService {
             return parseAnswerGrading(text);
         } catch (error) {
             logger.error({ error, stack: error instanceof Error ? error.stack : undefined }, 'Error during answer grading');
+            this.handleBusinessError(error);
+            throw error;
+        }
+    }
+
+    async classifyMistakeCauses(items: MistakeCauseInput[]): Promise<MistakeCauseResult[]> {
+        if (items.length === 0) return [];
+        if (items.length > MISTAKE_CAUSE_BATCH_SIZE) throw new Error("错因分类每批最多 20 题");
+        try {
+            const text = await this.completeTracked({ task: "mistake-cause", ...generateMistakeCauseRequest(items) });
+            return parseMistakeCauses(text, items.map(item => item.id));
+        } catch (error) {
             this.handleBusinessError(error);
             throw error;
         }

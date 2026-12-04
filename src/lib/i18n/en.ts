@@ -407,6 +407,7 @@ export const en = {
                 "geogebra": "Interactive demo",
                 "animation": "Animation / narration",
                 "exam": "Exams",
+                "mistake_cause": "Mistake cause classification",
                 "retag": "Knowledge tags"
         }
 },
@@ -864,6 +865,12 @@ export const en = {
             importFileAppend: "Append",
         },
         mistakeCause: {
+            backfillButton: "Let AI fill in mistake causes",
+            backfillConfirm: "AI will process notebooks one at a time and classify older questions with no cause (including mastered questions, regardless of the statistics date range). It sends question text, student wrong answers and existing mistake analysis, uses AI quota, and may take some time. Existing causes and analysis stay unchanged. Continue?",
+            backfillProgress: "Notebook {index}/{count}: processed {done}/{total} questions",
+            backfillFinished: "Filled in {updated} questions; {unresolved} still unclear",
+            backfillFailed: "The task stopped. Please try again later; completed classifications have been saved.",
+
             understand: "Understand it first",
             whereWrong: "What went wrong this time?",
             chooseFirst: "Choose a mistake cause first",
@@ -2763,6 +2770,7 @@ export const en = {
                 figure: "Redrawing figure",
                 geogebra: "Generating interactive demo",
                 retag: "Regenerating knowledge tags",
+                mistake_cause: "Filling in mistake causes",
                 retag_notebook: "Regenerating tags for notebook",
                 practice: "Generating One more like this",
                 exam: "Generating exam paper",

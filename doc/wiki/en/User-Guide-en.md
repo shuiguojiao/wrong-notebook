@@ -37,6 +37,9 @@ Notebook covers show subject colors, question totals, mastery progress and today
 
 Edit the mistake cause during import review or in the Mistake tab on the question page. Older questions appear as Unclassified. The Mistake tab also lets you edit the next-time reminder. Statistics count questions still to master by cause within the current date range and notebook. Open a bar to see the corresponding list. The filter includes Unclassified, also available as `?cause=unclassified`.
 
+When Mistake cause distribution has unclassified questions, choose “Let AI fill in mistake causes”; the same action is available in a notebook’s More menu. After confirmation, notebooks run one at a time in the background, with at most 20 questions per request, progress and a filled/still-unclear summary. The distribution refreshes afterward. It processes only empty causes in the selected notebook (all notebooks when none is selected), including mastered questions and regardless of the statistics date range. Existing causes and mistake analysis stay unchanged. AI quota is consumed, with consent and daily/monthly limits checked before each batch. Completed classifications survive interruptions; retry to process the remaining empty causes.
+
+
 ## Add questions
 
 Recognition preserves Chinese and humanities tags for the detected subject. AI may name knowledge points when the notebook stage has no built-in curriculum tags.

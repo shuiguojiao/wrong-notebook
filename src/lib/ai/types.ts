@@ -1,3 +1,4 @@
+import type { MistakeCauseInput, MistakeCauseResult } from "@/lib/question/mistake-cause-backfill";
 // Re-export the Zod-validated type from schema.ts
 export type { ParsedQuestionFromSchema as ParsedQuestion } from './schema';
 import type { MistakeCause } from "@/lib/question/mistake-cause";
@@ -116,6 +117,7 @@ import type { QuestionIntegrityInput, QuestionIntegrityResult } from './integrit
 import type { LocateExamAnswersInput, ExamPageLocation } from '@/lib/exam/exam-photo-schema';
 
 export interface AIService {
+    classifyMistakeCauses(items: MistakeCauseInput[]): Promise<MistakeCauseResult[]>;
     locateExamAnswers(input: LocateExamAnswersInput): Promise<ExamPageLocation>;
     checkQuestionIntegrity(input: QuestionIntegrityInput): Promise<QuestionIntegrityResult>;
     /** 只识别年级学期，用于直接录入或外部识别结果缺少年级的情况。 */

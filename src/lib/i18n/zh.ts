@@ -407,6 +407,7 @@ export const zh = {
                 "geogebra": "动态演示",
                 "animation": "动画/讲解",
                 "exam": "组卷",
+                "mistake_cause": "补全错因",
                 "retag": "知识点"
         }
 },
@@ -864,6 +865,12 @@ export const zh = {
             importFileAppend: "追加到末尾",
         },
         mistakeCause: {
+            backfillButton: "让 AI 补全错因",
+            backfillConfirm: "将按错题本依次调用 AI，为错因为空的旧题补分类（包含已掌握题，不限统计时间范围）。会发送题干、学生错答和已有错因分析，并消耗 AI 额度，可能需要一些时间。已有分类和错因分析不会改动。继续吗？",
+            backfillProgress: "错题本 {index}/{count}：已处理 {done}/{total} 题",
+            backfillFinished: "补上 {updated} 题，{unresolved} 题仍无法判断",
+            backfillFailed: "补全中断，请稍后重试；已经补上的分类已保存。",
+
             understand: "弄懂一下",
             whereWrong: "这次错在哪？",
             chooseFirst: "先选一个错因",
@@ -2762,6 +2769,7 @@ export const zh = {
                 figure: "重新生成配图",
                 geogebra: "生成动态演示",
                 retag: "重新生成知识点",
+                mistake_cause: "批量补全错因",
                 retag_notebook: "错题本批量重新生成知识点",
                 practice: "正在生成「再练一道」题目",
                 exam: "生成试卷",

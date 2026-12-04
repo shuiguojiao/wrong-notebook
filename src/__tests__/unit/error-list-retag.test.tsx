@@ -15,7 +15,8 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
-    vi.mocked(apiClient.get).mockResolvedValueOnce(null).mockResolvedValue({ total: 6, done: 6, failed: 0, running: false, finishedAt: "2026-11-09" });
+    let retagReads = 0;
+    vi.mocked(apiClient.get).mockImplementation(async url => url.endsWith("/backfill-causes") ? null : retagReads++ === 0 ? null : { total: 6, done: 6, failed: 0, running: false, finishedAt: "2026-11-09" });
     vi.mocked(apiClient.post).mockResolvedValue({ total: 6, done: 0, failed: 0, running: true, finishedAt: null });
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });

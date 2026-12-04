@@ -24,7 +24,7 @@ export function WrongAnswerStats({ url, subjectId }: WrongAnswerStatsProps) {
     const { t } = useLanguage();
     const { data, loading, error, reload } = useStatsData<AnalyticsData>(url);
 
-    if (loading) {
+    if (loading && !data) {
         return (
             <div className="flex justify-center p-8">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -97,7 +97,7 @@ export function WrongAnswerStats({ url, subjectId }: WrongAnswerStatsProps) {
             <CollectionSummary subjectId={subjectId} />
 
             {/* 图表区：科目分布 / 趋势 / 错因分布 */}
-            <WrongAnswerCharts data={data} />
+            <WrongAnswerCharts data={data} onCausesUpdated={reload} />
         </div>
     );
 }

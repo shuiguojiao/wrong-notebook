@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { MistakeCauseResult } from "@/lib/question/mistake-cause-backfill";
 import { normalizeMistakeCause } from "@/lib/question/mistake-cause";
 import { examPageLocationSchema } from '@/lib/exam/exam-photo-schema';
 import { extractJsonObject } from './schema';
@@ -161,4 +162,19 @@ export function parseQuestionIntegrity(text: string): QuestionIntegrityResult {
 /** 定位结果缺少整页可读性时拒绝猜测，其余可缺字段采用保守默认值。 */
 export function parseExamAnswers(text: string) {
     return examPageLocationSchema.parse(extractJsonObject(text));
+}
+
+/** 按输入 id 对齐；未知 id 忽略，重复、非法或缺项留空，绝不按顺序猜配。 */
+export function parseMistakeCauses(text: string, ids: string[]): MistakeCauseResult[] {
+    const parsed: unknown = extractJsonObject(text);
+    const envelope = z.object({ items: z.array(z.unknown()) }).safeParse(parsed);
+    if (!envelope.success) throw new Error("AI_RESPONSE_ERROR: 错因分类响应格式无效");
+    const values = new Map<string, ReturnType<typeof normalizeMistakeCause>>();
+    const seen = new Set<string>();
+    for (const row of envelope.data.items) {
+        if (!row || typeof row !== "object" || !("id" in row) || typeof row.id !== "string") continue;
+        values.set(row.id, seen.has(row.id) ? null : normalizeMistakeCause("mistakeCause" in row ? row.mistakeCause : null));
+        seen.add(row.id);
+    }
+    return ids.map(id => ({ id, mistakeCause: values.get(id) ?? null }));
 }

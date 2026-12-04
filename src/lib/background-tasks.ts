@@ -40,6 +40,7 @@ export type BackgroundTaskKind =
     | 'figure'           // 重绘配图
     | 'geogebra'         // 生成 GeoGebra 演示
     | 'retag'            // 重新生成知识点（单题）
+    | 'mistake_cause'    // 批量补全旧题错因
     | 'retag_notebook'   // 错题本批量重新生成知识点
     | 'practice'         // 生成举一反三题目
     | 'variant_review'   // 复习会话内预生成变式题

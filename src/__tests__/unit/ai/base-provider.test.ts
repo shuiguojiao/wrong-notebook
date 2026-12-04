@@ -51,6 +51,8 @@ function defaultResponseFor(task: CompletionRequest['task']): string {
             return '{"gradeSemester":"四年级上"}';
         case 'grading':
             return '{"correct":true,"reason":"数值相等"}';
+        case 'mistake-cause':
+            return '{"items":[]}';
         case 'tag-suggest':
             return '{"tags":["加法"],"difficultyStars":2}';
         case 'figure':
@@ -267,5 +269,28 @@ describe('BaseAIProvider', () => {
             await provider.fixQuestionText([{ id: 'q1', text: '原文' }]);
             expect(provider.complete).toHaveBeenCalledWith(expect.objectContaining({ task: 'text-fix' }));
         });
+    });
+});
+
+
+describe('批量补错因', () => {
+    const item = { id: 'q1', questionText: '1+1', wrongAnswerText: '3', mistakeAnalysis: '计算出错', mistakeStatus: 'wrong_attempt', subject: '数学' };
+    it('统一经基类请求和按 id 解析，携带四类资料与作答状态', async () => {
+        const provider = new TestProvider();
+        provider.complete.mockResolvedValue('{"items":[{"id":"q1","mistakeCause":"calculation"}]}');
+        expect(await provider.classifyMistakeCauses([item])).toEqual([{ id: 'q1', mistakeCause: 'calculation' }]);
+        expect(provider.complete).toHaveBeenCalledWith(expect.objectContaining({ task: 'mistake-cause', user: JSON.stringify([item]) }));
+        expect(provider.complete.mock.calls[0][0].system).toContain('not_attempted');
+    });
+    it('空输入不调用，超过 20 题拒绝调用', async () => {
+        const provider = new TestProvider();
+        expect(await provider.classifyMistakeCauses([])).toEqual([]);
+        await expect(provider.classifyMistakeCauses(Array.from({ length: 21 }, () => item))).rejects.toThrow('20');
+        expect(provider.complete).not.toHaveBeenCalled();
+    });
+    it('上游超时经现有机制归类', async () => {
+        const provider = new TestProvider();
+        provider.complete.mockRejectedValue(new Error('timeout'));
+        await expect(provider.classifyMistakeCauses([item])).rejects.toThrow('AI_TIMEOUT_ERROR');
     });
 });

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { GitCompareArrows, ListChecks, Pencil, Plus, Printer, Sparkles, Trash2 } from "lucide-react";
+import { CauseBackfillButton } from "@/components/cause-backfill-button";
 import { RetagNotebookButton } from "@/components/retag-notebook-button";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export function NotebookListHeader({ notebook, controls, onRename, onDelete, onR
     const due = controls.dueToday ?? notebook.progress?.dueToday;
     const summary = t.student.notebookSummary.replace("{mastered}", mastered).replace("{count}", String(controls.total ?? notebook._count?.errorItems ?? 0)).replace("{pending}", controls.pending === null ? "…" : String(controls.pending));
     return <>
-        <RetagNotebookButton notebookId={notebook.id} onFinished={onRetagFinished} renderAction={({ start, message }) => <>
+        <RetagNotebookButton notebookId={notebook.id} onFinished={onRetagFinished} renderAction={({ start, message }) => <CauseBackfillButton notebookId={notebook.id} onFinished={onRetagFinished} renderAction={({ start: startBackfill, message: backfillMessage }) => <>
             <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
                 <div className="flex min-w-0 items-center gap-3">
                     <BackButton fallbackUrl="/notebooks" className="-ml-2 shrink-0" />
@@ -42,12 +43,14 @@ export function NotebookListHeader({ notebook, controls, onRename, onDelete, onR
                         { label: controls.selecting ? t.notebook.cancelSelect : t.notebook.selectMode, icon: ListChecks, onClick: controls.toggleSelect },
                         { label: t.questionSimilarity.title, icon: GitCompareArrows, onClick: () => { if (!controls.selecting) controls.toggleSelect(); } },
                         { label: t.retag.notebookButton, icon: Sparkles, onClick: start },
+                        { label: t.mistakeCause.backfillButton, icon: Sparkles, onClick: startBackfill },
                         { label: t.notebooks.rename, icon: Pencil, onClick: onRename },
                         { label: t.common.delete, icon: Trash2, onClick: onDelete, destructive: true, separatorBefore: true },
                     ]} />
                 </div>
             </header>
             {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
-        </>} />
+            {backfillMessage && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{backfillMessage}</p>}
+        </>} />} />
     </>;
 }

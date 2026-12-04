@@ -14,10 +14,11 @@ import { CHART_GRID_COLOR, CHART_AXIS_COLOR, CHART_ADDED_COLOR, CHART_MASTERED_C
 
 interface WrongAnswerChartsProps {
     data: AnalyticsData;
+    onCausesUpdated?: () => void;
 }
 
 /** 错题统计图表区：科目分布、趋势与错因分布 */
-export function WrongAnswerCharts({ data }: WrongAnswerChartsProps) {
+export function WrongAnswerCharts({ data, onCausesUpdated }: WrongAnswerChartsProps) {
     const { t } = useLanguage();
     const trendTitle = data.granularity === 'day'
         ? t.wrongAnswerStats.dailyTrend
@@ -90,7 +91,7 @@ export function WrongAnswerCharts({ data }: WrongAnswerChartsProps) {
                 </CardContent>
             </Card>
 
-            {data.mistakeCauseStats && <MistakeCauseDistribution stats={data.mistakeCauseStats} subjectId={data.subjectId} range={data.range} />}
+            {data.mistakeCauseStats && <MistakeCauseDistribution stats={data.mistakeCauseStats} subjectId={data.subjectId} range={data.range} onFinished={onCausesUpdated} />}
 
             {/* 作答状态环形图与旧版错误类型条形列表 */}
             <MistakeCauseCard

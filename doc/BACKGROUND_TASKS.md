@@ -21,6 +21,7 @@
 | 整卷批改 / 单题重判 | `POST /api/exams/:id/attempts/:aid/submit`、`POST .../answers/:questionId/regrade` | `exam-attempt:<id>:grade` |
 | 试卷重试失败题目 | `POST /api/exams/:id/retry` | `exam-paper:<id>:generate` |
 | 错题本批量重新标注 | `POST /api/notebooks/:id/retag` | `notebook:<id>:retag` |
+| 让 AI 补全错因 | `POST /api/notebooks/:id/backfill-causes` | `notebook:<id>:backfill-causes` |
 | 备份数据导入 | `POST /api/import` | `user:<userId>:data-import` |
 
 导入任务与批次的重试使用等效的独立机制（进程内 `register`/`isRunningHere` + 数据库条件更新抢占），重复触发不会重复扣额度或调用 AI，未按 target 接入。

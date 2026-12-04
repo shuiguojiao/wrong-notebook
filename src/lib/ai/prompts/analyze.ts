@@ -2,7 +2,7 @@
  * 图片解析（错题识别）提示词模板与生成函数
  */
 
-import { MISTAKE_CAUSES } from '@/lib/question/mistake-cause';
+import { MISTAKE_CAUSE_RULES } from "./mistake-cause-rules";
 import type { GradeLevel } from '../types';
 import {
     generateFieldLanguageInstruction,
@@ -18,9 +18,6 @@ import {
     replaceVariables,
 } from './shared';
 import type { PromptOptions } from './shared';
-
-const MISTAKE_CAUSE_RULES = `只填写一个英文值（${MISTAKE_CAUSES.join('、')}），或留空。根据正式错误解答分类：concept 表示概念、性质或公式理解错误；method 表示不会下手或思路错误；reading 表示看错、漏看题目条件或答非所问；calculation 表示方法正确但计算、抄写或符号出错；memory 表示字词、默写或公式记忆遗漏。
-若 mistake_status 为 not_attempted，填 method；英语或语文的字词默写类填 memory。无法判断时留空。`;
 
 export const DEFAULT_ANALYZE_TEMPLATE = `【角色与核心任务 (ROLE AND CORE TASK)】
 你是一位世界顶尖的、经验丰富的、专业的跨学科考试分析专家（Interdisciplinary Exam Analysis Expert）。你的核心任务是极致准确地分析用户提供的考试题目图片，全面理解所有文本、图表和隐含约束，并提供一个完整、高度结构化且专业的解决方案。
