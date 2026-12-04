@@ -63,17 +63,18 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
                     <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{graded.firstMistake.trim()}</p>
                 </PaperCard>}
             </section>
-            {!retry && wrong && <div className="pt-3">
-                {explanation}
-                {animation && <Button variant="outline" className="mb-3 min-h-11" onClick={() => setShowAnimation(value => !value)}
-                    aria-expanded={showAnimation}>{t.mistakeCause.watchAnimation}</Button>}
-                {animation && showAnimation && <SvgAnimationPlayer svg={animation} errorItemId={id} />}
-            </div>}
             {graded?.unreadable && <Button type="button" variant="outline" className="my-3 min-h-11" disabled={disabled || !active} onClick={session.retakePhoto}>{t.review.retakePhoto}</Button>}
             <AnswerCompare variant="plain" result={result} gradeReason={graded?.reason} rows={answerRows} />
             {session.recognizedAnswer && <details className="review-disclosure">
                 <summary>{t.handwriting.recognizedAnswer}</summary><MarkdownRenderer content={session.recognizedAnswer} />
             </details>}
+            {/* 先对照答案再看解析：做错时展开的解析放在对照行之后，避免长解析把参考答案挤出首屏。 */}
+            {!retry && wrong && <div className="border-t pt-3">
+                {explanation}
+                {animation && <Button variant="outline" className="mb-3 min-h-11" onClick={() => setShowAnimation(value => !value)}
+                    aria-expanded={showAnimation}>{t.mistakeCause.watchAnimation}</Button>}
+                {animation && showAnimation && <SvgAnimationPlayer svg={animation} errorItemId={id} />}
+            </div>}
             <div className="divide-y border-t">
                 {(retry || !wrong) && explanation}
                 <details className="review-disclosure">
