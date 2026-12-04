@@ -20,7 +20,7 @@ vi.mock('@/contexts/TimeZoneContext', () => ({ useTimeZone: () => ({ timeZone: '
 let root: Root;
 let container: HTMLDivElement;
 const item = { id: 'a', questionText: '原题题干', answerText: '标准答案', analysis: '解析正文', wrongAnswerText: '过去的错答', originalImageUrl: '/test.png' };
-const variant = { questionText: '变式题干', answerText: '变式答案', analysis: '变式解析', difficulty: 'medium', variantToken: 'signed-variant' };
+const variant = { questionText: '变式题干', answerText: '变式答案', analysis: '变式解析', difficulty: 'medium' as const, variantToken: 'signed-variant', generatedAt: '2026-12-04T00:00:00.000Z' };
 const snapshot = [{ id: 'a', subjectName: '数学', questionPreview: '原题摘要', nextReviewAt: '2026-11-07T16:00:00Z' }, { id: 'b', subjectName: '英语', nextReviewAt: '2026-11-07T16:00:00Z' }];
 const record = { rewards: [{ type: 'review', points: 1, meta: {}, createdAt: '2026-11-11T04:00:00Z' }], id: 'r1', result: 'correct', reviewPlan: { stage: 1, nextReviewAt: '2026-11-09T16:00:00Z' } };
 const active = () => container.querySelector<HTMLElement>('[data-review-question]:not([hidden])') ?? container;

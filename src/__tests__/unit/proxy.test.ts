@@ -131,7 +131,7 @@ describe('proxy', () => {
             expect(location.searchParams.get('callbackUrl')).toBe(path);
         });
         it.each(['/review', '/review/session?autostart=1'])('已登录时 %s 交给页面处理', async path => {
-            vi.mocked(getToken).mockResolvedValue({ sub: 'user-123' });
+            vi.mocked(getToken).mockResolvedValue({ sub: 'user-123', id: 'user-123' });
             expect(await proxy(new NextRequest(`http://localhost:3000${path}`))).toBeUndefined();
         });
     });
