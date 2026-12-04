@@ -27,8 +27,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 
         await tabs.filter({ hasText: '我的' }).click();
         await expect(page.locator('main a[href="/admin"]')).toHaveCount(0);
         await expect(page.locator('[aria-labelledby="me-learning"] a[href="/import-tasks"]')).toHaveText('导入记录');
-        const settings = page.locator('[aria-labelledby="me-settings"]');
+        const settings = page.getByRole('region', { name: '设置', exact: true });
         await expect(settings.getByRole('button')).toHaveCount(1);
+        await expect(settings.getByRole('heading')).toHaveCount(0);
+        await expect(settings.getByTestId('settings-summary')).toContainText(' · ');
         const learning = page.locator('[aria-labelledby="me-learning"]');
         await expect(learning.getByRole('heading')).toHaveText('学习记录');
         await expect(learning.locator('.divide-y > :last-child')).toHaveText('后台任务');

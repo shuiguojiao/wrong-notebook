@@ -51,10 +51,10 @@ afterEach(async () => {
     vi.unstubAllGlobals();
 });
 
-async function render(props: { svgAnimation?: string | null; hasOtherLanguage?: boolean; onChange?: () => void }) {
+async function render(props: { svgAnimation?: string | null; hasOtherLanguage?: boolean; hideTitle?: boolean; onChange?: () => void }) {
     await act(async () => root.render(
         <LanguageProvider>
-            <SvgAnimationExplainer errorItemId="e1" svgAnimation={props.svgAnimation} hasOtherLanguage={props.hasOtherLanguage} onChange={props.onChange ?? vi.fn()} />
+            <SvgAnimationExplainer errorItemId="e1" svgAnimation={props.svgAnimation} hasOtherLanguage={props.hasOtherLanguage} hideTitle={props.hideTitle} onChange={props.onChange ?? vi.fn()} />
         </LanguageProvider>,
     ));
     // 英文文案按需加载，等待加载完成后再交互
@@ -68,6 +68,18 @@ const clickButton = (text: string) => act(async () => {
 });
 
 describe('SVG 动画讲解按界面语言生成', () => {
+    it.each([undefined, svg])('默认保留标题，隐藏标题时仍保留生成和维护操作：%s', async svgAnimation => {
+        await render({ svgAnimation });
+        expect(container.textContent).toContain('SVG 动画讲解');
+        await render({ svgAnimation, hideTitle: true });
+        expect([...container.querySelectorAll('span')].some(node => node.textContent === 'SVG 动画讲解')).toBe(false);
+        const buttons = [...container.querySelectorAll('button')].map(button => button.textContent);
+        if (svgAnimation) {
+            expect(buttons).toEqual(expect.arrayContaining(['补充讲解稿', '重新生成', '删除']));
+            expect(container.querySelector('[data-testid="player"]')).not.toBeNull();
+        } else expect(buttons).toContain('生成动画讲解');
+    });
+
     it('中文界面生成中文版动画', async () => {
         mocks.post.mockResolvedValue({ svgAnimation: svg });
         const onChange = vi.fn();

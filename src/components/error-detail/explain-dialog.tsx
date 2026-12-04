@@ -55,7 +55,7 @@ export function ExplainDialog({ item, svgEnabled, geogebraEnabled, onUpdate }: E
                 if (!(option.value === "svg" ? svgEnabled : geogebraEnabled) || !visited.includes(option.value)) return null;
                 return <div key={option.value} id={option.panelId} role={both ? "tabpanel" : undefined}
                     aria-labelledby={both ? option.id : undefined} tabIndex={both ? 0 : undefined} hidden={active !== option.value} className="min-w-0">
-                    {option.value === "svg" ? <SvgAnimationExplainer key={language} errorItemId={item.id} active={active === "svg"}
+                    {option.value === "svg" ? <SvgAnimationExplainer key={language} errorItemId={item.id} active={active === "svg"} hideTitle
                         svgAnimation={language === "en" ? item.svgAnimationEn : item.svgAnimation}
                         hasOtherLanguage={!!(language === "en" ? item.svgAnimation : item.svgAnimationEn)}
                         onChange={(lang, value) => onUpdate({ [lang === "en" ? "svgAnimationEn" : "svgAnimation"]: value })}

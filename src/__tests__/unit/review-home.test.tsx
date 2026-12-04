@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewPage from '@/app/review/page';
-import { LanguageProvider } from '@/contexts/LanguageContext';
+import { LanguageProvider, loadEnTranslations } from '@/contexts/LanguageContext';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/hooks/use-stats-data', () => ({ useStatsData: () => ({ data: null, loading: false, error: false }) }));
@@ -118,12 +118,17 @@ describe('复习首页', () => {
         expect(container.querySelector('section ul')?.textContent).toContain('英语 · 3 题完成');
         expect(container.querySelector('a[href*="subjectId=english"]')).toBeNull();
     });
-    it('平板清单默认展开前六题，便签按钮同步折叠与展开', async () => {
+    it.each(['zh', 'en'])('%s 平板清单默认展开前六题，只用列表标题折叠与展开', async language => {
+        localStorage.setItem('app-language', language);
+        await loadEnTranslations();
         vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
         await render();
         expect(container.querySelector('details')?.open).toBe(true);
         expect(container.querySelectorAll('ol li')).toHaveLength(6);
-        const toggle = [...container.querySelectorAll('button')].find(node => node.textContent === '看看是哪 25 题')!;
+        expect(container.querySelector('section[aria-label] button[aria-controls="today-questions"]')).toBeNull();
+        expect(container.textContent).not.toContain(language === 'zh' ? '看看是哪 25 题' : 'See today’s 25 questions');
+        const toggle = container.querySelector('summary')!;
+        expect(toggle.textContent).toBe(language === 'zh' ? '今天的 25 题' : "Today's 25 questions");
         await act(async () => toggle.click());
         expect(container.querySelector('details')?.open).toBe(false);
         await act(async () => toggle.click());

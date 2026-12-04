@@ -71,6 +71,15 @@ describe('解析区看讲解', () => {
         expect(mocks.post).not.toHaveBeenCalled();
     });
 
+    it.each([undefined, '<svg><metadata id="narration">[{"begin":0,"text":"讲解"}]</metadata></svg>'])('对话框隐藏重复动画标题，保留工具栏操作：%s', async svgAnimation => {
+        await render(true, true, { ...item, svgAnimation });
+        await open();
+        expect([...dialog().querySelectorAll('span')].some(node => node.textContent === 'SVG 动画讲解')).toBe(false);
+        expect(selectedTab()?.textContent).toBe('动画讲解');
+        const buttons = [...dialog().querySelectorAll('button')].map(button => button.textContent);
+        expect(buttons).toEqual(expect.arrayContaining(svgAnimation ? ['重写讲解稿', '重新生成', '删除'] : ['生成动画讲解']));
+    });
+
     it.each([
         [{}, '动画讲解'],
         [{ geogebraCommands: '["A=(0,0)"]' }, '动态演示'],

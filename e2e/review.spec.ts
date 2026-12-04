@@ -70,6 +70,8 @@ test('做错的题按计划出现在今日复习中，首页显示今天要复�
         await page.goto('/review');
         await expect(page.getByRole('link', { name: '回今天', exact: true })).toBeVisible();
         const list = page.locator('#today-questions');
+        await expect(page.locator('section[aria-label="今天要复习"] button[aria-controls="today-questions"]')).toHaveCount(0);
+        await expect(list.locator('summary')).toContainText((page.viewportSize()?.width ?? 0) >= 768 ? '今天的' : '看看是哪');
         if (await list.getAttribute('open') === null) await list.locator('summary').click();
         const showAll = list.getByRole('button', { name: /查看全部/ });
         if (await showAll.count()) await showAll.click();

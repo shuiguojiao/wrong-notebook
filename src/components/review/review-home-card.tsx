@@ -10,11 +10,9 @@ import type { ReviewQueueResponse, ReviewSessionItem } from "@/types/api";
 interface ReviewHomeCardProps {
     items: ReviewSessionItem[];
     reviewedSubjects?: ReviewQueueResponse["reviewedSubjects"];
-    onViewQuestions?: () => void;
-    questionsOpen?: boolean;
 }
 
-export function ReviewHomeCard({ items, reviewedSubjects = [], onViewQuestions, questionsOpen }: ReviewHomeCardProps) {
+export function ReviewHomeCard({ items, reviewedSubjects = [] }: ReviewHomeCardProps) {
     const { t } = useLanguage();
     const subjects = new Map<string, { name: string; count: number; seconds: number; reviewed: number }>();
     for (const item of items) {
@@ -52,7 +50,6 @@ export function ReviewHomeCard({ items, reviewedSubjects = [], onViewQuestions, 
                 })}
             </ul>
             {items.length > 0 && <>
-                {onViewQuestions && <Button variant="link" className="min-h-11 px-0 text-current underline" onClick={onViewQuestions} aria-expanded={questionsOpen} aria-controls="today-questions">{t.student.seeQuestions.replace("{count}", String(items.length))}</Button>}
                 <Button asChild className="min-h-14 w-full bg-primary text-primary-foreground shadow-nb-primary hover:bg-primary/90"><Link href="/review/session?autostart=1">{t.student.startReview}</Link></Button>
             </>}
         </section>

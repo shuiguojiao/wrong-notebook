@@ -9,6 +9,8 @@ import { MeRewards } from "@/components/student/me-rewards";
 import { TaskPanel } from "@/components/tasks/task-panel";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useUiStyle } from "@/contexts/UiStyleContext";
 import { clearEntryDrafts } from "@/lib/import/entry-draft-store";
 import { useRewards } from "@/lib/hooks/use-rewards";
 import { useUploadQueue } from "@/lib/hooks/use-upload-queue";
@@ -16,6 +18,8 @@ import { usePageTitle } from "@/lib/page-title";
 
 export default function MePage() {
     const { t } = useLanguage();
+    const { preference: theme } = useTheme();
+    const { preference: uiStyle } = useUiStyle();
     usePageTitle(t.nav.me);
     const { data: session } = useSession();
     const rewards = useRewards();
@@ -41,10 +45,9 @@ export default function MePage() {
                 <Button variant="ghost" className={rowClass} onClick={() => setTasksOpen(true)}><ListTodo className="size-5" aria-hidden="true" />{t.backgroundTasks.title}</Button>
             </div>
         </section>
-        <section aria-labelledby="me-settings" className="overflow-hidden rounded-lg border bg-card">
-            <h2 id="me-settings" className="border-b px-4 py-3 font-semibold">{t.settings.title}</h2>
+        <section aria-label={t.settings.title} className="overflow-hidden rounded-lg border bg-card">
             <div className="divide-y">
-                <SettingsDialog trigger={<Button variant="ghost" className={rowClass}><Settings className="size-5" aria-hidden="true" />{t.settings.title}</Button>} />
+                <SettingsDialog trigger={<Button variant="ghost" className={rowClass} aria-label={t.settings.title}><Settings className="size-5" aria-hidden="true" />{t.settings.title}<span className="ml-auto min-w-0 truncate text-xs text-muted-foreground" data-testid="settings-summary">{t.settings.uiStyle[uiStyle]} · {t.theme[theme]}</span></Button>} />
             </div>
         </section>
         {session?.user?.role === "admin" && <section aria-label={t.nav.admin} className="rounded-lg border bg-card">

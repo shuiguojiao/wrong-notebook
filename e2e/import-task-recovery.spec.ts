@@ -20,6 +20,8 @@ async function upload(page: Page, scenario: Scenario, path = '/') {
     await expect(page.getByTestId('pending-import-task')).toContainText('识别中');
     await expect(page.locator('.fixed.inset-0.z-50')).toHaveCount(0);
     await expect(page.getByTestId('import-tasks-entry')).toContainText('识别中 1 道');
+    await expect(page.getByTestId('import-tasks-entry')).toHaveClass(/items-center/);
+    await expect(page.getByTestId('import-tasks-entry').locator('[role="status"]')).toHaveClass(/truncate/);
 }
 
 async function snap(page: Page, testInfo: TestInfo, name: string) {

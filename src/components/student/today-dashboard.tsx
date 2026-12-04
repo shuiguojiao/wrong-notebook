@@ -54,7 +54,6 @@ export function TodayDashboard({ notebookId, photoEntry = false, showEntry = tru
     const [openOverride, setQuestionsOpen] = useState<boolean>();
     const wide = useSyncExternalStore(subscribeWidth, wideSnapshot, serverSnapshot);
     const questionsOpen = openOverride ?? wide;
-    const questionsRef = useRef<HTMLDivElement>(null);
     const target = notebooks.find(notebook => notebook.id === notebookId);
     return <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8">
         <div className="space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
@@ -65,10 +64,7 @@ export function TodayDashboard({ notebookId, photoEntry = false, showEntry = tru
             {backlogHint && <p role="status" className="text-sm text-muted-foreground">{t.review.backlogHint}</p>}
             <div className="space-y-3">
                 {data && <>
-                    {data.items.length > 0 && <ReviewHomeCard items={data.items} reviewedSubjects={data.reviewedSubjects} questionsOpen={questionsOpen} onViewQuestions={wide ? () => {
-                        setQuestionsOpen(!questionsOpen);
-                        questionsRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
-                    } : undefined} />}
+                    {data.items.length > 0 && <ReviewHomeCard items={data.items} reviewedSubjects={data.reviewedSubjects} />}
                     {!data.items.length && (data.todayReviewed > 0 ? <ReviewCompletedCard answeredCount={data.todayReviewed} dayKey={data.dayKey} durationSec={data.todayDurationSec} /> : <EmptyState variant="student" icon={CalendarCheck} title={t.review.empty} description={t.review.emptyHint} />)}
                     <p className="text-sm text-muted-foreground">{t.review.tomorrowMinutes.replace("{minutes}", String(Math.ceil(data.tomorrowMinutes)))}</p>
                 </>}
@@ -79,8 +75,8 @@ export function TodayDashboard({ notebookId, photoEntry = false, showEntry = tru
             {progress.error && <NetworkNotice onRetry={progress.reload} />}
             <WeekHarvest rewards={beans} progress={rewards} />
         </div>
-        <div ref={questionsRef} className="empty:hidden lg:col-start-2 lg:row-start-1">
-            {data && data.items.length > 0 && <ReviewQuestionList items={data.items} open={questionsOpen} onOpenChange={setQuestionsOpen} previewLimit={6} />}
+        <div className="empty:hidden lg:col-start-2 lg:row-start-1">
+            {data && data.items.length > 0 && <ReviewQuestionList items={data.items} wide={wide} open={questionsOpen} onOpenChange={setQuestionsOpen} previewLimit={6} />}
         </div>
         {showEntry && <div className="empty:hidden lg:col-span-2 lg:row-start-3"><TodayEntry key={notebookId || "home"} notebookId={notebookId} notebookName={target?.name} photoEntry={photoEntry} /></div>}
     </div>;

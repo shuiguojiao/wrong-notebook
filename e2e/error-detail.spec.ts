@@ -128,6 +128,7 @@ test('从解析区打开讲解，切换动画与动态演示，菜单仅保留�
     await explain.click();
     const dialog = page.getByRole('dialog', { name: '看讲解', exact: true });
     await expect(dialog.getByRole('tab', { name: '动画讲解', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(dialog.getByText('SVG 动画讲解', { exact: true })).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: '生成动画讲解', exact: true })).toBeVisible();
     await dialog.getByRole('tab', { name: '动态演示', exact: true }).click();
     await expect(dialog.getByRole('button', { name: '生成演示', exact: true })).toBeVisible();

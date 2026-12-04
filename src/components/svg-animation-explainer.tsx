@@ -27,6 +27,8 @@ interface SvgAnimationExplainerProps {
     hasOtherLanguage?: boolean;
     /** 切到其他讲解面板时卸载播放器，停止隐藏画面及语音，保留生成状态。 */
     active?: boolean;
+    /** 对话框已有讲解标签时隐藏重复标题。 */
+    hideTitle?: boolean;
     /** 生成或删除后回调该语言的新动画（删除后为 null） */
     onChange: (language: Language, svgAnimation: string | null) => void;
 }
@@ -36,7 +38,7 @@ interface SvgAnimationExplainerProps {
  * 未生成时显示生成入口；已生成时可播放/暂停、拖动进度、重新生成和删除（删除需二次确认，只删除当前语言的动画）。
  * 已有动画可单独补写或重写语音讲解稿，画面不变；使用云端语音时可重新生成讲解语音。
  */
-export function SvgAnimationExplainer({ errorItemId, svgAnimation, hasOtherLanguage, active = true, onChange }: SvgAnimationExplainerProps) {
+export function SvgAnimationExplainer({ errorItemId, svgAnimation, hasOtherLanguage, active = true, hideTitle = false, onChange }: SvgAnimationExplainerProps) {
     const { t, language } = useLanguage();
     const [generating, setGenerating] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -147,11 +149,11 @@ export function SvgAnimationExplainer({ errorItemId, svgAnimation, hasOtherLangu
     if (!svgAnimation) {
         return (
             <div className="rounded-lg border border-dashed p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className={`flex flex-wrap items-center gap-2 ${hideTitle ? "justify-end" : "justify-between"}`}>
+                    {!hideTitle && <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Clapperboard className="h-4 w-4" />
                         <span>{t.svgAnimation.title}</span>
-                    </div>
+                    </div>}
                     <Button variant="outline" size="sm" onClick={handleGenerate} disabled={generating || !!generateRunning}>
                         {generating || !!generateRunning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Clapperboard className="mr-2 h-4 w-4" />}
                         {generating || !!generateRunning ? t.svgAnimation.generating : t.svgAnimation.generate}
@@ -168,7 +170,7 @@ export function SvgAnimationExplainer({ errorItemId, svgAnimation, hasOtherLangu
         <div className="rounded-lg border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b bg-muted/30">
                 <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">{t.svgAnimation.title}</span>
+                    {!hideTitle && <span className="text-xs font-medium text-muted-foreground">{t.svgAnimation.title}</span>}
                     {busy && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
