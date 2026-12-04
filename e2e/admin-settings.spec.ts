@@ -17,7 +17,7 @@ test('Admin can configure OpenAI settings with multi-instance support', async ({
     // 2. Open Settings
     await page.goto('/me');
     await expect(page.locator('main a[href="/admin"]')).toBeVisible();
-    await page.locator('[aria-labelledby="me-settings"]').getByRole('button', { name: '设置', exact: true }).click();
+    await page.locator("main").getByRole("button", { name: "设置", exact: true }).click();
 
     // Wait for dialog to be visible
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
@@ -75,7 +75,7 @@ test('Admin can configure OpenAI settings with multi-instance support', async ({
 
     // 重新打开 Settings Dialog
     await page.goto('/me');
-    await page.locator('[aria-labelledby="me-settings"]').getByRole('button', { name: '设置', exact: true }).click();
+    await page.locator("main").getByRole("button", { name: "设置", exact: true }).click();
 
     // 等待对话框显示
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
