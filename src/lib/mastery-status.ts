@@ -29,12 +29,12 @@ export function isMasteryStatus(value: unknown): value is MasteryStatus {
 }
 
 // 只有录入了结果的记录才算举一反三记录
-const HAS_PRACTICE_RECORDS: Prisma.ErrorItemWhereInput = { practiceRecords: { some: { result: { not: null } } } };
+const HAS_PRACTICE_RECORDS: Prisma.ErrorItemWhereInput = { practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } } };
 
 /** 查询某一复习状态的错题条件，合并到其他条件时放进 AND；threshold 为错题所属用户的已掌握阈值 */
 export function masteryStatusWhere(status: MasteryStatus, threshold = DEFAULT_MASTERY_THRESHOLD): Prisma.ErrorItemWhereInput {
     if (status === 'new') {
-        return { practiceRecords: { none: { result: { not: null } } } };
+        return { practiceRecords: { none: { result: { not: null }, source: { not: 'review_retry' } } } };
     }
     if (status === 'mastered') {
         return { ...HAS_PRACTICE_RECORDS, masteryProbability: { gte: probabilityOf(threshold) } };
@@ -47,7 +47,7 @@ export function masteryStatusWhere(status: MasteryStatus, threshold = DEFAULT_MA
 
 /** 统计举一反三记录数，配合 masteryStatusOf 使用 */
 export const PRACTICE_RECORD_COUNT = {
-    select: { practiceRecords: { where: { result: { not: null } } } },
+    select: { practiceRecords: { where: { result: { not: null }, source: { not: 'review_retry' } } } },
 } satisfies Prisma.ErrorItemCountOutputTypeDefaultArgs;
 
 export function masteryStatusOf(practiceRecordCount: number, masteryProbability: number | null | undefined, threshold = DEFAULT_MASTERY_THRESHOLD): MasteryStatus {

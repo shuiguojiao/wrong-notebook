@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { ReviewQuestionState } from '@/components/review/original-review';
 import { ReviewQuestion } from '@/components/review/review-question';
 import { RewardFeedback } from '@/components/review/reward-feedback';
+import { ReviewRetryOffer } from '@/components/review/review-retry-offer';
 import { ReviewSummary } from '@/components/review/review-summary';
 import { Button } from '@/components/ui/button';
 import { useReleaseFocusShell } from '@/contexts/FocusShellContext';
@@ -52,24 +53,27 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
     }, [notice, undoing]);
     function complete(outcome: ReviewOutcome) {
         if (undoLock.current) return;
-        session.complete(outcome);
+        if (outcome.source === 'review_retry') session.completeRetry(outcome);
+        else session.complete(outcome);
         if (outcome.recordId) setNotice(outcome);
         setUndoError(false);
         window.scrollTo({ top: 0, behavior: 'instant' });
     }
     const close = useCallback(() => {
+        if (session.retryActive) { session.finishRetry(); return; }
         sessionStorage.setItem('review-completed', String(session.correct + session.wrong));
         router.push('/review');
-    }, [router, session.correct, session.wrong]);
+    }, [router, session]);
+    const current = session.retryActive ? session.retryCurrent : session.current;
     async function undo() {
-        if (!notice?.recordId || undoLock.current || (session.current && state.busy)) return;
+        if (!notice?.recordId || undoLock.current || (current && state.busy)) return;
         undoLock.current = true;
         setUndoing(true);
         try {
-            if (session.current && state.dirty && !await confirmDialog(t.review.discardAnswer, { destructive: true })) return;
+            if (current && state.dirty && !await confirmDialog(t.review.discardAnswer, { destructive: true })) return;
             await apiClient.delete(`/api/review/undo?${new URLSearchParams({ recordId: notice.recordId })}`);
-            session.undo(notice.id);
-            setRevisions(previous => ({ ...previous, [notice.id]: (previous[notice.id] ?? 0) + 1 }));
+            session.undo(notice.id, notice.source === 'review_retry');
+            setRevisions(previous => ({ ...previous, [`${notice.source === 'review_retry' ? 'retry:' : ''}${notice.id}`]: (previous[`${notice.source === 'review_retry' ? 'retry:' : ''}${notice.id}`] ?? 0) + 1 }));
             setNotice(null);
             setUndoError(false);
             window.scrollTo({ top: 0, behavior: 'instant' });
@@ -88,7 +92,7 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         </div>}
         {session.items?.length === 0 && <div className="space-y-4 py-6"><p>{t.review.empty}</p><Button asChild><Link href={initialMode === 'brave' ? '/' : '/review'}>{initialMode === 'brave' ? t.history.backToToday : t.review.backHome}</Link></Button></div>}
         {/* 已访问的题保持挂载，使撤销可恢复原判题界面；不加载尚未访问的题。 */}
-        {session.items?.slice(0, session.completed + 1).map((item, index) => <div key={`${session.generation}:${item.id}`} data-review-question={item.id} hidden={session.current?.id !== item.id}>
+        {!session.retryStarted && session.items?.slice(0, session.completed + 1).map((item, index) => <div key={`${session.generation}:${item.id}`} data-review-question={item.id} hidden={session.current?.id !== item.id}>
             <ReviewQuestion item={item} index={index} total={session.total}
                 variant={variants?.get(item.id)}
                 brave={session.mode === 'brave' && rewardsEnabled}
@@ -96,12 +100,19 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
                 active={session.current?.id === item.id}
                 revision={revisions[item.id] ?? 0} disabled={undoing} onComplete={complete} onClose={close} onStateChange={setState} />
         </div>)}
+        {session.retryItems.slice(0, session.retryCompleted + 1).map((item, index) => <div key={`${session.generation}:retry:${item.id}`} data-review-question={item.id} hidden={!session.retryActive || session.retryCurrent?.id !== item.id}>
+            <ReviewQuestion item={item} index={index} total={session.retryItems.length} retry
+                active={session.retryActive && session.retryCurrent?.id === item.id}
+                revision={revisions[`retry:${item.id}`] ?? 0} disabled={undoing} onComplete={complete} onClose={close} onStateChange={setState} />
+        </div>)}
+        {session.retryOffer && <ReviewRetryOffer items={session.retryQueue} disabled={undoing}
+            onStart={() => { setNotice(null); session.startRetry(); }} onFinish={session.finishRetry} />}
         {session.error && !!session.items && <p role="alert">{session.error}</p>}
-        {!!session.items?.length && !session.current && <ReviewSummary startedAt={session.startedAt} rewardsEnabled={rewardsEnabled} progress={session.progress} mode={session.mode} completionDate={session.completionDate} items={session.items} outcomes={session.outcomes} onExtra={() => { setNotice(null); setState({ busy: false, submitted: false, dirty: false }); void session.start(initialSubjectId, 'extra'); }} loading={session.loading} />}
+        {!!session.items?.length && !session.current && !session.retryOffer && !session.retryActive && <ReviewSummary retryOutcomes={session.retryStarted ? session.retryOutcomes : undefined} startedAt={session.startedAt} rewardsEnabled={rewardsEnabled} progress={session.progress} mode={session.mode} completionDate={session.completionDate} items={session.items} outcomes={session.outcomes} onExtra={() => { setNotice(null); setState({ busy: false, submitted: false, dirty: false }); void session.start(initialSubjectId, 'extra'); }} loading={session.loading} />}
         {notice && <div role="status" className="review-undo-notice fixed z-40 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-lg">
             <div><span>{notice.result === 'correct' ? t.review.recordedCorrect : t.review.recordedWrong}</span>
                 <RewardFeedback entries={notice.rewards} result={notice.result} enabled={rewardsEnabled} /></div>
-            <Button variant="link" aria-label={t.review.undoResult} className="min-h-11" disabled={undoing || (!!session.current && state.busy)} onClick={() => void undo()}>{t.review.undo}</Button>
+            <Button variant="link" aria-label={t.review.undoResult} className="min-h-11" disabled={undoing || (!!current && state.busy)} onClick={() => void undo()}>{t.review.undo}</Button>
             {undoError && <p role="alert" className="w-full text-sm text-destructive">{t.review.undoFailed}</p>}
         </div>}
     </div>;

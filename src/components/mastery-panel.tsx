@@ -71,7 +71,7 @@ export function MasteryPanel({ errorItemId, onMasteryStatusChange, onRecordsChan
         }
     };
 
-    const latest = data?.records[0];
+    const latest = data?.records.find(record => record.source !== 'review_retry');
     const isPending = !!latest && (!data?.masteryEvaluatedAt || new Date(latest.createdAt) > new Date(data.masteryEvaluatedAt));
 
     // 有新记录尚未评估时轮询，直到后台评估完成

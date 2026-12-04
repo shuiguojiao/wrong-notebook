@@ -31,6 +31,12 @@ describe('学生进度派生', () => {
         expect(compute([item({ records: [record('2026-10-12T15:59:59Z')] })]).stickers[0].state).toBe('missing');
         expect(compute([item({ records: [record(undefined, 'correct', 'practice')] })])).toMatchObject({ streak: 0, reviewedToday: false });
     });
+    it('再挑战不改变掌握状态、评估等待、贴纸日期或连续复习天数', () => {
+        const original = item({ records: [record()], masteryProbability: 0.8, masteryEvaluatedAt: new Date('2026-11-10T15:59:01Z') });
+        const retry = record('2026-11-10T16:00:00Z', 'wrong', 'review_retry');
+        expect(compute([{ ...original, records: [...original.records, retry] }])).toEqual(compute([original]));
+        expect(compute([item({ records: [retry], masteryProbability: 0.8 })])).toMatchObject({ streak: 0, reviewedToday: false, items: { q: { status: 'new', pending: false } } });
+    });
     it('按应用时区跨午夜归日；今天未复习保留昨天，连续中断后归零', () => {
         const records = [record('2026-11-09T16:00:00Z'), record('2026-11-09T15:59:59Z'), record(undefined, 'wrong', 'practice'), record(undefined, 'correct', 'manual')];
         expect(compute([item({ records })])).toMatchObject({ day: '2026-11-11', streak: 2, reviewedToday: false });

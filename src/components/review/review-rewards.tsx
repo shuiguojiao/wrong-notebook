@@ -24,7 +24,7 @@ export function ReviewRewards({ outcomes, startedAt, enabled = true, refreshKey 
     if (!enabled || data?.enabled === false) return null;
     const totals = sessionRewardTotals(outcomes);
     const settled = !loading && !error && data ? data : null;
-    const rows: { key: string; points: number; label: string }[] = (['review', 'correction', 'brave'] as const).filter(type => totals[type] !== 0).map(type => ({
+    const rows: { key: string; points: number; label: string }[] = (['review', 'correction', 'brave', 'retry'] as const).filter(type => totals[type] !== 0).map(type => ({
         key: type, points: totals[type], label: t.rewards[`${type}Total`].replace('{count}', String(totals[type])),
     }));
     const settlements = sessionSettlements(settled?.today.entries ?? [], startedAt);

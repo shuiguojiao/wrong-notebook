@@ -1046,12 +1046,12 @@ describe('/api/error-items', () => {
         });
 
         it.each([
-            ['new', { practiceRecords: { none: { result: { not: null } } } }],
+            ['new', { practiceRecords: { none: { result: { not: null }, source: { not: 'review_retry' } } } }],
             ['reviewing', {
-                practiceRecords: { some: { result: { not: null } } },
+                practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } },
                 OR: [{ masteryProbability: null }, { masteryProbability: { lt: 0.5 } }],
             }],
-            ['mastered', { practiceRecords: { some: { result: { not: null } } }, masteryProbability: { gte: 0.5 } }],
+            ['mastered', { practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } }, masteryProbability: { gte: 0.5 } }],
         ])('应该支持按复习状态 %s 筛选', async (status, condition) => {
             mocks.mockPrismaErrorItem.count.mockResolvedValue(0);
             mocks.mockPrismaErrorItem.findMany.mockResolvedValue([]);

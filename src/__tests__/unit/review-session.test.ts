@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completeReview, createReviewSnapshot, getReviewProgress, savedReviewOutcome } from '@/lib/review-session';
+import { completeReview, createReviewRetryQueue, createReviewSnapshot, getReviewProgress, savedReviewOutcome } from '@/lib/review-session';
 import type { ReviewOutcome } from '@/lib/review-session';
 
 const items = Array.from({ length: 25 }, (_, index) => ({ id: String(index), nextReviewAt: '2026-11-08T00:00:00Z' }));
@@ -38,5 +38,28 @@ describe('复习会话队列与小结', () => {
     });
     it('空队列的进度合法', () => {
         expect(getReviewProgress([], [])).toMatchObject({ percent: 0, total: 0, completed: 0, current: null });
+    });
+});
+
+
+describe('再挑战队列', () => {
+    const group = items.slice(0, 3).map(item => ({ ...item, useVariant: true }));
+    const outcomes: ReviewOutcome[] = group.map((item, index) => ({ ...item, result: index === 1 ? 'wrong' : 'correct', mistakeLesson: '移项变号' }));
+    it.each(['today', 'extra'] as const)('%s 完成后只按原队列取错题，保留提醒且强制用原题', mode => {
+        expect(createReviewRetryQueue(group, outcomes, mode)).toEqual([{ ...group[1], useVariant: false, mistakeLesson: '移项变号' }]);
+        expect(group[1].useVariant).toBe(true);
+    });
+    it('未完成、无错题、全跳过、勇者会话均不提供再挑战', () => {
+        expect(createReviewRetryQueue(group, outcomes.slice(0, 2), 'today')).toEqual([]);
+        expect(createReviewRetryQueue(group, outcomes.map(item => ({ ...item, result: 'correct' })), 'today')).toEqual([]);
+        expect(createReviewRetryQueue(group, outcomes.map(item => ({ ...item, result: 'skipped' })), 'today')).toEqual([]);
+        expect(createReviewRetryQueue(group, outcomes, 'brave')).toEqual([]);
+    });
+    it('错题与跳过分开，重复完成回调不能推进再挑战', () => {
+        const queue = createReviewRetryQueue(group, outcomes.map((item, index) => index === 0 ? { ...item, result: 'skipped' } : item), 'today');
+        const result: ReviewOutcome = { ...queue[0], result: 'correct', source: 'review_retry' };
+        const completed = completeReview(queue, [], result);
+        expect(completeReview(queue, completed, result)).toBe(completed);
+        expect(queue.map(item => item.id)).toEqual(['1']);
     });
 });

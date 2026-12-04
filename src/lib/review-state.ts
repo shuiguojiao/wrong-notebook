@@ -7,12 +7,13 @@ import { REVIEW_INTERVALS, REVIEW_WINDOWS, rebuildReviewTimeline, reviewKind } f
 import { selectReviewDate } from '@/lib/review-load';
 import { reviewSeconds } from '@/lib/review-duration';
 import { getReviewEstimates } from '@/lib/review-estimates';
+import { REVIEW_TIMELINE_SOURCES } from '@/lib/review-source';
 import { getDayRange, shiftCalendarDate } from '@/lib/date-time';
 
 const reviewSelect = {
     id: true, userId: true, createdAt: true, updatedAt: true, questionType: true, mistakeCause: true, reviewOverride: true, reviewOverrideAt: true,
     subject: { select: { name: true, subjectKey: true } },
-    practiceRecords: { select: { id: true, result: true, confidence: true, createdAt: true } },
+    practiceRecords: { where: { source: { in: [...REVIEW_TIMELINE_SOURCES] } }, select: { id: true, source: true, result: true, confidence: true, createdAt: true } },
 } satisfies Prisma.ErrorItemSelect;
 type ReviewRow = Prisma.ErrorItemGetPayload<{ select: typeof reviewSelect }>;
 

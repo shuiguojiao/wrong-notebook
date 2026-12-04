@@ -37,6 +37,7 @@ export interface ReviewSessionItem {
     /** 保留完整公式的摘要；旧快照可能没有此字段。 */
     questionPreviewMarkdown?: string | null;
     useVariant?: boolean;
+    mistakeLesson?: string | null;
     id: string;
     nextReviewAt: string | null;
 }
@@ -57,6 +58,8 @@ export interface ReviewQueueResponse {
 }
 
 export interface PracticeRecordResponse {
+    source?: string;
+    mistakeLesson?: string | null;
     rewards: RewardEntryResponse[];
     id: string;
     result: PracticeResult;

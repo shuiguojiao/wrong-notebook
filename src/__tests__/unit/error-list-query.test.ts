@@ -161,12 +161,12 @@ describe('buildErrorListWhere', () => {
     });
 
     it.each([
-        ['new', { practiceRecords: { none: { result: { not: null } } } }],
+        ['new', { practiceRecords: { none: { result: { not: null }, source: { not: 'review_retry' } } } }],
         ['reviewing', {
-            practiceRecords: { some: { result: { not: null } } },
+            practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } },
             OR: [{ masteryProbability: null }, { masteryProbability: { lt: 0.5 } }],
         }],
-        ['mastered', { practiceRecords: { some: { result: { not: null } } }, masteryProbability: { gte: 0.5 } }],
+        ['mastered', { practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } }, masteryProbability: { gte: 0.5 } }],
     ] as const)('按复习状态 %s 筛选', async (status, condition) => {
         const deps = makeDeps();
         const where = await buildErrorListWhere(
@@ -183,8 +183,8 @@ describe('buildErrorListWhere', () => {
         expect(where.AND).toEqual([
             expect.objectContaining({ OR: expect.arrayContaining([{ questionText: { contains: '方程' } }]) }),
             { OR: [
-                { practiceRecords: { none: { result: { not: null } } } },
-                { practiceRecords: { some: { result: { not: null } } }, OR: [{ masteryProbability: null }, { masteryProbability: { lt: 0.8 } }] },
+                { practiceRecords: { none: { result: { not: null }, source: { not: 'review_retry' } } } },
+                { practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } }, OR: [{ masteryProbability: null }, { masteryProbability: { lt: 0.8 } }] },
             ] },
             { OR: [{ tags: { some: { name: '代数' } } }, { knowledgePoints: { contains: '"代数"' } }] },
         ]);
@@ -196,7 +196,7 @@ describe('buildErrorListWhere', () => {
             { ...baseParams, mastery: 'mastered' }, 'u1', 80, deps
         );
         expect(where.AND).toEqual([
-            { practiceRecords: { some: { result: { not: null } } }, masteryProbability: { gte: 0.8 } },
+            { practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } }, masteryProbability: { gte: 0.8 } },
         ]);
     });
 

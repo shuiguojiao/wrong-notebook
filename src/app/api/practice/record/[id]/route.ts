@@ -23,16 +23,16 @@ async function handleDelete(
     const { user } = ctx;
     const { id } = await ctx.params;
 
-    const record = await prisma.practiceRecord.findUnique({ where: { id }, select: { userId: true, errorItemId: true } });
+    const record = await prisma.practiceRecord.findUnique({ where: { id }, select: { userId: true, errorItemId: true, source: true } });
     if (!record || record.userId !== user.id) {
         return notFound("Practice record not found");
     }
 
     await prisma.$transaction(async db => {
         await db.practiceRecord.delete({ where: { id } });
-        if (record.errorItemId) await syncReviewState(db, record.errorItemId);
+        if (record.errorItemId && record.source !== 'review_retry') await syncReviewState(db, record.errorItemId);
     });
-    if (record.errorItemId) {
+    if (record.errorItemId && record.source !== 'review_retry') {
         scheduleMasteryEvaluation([record.errorItemId]);
     }
 

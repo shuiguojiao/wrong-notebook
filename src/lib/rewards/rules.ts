@@ -9,6 +9,7 @@ export const REWARD_RULES = {
     practice: { points: 1, hardCorrect: 3, limit: 5 },
     exam: { points: 1, limit: 20 },
     correction: { points: 2 },
+    retry: { points: 1 },
     brave: { points: 2, correct: 5, minStars: 4, limit: 3 },
     mastered: { points: 5 },
     sticker: { points: 20 },
@@ -81,7 +82,7 @@ export function funRewardMeta(raw: string | null): RewardMeta {
 }
 
 const entryKey = (entry: Pick<Award, 'type' | 'refKey'>) => JSON.stringify([entry.type, entry.refKey]);
-const validPrevious = (record: RewardRecord) => record.source !== 'duplicate_import' && Boolean(record.result);
+const validPrevious = (record: RewardRecord) => record.source !== 'duplicate_import' && record.source !== 'review_retry' && Boolean(record.result);
 const compareRecords = (a: RewardRecord, b: RewardRecord) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** 上限按获奖记录数计算；已删除题目与重写试卷记录的账目仍占用额度。 */
@@ -97,6 +98,7 @@ export function awardsForRecords(records: readonly RewardRecord[], items: Readon
         const meta = rewardMeta(entry.meta);
         if (meta.examAttemptId && meta.examQuestionId) examSlots.add(JSON.stringify([meta.examAttemptId, meta.examQuestionId]));
     }
+    const retrySlots = new Set(existing.filter(entry => entry.type === 'retry').map(entry => JSON.stringify([entry.day, rewardMeta(entry.meta).errorItemId])));
     const previous = new Map<string, RewardRecord>();
     for (const record of records) {
         const item = record.errorItemId ? items.get(record.errorItemId) : undefined;
@@ -107,7 +109,7 @@ export function awardsForRecords(records: readonly RewardRecord[], items: Readon
         const slot = record.examAttemptId && record.examQuestionId ? JSON.stringify([record.examAttemptId, record.examQuestionId]) : undefined;
         if (settled.has(refKey) || (slot && examSlots.has(slot)) || !['correct', 'wrong'].includes(record.result ?? '')) continue;
         const type = isReviewSource(record.source) ? 'review' : record.source;
-        if (type !== 'review' && type !== 'practice' && !(type === 'exam' && record.examAttemptId)) continue;
+        if (type !== 'review' && type !== 'practice' && type !== 'review_retry' && !(type === 'exam' && record.examAttemptId)) continue;
         const day = formatDateTime(record.createdAt, 'yyyy-MM-dd', timeZone);
         const meta: RewardMeta = { rulesVersion: REWARD_RULES_VERSION, errorItemId: record.errorItemId, source: record.source, result: record.result,
             ...(item?.difficultyStars != null ? { difficultyStars: item.difficultyStars } : {}),
@@ -120,6 +122,14 @@ export function awardsForRecords(records: readonly RewardRecord[], items: Readon
             counts.set(key, (counts.get(key) ?? 0) + 1);
             awards.push(entry);
         };
+        if (type === 'review_retry') {
+            const retrySlot = JSON.stringify([day, record.errorItemId]);
+            if (record.result === 'correct' && record.errorItemId && !retrySlots.has(retrySlot)) {
+                add('retry', REWARD_RULES.retry.points);
+                retrySlots.add(retrySlot);
+            }
+            continue;
+        }
         const rule = REWARD_RULES[type];
         add(type, type === 'practice' && record.result === 'correct' && ['hard', 'harder'].includes(record.difficulty ?? '')
             ? REWARD_RULES.practice.hardCorrect : rule.points, rule.limit);

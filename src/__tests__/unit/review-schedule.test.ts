@@ -106,3 +106,14 @@ describe('分类间隔与可重放复习状态', () => {
         expect(isReviewDue({ stage: 4, nextReviewAt: null }, zone)).toBe(false);
     });
 });
+
+
+it('再挑战不参与重放，也不耗掉手动重启前的首次做对加速', () => {
+    const question = { ...item, mistakeCause: 'calculation' };
+    const retry: ReviewRecord = { ...record('correct', 0, 'sure'), source: 'review_retry' };
+    const history = [record('wrong', 1), record('correct', 2, 'unsure')];
+    expect(rebuildReviewState(question, [retry, ...history], [], zone)).toEqual(rebuildReviewState(question, history, [], zone));
+    const overrides = [{ action: 'restart' as const, at: record('wrong', 1).createdAt }];
+    expect(rebuildReviewState(question, [retry, ...history], overrides, zone)).toEqual(rebuildReviewState(question, history, overrides, zone));
+    expect(rebuildReviewState(question, [retry], [], zone)).toEqual(rebuildReviewState(question, [], [], zone));
+});

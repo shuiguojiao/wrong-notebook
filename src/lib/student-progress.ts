@@ -59,7 +59,7 @@ export function computeStudentProgress(items: readonly ProgressItem[], threshold
     const states: StudentProgress['items'] = {};
     const groups = new Map<string, { sticker: StudentSticker; results: string[]; earnedDays: (string | null)[] }>();
     for (const item of items) {
-        const records = item.records.filter(record => record.createdAt <= now);
+        const records = item.records.filter(record => record.source !== 'review_retry' && record.createdAt <= now);
         const valid = records.filter(validAnswer);
         const status = masteryStatusOf(valid.length, item.masteryProbability, threshold);
         const latest = records.reduce<Date | null>((date, record) => record.result !== null && (!date || record.createdAt > date) ? record.createdAt : date, null);

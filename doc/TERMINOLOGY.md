@@ -7,6 +7,7 @@ Use these terms consistently in the student interface, accessible names, message
 | 中文 | English | 使用场景 / Usage | 不要用 / Avoid |
 | --- | --- | --- | --- |
 | 再练一道 | One more like this | AI 生成同知识点新题的按钮、标题及奖励说明 / Buttons, titles and reward rules for AI-generated practice on the same knowledge points | 举一反三、再来一道类似的、加练、智能练习、生成练习题；Try a similar question、Similar questions、Similar-question practice、Smart Practice、Generate Practice Question |
+| 再挑战 | Retry | 一组复习后的原题重做与记录标签；改正指标和奖励叫「趁热改正」 / Redo originals after a review group; metric and reward: “Corrected on retry” | 不与「再练一道」混用 / Do not confuse with “One more like this” |
 | 变式题 | Variant | 今日复习自动替换原题的同类题及记录标签；设置开关为“复习时用变式题” / Automatically substituted questions in daily review and their record labels; setting: “Use variants during review” | 变式复习、后期复习用变式题；Variant review、Variant question、Use variants in later reviews |
 | 需要看一眼 | Needs a look | AI 认为图文可能不一致的题：首页提示、导入完成提示、`/checks` 标题；动作统一“去看看” / “Review” / Possible image-text mismatches: Today notice, import summary and `/checks` title; action: “Review” | 核对卡片、待核对；Needs a quick look、Take a look（用于此动作时 / for this action） |
 | 导入记录 | Imports | `/import-tasks` 页面及各处入口 / The `/import-tasks` page and its entry points | 识别任务、上传记录、导入中心；Recognition tasks、Uploads、Import center |

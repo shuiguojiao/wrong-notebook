@@ -87,7 +87,7 @@ describe('/api/stats/weak-tags', () => {
         ]);
         // result 非空的总记录数
         expect(query.select._count).toEqual({
-            select: { practiceRecords: { where: { result: { not: null } } } },
+            select: { practiceRecords: { where: { result: { not: null }, source: { not: 'review_retry' } } } },
         });
         // 正向查询近 30 天记录，重复导入在内存中过滤以支持大规模查询
         expect(query.select.practiceRecords.where).not.toHaveProperty('source');

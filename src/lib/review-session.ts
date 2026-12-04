@@ -1,7 +1,7 @@
 import type { MasteryStatus } from '@/lib/mastery-status';
 import type { PracticeRecordResponse, ReviewSessionItem } from '@/types/api';
 
-export type ReviewOutcome = ReviewSessionItem & { result: 'correct' | 'wrong' | 'skipped'; recordId?: string; durationSec?: number; rewards?: PracticeRecordResponse['rewards']; masteryBefore?: MasteryStatus; masteryAfter?: MasteryStatus };
+export type ReviewOutcome = ReviewSessionItem & { result: 'correct' | 'wrong' | 'skipped'; source?: string; recordId?: string; durationSec?: number; rewards?: PracticeRecordResponse['rewards']; masteryBefore?: MasteryStatus; masteryAfter?: MasteryStatus };
 
 /** 固定顺序并去重，完成记录不得改变本次会话的队列。 */
 export function createReviewSnapshot(items: ReviewSessionItem[]): ReviewSessionItem[] {
@@ -28,7 +28,7 @@ export function getReviewProgress(items: ReviewSessionItem[], outcomes: ReviewOu
 
 export function savedReviewOutcome(id: string, record: PracticeRecordResponse): ReviewOutcome | null {
     if (!record.id || !record.reviewPlan || (record.result !== 'correct' && record.result !== 'wrong')) return null;
-    return { id, result: record.result, nextReviewAt: record.reviewPlan.nextReviewAt, recordId: record.id, durationSec: record.durationSec ?? 0, rewards: record.rewards };
+    return { id, result: record.result, nextReviewAt: record.reviewPlan.nextReviewAt, recordId: record.id, durationSec: record.durationSec ?? 0, rewards: record.rewards, ...(record.source ? { source: record.source } : {}), ...(record.mistakeLesson !== undefined ? { mistakeLesson: record.mistakeLesson } : {}) };
 }
 
 /** 掌握变化必须同时有前后状态；跳过不参与，用未知值保留异步评估边界。 */
@@ -40,4 +40,13 @@ export function getReviewSummary(outcomes: ReviewOutcome[]) {
         durationSec: saved.reduce((sum, outcome) => sum + (outcome.durationSec ?? 0), 0),
         mastered: known ? saved.filter(outcome => outcome.masteryBefore !== 'mastered' && outcome.masteryAfter === 'mastered').length : null,
     };
+}
+
+/** 只有完整结束的普通复习组提供再挑战，按原队列顺序重做错题。 */
+export function createReviewRetryQueue(items: ReviewSessionItem[], outcomes: ReviewOutcome[], mode: 'today' | 'extra' | 'brave'): ReviewSessionItem[] {
+    if (mode === 'brave' || !items.length || outcomes.length !== items.length) return [];
+    return items.flatMap(item => {
+        const wrong = outcomes.find(outcome => outcome.id === item.id && outcome.result === 'wrong');
+        return wrong ? [{ ...item, useVariant: false, mistakeLesson: wrong.mistakeLesson ?? item.mistakeLesson }] : [];
+    });
 }

@@ -30,6 +30,19 @@ describe('记录奖励', () => {
         const full = award(Array.from({ length: 40 }, (_, index) => record(`original-${index}`, { errorItemId: null })));
         expect(award([correct], full).map(entry => entry.type)).toEqual(['correction']);
     });
+    it('再挑战只在做对时给一颗，每题每天一次，独立于再练一道额度', () => {
+        const retry = (id: string, extra: Partial<RewardRecord> = {}) => record(id, { source: 'review_retry', ...extra });
+        const records = [retry('wrong', { result: 'wrong' }), retry('first'), retry('again'), retry('missing', { errorItemId: null })];
+        const first = award(records);
+        expect(first.map(entry => [entry.type, entry.points, entry.refKey])).toEqual([['retry', 1, 'record:first']]);
+        expect(award([retry('later')], first)).toEqual([]);
+        expect(award([retry('tomorrow', { createdAt: new Date('2026-11-11T16:00:00Z') })], first).map(entry => entry.type)).toEqual(['retry']);
+        expect(award([retry('other', { errorItemId: 'other' })], first)).toHaveLength(1);
+        const practice = Array.from({ length: 6 }, (_, index) => record(`practice-${index}`, { source: 'practice' }));
+        expect(award([...records, ...practice]).filter(entry => entry.type === 'practice')).toHaveLength(5);
+        expect(award(records, award(practice))).toHaveLength(1);
+        expect(award([record('before', { result: 'wrong' }), retry('retry'), record('after')]).filter(entry => entry.refKey === 'record:after').map(entry => entry.type)).toEqual(['review', 'correction', 'brave']);
+    });
     it.each(['hard', 'harder', 'medium'])('加练 %s 按难度奖励且没有勇气与改正奖励', difficulty => {
         const records = [record('1', { source: 'manual', result: 'wrong' }), record('2', { source: 'practice', difficulty })];
         expect(award(records).map(entry => [entry.type, entry.points])).toEqual([['practice', difficulty === 'medium' ? 1 : 3]]);

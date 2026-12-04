@@ -5,12 +5,13 @@ import Link from "next/link";
 import { CheckCircle, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ReviewRetryActions } from "@/components/review/review-retry-actions";
 import { ReviewResultActions } from "@/components/review/review-result-actions";
 import { PracticeResultPicker } from "@/components/practice-result-picker";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/error-message";
-import { isReviewSource } from "@/lib/review-source";
+import { isReviewAttemptSource } from "@/lib/review-source";
 import { frontendLogger } from "@/lib/frontend-logger";
 import type { MistakeCause } from "@/lib/question/mistake-cause";
 import type { ReviewConfidence } from "@/lib/review-schedule";
@@ -27,7 +28,7 @@ interface PracticeResultCardProps {
     recognizedAnswer?: string;
     notes: string;
     gradeReason: string | null;
-    source?: 'practice' | 'review' | 'variant_review';
+    source?: 'practice' | 'review' | 'variant_review' | 'review_retry';
     variantToken?: string;
     durationSec?: number;
     mistakeCause?: string | null;
@@ -45,7 +46,7 @@ export function PracticeResultCard({ errorItemId, suggested, question, difficult
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const review = isReviewSource(source);
+    const review = isReviewAttemptSource(source);
 
     const lock = useRef(false);
     const handleSave = async (chosen = result, confidence?: ReviewConfidence, cause?: MistakeCause | null, lesson = "") => {
@@ -63,7 +64,7 @@ export function PracticeResultCard({ errorItemId, suggested, question, difficult
                 ...(review && durationSec !== undefined ? { durationSec } : {}),
                 ...(review && chosen === 'wrong' && cause ? { mistakeCause: cause } : {}),
                 ...(review && chosen === 'wrong' && lesson.trim() ? { mistakeLesson: lesson.trim() } : {}),
-                ...(review && chosen === 'correct' ? { confidence: confidence ?? 'unsure' } : {}),
+                ...(review && source !== 'review_retry' && chosen === 'correct' ? { confidence: confidence ?? 'unsure' } : {}),
                 ...(onSaved ? { includeReviewPlan: true } : {}),
                 ...(source === 'practice' ? {
                     difficulty,
@@ -92,6 +93,9 @@ export function PracticeResultCard({ errorItemId, suggested, question, difficult
             onBusyChange?.(false);
         }
     };
+
+    if (source === 'review_retry') return <ReviewRetryActions suggested={suggested} disabled={disabled || saving || saved}
+        busy={saving} error={error} onSave={handleSave} />;
 
     if (review) return <ReviewResultActions suggested={suggested} mistakeCause={mistakeCause}
         mistakeLesson={mistakeLesson} disabled={disabled || saving || saved} busy={saving}

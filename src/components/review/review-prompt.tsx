@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { ErrorItem } from '@/types/api';
 
-interface ReviewPromptProps { questionTools?: ReactNode; stem?: string; item: ErrorItem; submitted: boolean; original?: ErrorItem | null }
+interface ReviewPromptProps { retry?: boolean; mistakeLesson?: string | null; questionTools?: ReactNode; stem?: string; item: ErrorItem; submitted: boolean; original?: ErrorItem | null }
 interface ReviewSourceProps { src: string; errorItemId?: string; needsCheck?: boolean }
 
 export function ReviewSource({ src, errorItemId, needsCheck = false }: ReviewSourceProps) {
@@ -35,7 +35,7 @@ export function ReviewSource({ src, errorItemId, needsCheck = false }: ReviewSou
 }
 
 /** 作答时仅为缺配图的图表题提供主动查看入口，对照时沿用原图卡。 */
-export function ReviewPrompt({ item, submitted, original, stem, questionTools }: ReviewPromptProps) {
+export function ReviewPrompt({ item, submitted, original, stem, questionTools, retry = false, mistakeLesson }: ReviewPromptProps) {
     const { t } = useLanguage();
     const [hintCollapsed, setHintCollapsed] = useState(false);
     const [expanded, setExpanded] = useState(false);
@@ -58,9 +58,14 @@ export function ReviewPrompt({ item, submitted, original, stem, questionTools }:
     }, [text, submitted]);
     const cause = item.mistakeCause;
     const hint = cause === "reading" || cause === "calculation" || cause === "concept" ? t.mistakeCause.hints[cause] : null;
-    const reminder = item.mistakeLesson?.trim();
+    const reminder = (mistakeLesson ?? item.mistakeLesson)?.trim();
     const hintText = reminder ? t.mistakeCause.lessonReminder.replace("{lesson}", () => reminder) : hint;
+    const retryReminder = retry && reminder ? t.review.retryReminder.replace('{lesson}', () => reminder) : null;
     const body = <>
+        {retry && <div className="mb-3 space-y-2">
+            <span className="inline-block rounded-sm bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground">{t.review.retryBadge}</span>
+            {retryReminder && <p className="break-words text-sm text-muted-foreground">{retryReminder}</p>}
+        </div>}
         {questionTools}
         <QuestionMeta questionType={item.questionType ? t.questionType.names[item.questionType] || item.questionType : null}
             difficulty={item.difficultyStars} />
@@ -75,7 +80,7 @@ export function ReviewPrompt({ item, submitted, original, stem, questionTools }:
             </Button>
             {expanded && <QuestionFigure svg={item.figureSvg} scale={item.figureScale} align={item.figureAlign} />}
         </> : <>
-            {hintText && <button type="button" aria-label={t.mistakeCause.prompt} aria-expanded={!hintCollapsed}
+            {!retry && hintText && <button type="button" aria-label={t.mistakeCause.prompt} aria-expanded={!hintCollapsed}
                 aria-controls={`review-hint-${item.id}`} aria-describedby={hintCollapsed ? undefined : `review-hint-${item.id}`}
                 onClick={() => setHintCollapsed(value => !value)}
                 className="mb-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -93,7 +98,7 @@ export function ReviewPrompt({ item, submitted, original, stem, questionTools }:
             <QuestionFigure svg={item.figureSvg} scale={item.figureScale} align={item.figureAlign} />
             {!item.figureSvg && item.figurePreviewUrl && <img src={item.figurePreviewUrl} alt={t.figure.alt}
                 className="my-3 max-h-90 max-w-full rounded border bg-white p-2" />}
-            {!original && <ReviewSourcePeek key={item.id} item={item} />}
+            {!retry && !original && <ReviewSourcePeek key={item.id} item={item} />}
         </>}
         {original && <details className="review-disclosure mt-3 border-t">
             <summary>{t.review.originalQuestion}</summary>
@@ -105,7 +110,7 @@ export function ReviewPrompt({ item, submitted, original, stem, questionTools }:
     </>;
     return submitted ? <div className="review-prompt min-w-0 space-y-4">
         <PaperCard tape>{body}</PaperCard>
-        {!original && <ReviewSource errorItemId={item.id} src={item.originalImageUrl} needsCheck={item.needsCheck} />}
+        {!retry && !original && <ReviewSource errorItemId={item.id} src={item.originalImageUrl} needsCheck={item.needsCheck} />}
     </div>
         : <PaperCard tape className="review-prompt review-question-paper">{body}</PaperCard>;
 }

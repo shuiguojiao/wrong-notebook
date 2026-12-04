@@ -5,7 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useSessionProgress } from '@/lib/hooks/use-session-progress';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-message';
-import { completeReview, createReviewSnapshot, getReviewProgress } from '@/lib/review-session';
+import { completeReview, createReviewRetryQueue, createReviewSnapshot, getReviewProgress } from '@/lib/review-session';
 import type { ReviewOutcome } from '@/lib/review-session';
 import type { ReviewQueueResponse, ReviewSessionItem } from '@/types/api';
 
@@ -20,6 +20,9 @@ export function useReviewSession() {
     const [dayKey, setDayKey] = useState<string>();
     const [verified, setVerified] = useState<{ outcomes: ReviewOutcome[]; date: string } | null>(null);
     const [generation, setGeneration] = useState(0);
+    const [retryPhase, setRetryPhase] = useState<'pending' | 'active' | 'done'>('pending');
+    const [retryItems, setRetryItems] = useState<ReviewSessionItem[]>([]);
+    const [retryOutcomes, setRetryOutcomes] = useState<ReviewOutcome[]>([]);
     const [outcomes, setOutcomes] = useState<ReviewOutcome[]>([]);
     const progressData = useSessionProgress(outcomes, !!items?.length && outcomes.length === items.length);
     const [loading, setLoading] = useState(false);
@@ -51,6 +54,9 @@ export function useReviewSession() {
             setDayKey(data.dayKey);
             setVerified(null);
             setOutcomes([]);
+            setRetryPhase('pending');
+            setRetryItems([]);
+            setRetryOutcomes([]);
         } catch (err) {
             setError(getApiErrorMessage(err) || t.review.loadFailed);
         } finally {
@@ -74,7 +80,13 @@ export function useReviewSession() {
     function complete(outcome: ReviewOutcome) {
         setOutcomes(previous => completeReview(items ?? [], previous, outcome));
     }
-    function undo(id: string) {
+    function undo(id: string, retry = false) {
+        if (retry) {
+            setRetryOutcomes(previous => previous.at(-1)?.id === id ? previous.slice(0, -1) : previous);
+            setRetryPhase('active');
+            return;
+        }
+        setRetryPhase('pending');
         setOutcomes(previous => {
             const index = previous.findIndex(outcome => outcome.id === id);
             // 跳过没有落库；撤销最近一次保存时，同时回退之后的跳过进度。
@@ -82,5 +94,19 @@ export function useReviewSession() {
                 ? previous.slice(0, index) : previous;
         });
     }
-    return { startedAt, progress: progressData.progress, mode, completionDate: !loading && verified?.outcomes === outcomes ? verified.date : undefined, generation, undo, items, outcomes, loading, error, start, complete, ...getReviewProgress(items ?? [], outcomes) };
+    const retryQueue = createReviewRetryQueue(items ?? [], outcomes, mode);
+    const retryProgress = getReviewProgress(retryItems, retryOutcomes);
+    function startRetry() {
+        setRetryItems(retryQueue);
+        setRetryOutcomes([]);
+        setRetryPhase('active');
+    }
+    function completeRetry(outcome: ReviewOutcome) {
+        setRetryOutcomes(previous => completeReview(retryItems, previous, outcome));
+    }
+    return { retryOffer: retryPhase === 'pending' && retryQueue.length > 0, retryQueue, retryItems, retryOutcomes,
+        retryStarted: retryPhase !== 'pending' && retryItems.length > 0,
+        retryActive: retryPhase === 'active' && !!retryProgress.current, retryCurrent: retryProgress.current,
+        retryCompleted: retryProgress.completed, startRetry, completeRetry, finishRetry: () => setRetryPhase('done'),
+        startedAt, progress: progressData.progress, mode, completionDate: !loading && verified?.outcomes === outcomes ? verified.date : undefined, generation, undo, items, outcomes, loading, error, start, complete, ...getReviewProgress(items ?? [], outcomes) };
 }

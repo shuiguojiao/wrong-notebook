@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { mistakeLessonSchema, strictMistakeCauseSchema } from "@/lib/question/mistake-cause";
 
+export const practiceRecordSourceSchema = z.enum(['practice', 'manual', 'review', 'variant_review', 'review_retry']);
+
 const DIFFICULTIES = ["easy", "medium", "hard", "harder"] as const;
 
 /** POST /api/practice/generate 请求体 */

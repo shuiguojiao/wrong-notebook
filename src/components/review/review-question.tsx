@@ -21,6 +21,7 @@ interface ReviewQuestionProps {
     total: number;
     remainingMinutes?: number;
     brave?: boolean;
+    retry?: boolean;
     active: boolean;
     disabled: boolean;
     revision: number;
@@ -29,12 +30,12 @@ interface ReviewQuestionProps {
     onStateChange: (state: ReviewQuestionState) => void;
 }
 
-export function ReviewQuestion({ item, variant, index, total, remainingMinutes, brave = false, active, disabled, revision, onComplete, onClose, onStateChange }: ReviewQuestionProps) {
+export function ReviewQuestion({ item, variant, index, total, remainingMinutes, brave = false, retry = false, active, disabled, revision, onComplete, onClose, onStateChange }: ReviewQuestionProps) {
     const { t } = useLanguage();
     const [state, setState] = useState<ReviewQuestionState>({ busy: false, submitted: false, dirty: false });
     const [error, setError] = useState(false);
     const [switchedToOriginal, setSwitchedToOriginal] = useState(false);
-    const wantsVariant = item.useVariant && !switchedToOriginal && !brave;
+    const wantsVariant = item.useVariant && !switchedToOriginal && !brave && !retry;
     const shownVariant = wantsVariant ? variant : undefined;
     const generating = wantsVariant && variant === undefined;
     useEffect(() => { if (active) onStateChange(state); }, [active, state, onStateChange]);
@@ -46,7 +47,7 @@ export function ReviewQuestion({ item, variant, index, total, remainingMinutes, 
     }, [active, state.dirty]);
     function onSaved(record: PracticeRecordResponse) {
         const outcome = savedReviewOutcome(item.id, record);
-        if (outcome) onComplete(outcome);
+        if (outcome) onComplete({ ...outcome, ...(retry ? { source: 'review_retry' } : {}) });
         else setError(true);
     }
     async function leave(skip: boolean) {
@@ -77,11 +78,11 @@ export function ReviewQuestion({ item, variant, index, total, remainingMinutes, 
     return <FocusCard className="review-focus-layout" title={counter} titleHint={title} backLabel={t.common.back}
         progress={index / total * 100} closeDisabled={disabled || state.busy}
         onClose={() => { if (!disabled && !state.busy) void leave(false); }}
-        headerActions={!state.submitted && <Button variant="ghost" className="min-h-11" disabled={disabled || state.busy || error}
+        headerActions={!retry && !state.submitted && <Button variant="ghost" className="min-h-11" disabled={disabled || state.busy || error}
             onClick={() => void leave(true)}>{t.review.skip}</Button>}>
         {generating ? <>{variantTools}<p role="status" className="py-8 text-center">{t.common.loading}</p></> : <>
             {shownVariant === null && <p role="status" className="mb-3 text-sm text-muted-foreground">{t.review.variantFallback}</p>}
-            <OriginalReview key={shownVariant ? 'variant' : 'original'} active={active} id={item.id} questionTools={variantTools} variant={shownVariant ?? undefined}
+            <OriginalReview retry={retry} mistakeLesson={item.mistakeLesson} key={shownVariant ? 'variant' : 'original'} active={active} id={item.id} questionTools={variantTools} variant={shownVariant ?? undefined}
                 onSaved={onSaved} onStateChange={setState} revision={revision} disabled={disabled} />
         </>}
         {error && <p role="alert" className="text-destructive">{t.review.planMissing}</p>}

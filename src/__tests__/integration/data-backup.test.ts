@@ -423,6 +423,25 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         expect(await database.user.findUniqueOrThrow({ where: { id: 'user-1' } })).toMatchObject({ reviewVariantsEnabled: true });
     });
 
+    it('第 23 版往返再挑战记录与奖励，保留用时且不改变原调度', async () => {
+        await database.$transaction(tx => syncReviewState(tx, 'item-1'));
+        const before = await database.errorItem.findUniqueOrThrow({ where: { id: 'item-1' } });
+        const snapshot = { source: 'review_retry', result: 'correct', durationSec: 123, confidence: null,
+            wrongAnswerText: 'x=3', notes: '重新算了一遍', gradeReason: '步骤完整', recognizedAnswer: 'x=3' };
+        await database.practiceRecord.create({ data: { id: 'retry-record', userId: 'user-1', errorItemId: 'item-1', ...snapshot } });
+        await database.rewardEntry.create({ data: { userId: 'user-1', day: '2026-12-04', type: 'retry', points: 1,
+            refKey: 'record:retry-record', meta: JSON.stringify({ rulesVersion: 1, errorItemId: 'item-1', source: 'review_retry' }) } });
+        const backup = await exportBackup();
+        expect(backup.version).toBe(23);
+        expect(backup.practiceRecords).toContainEqual(expect.objectContaining(snapshot));
+        await clearUserData(); await importBackup(backup);
+        expect(await database.practiceRecord.findUniqueOrThrow({ where: { id: 'retry-record' } })).toMatchObject({ ...snapshot, errorItemId: 'item-1' });
+        expect(await database.errorItem.findUniqueOrThrow({ where: { id: 'item-1' } })).toMatchObject({ nextReviewAt: before.nextReviewAt,
+            reviewStage: before.reviewStage, reviewWrongStreak: before.reviewWrongStreak, reviewCompletedAt: before.reviewCompletedAt });
+        expect(await database.rewardEntry.findFirstOrThrow({ where: { type: 'retry' } })).toMatchObject({ points: 1, refKey: 'record:retry-record' });
+        expect((await exportBackup()).practiceRecords).toContainEqual(expect.objectContaining(snapshot));
+    });
+
     it.each([1, 14, 15])('第 %i 版无 confidence 与调度数据时按不太确定重放', async version => {
         const backup = await exportBackup(); backup.version = version;
         for (const entry of backup.errorItems) {

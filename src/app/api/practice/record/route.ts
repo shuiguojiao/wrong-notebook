@@ -11,12 +11,12 @@ import { MAX_FIGURE_SVG_LENGTH, sanitizeFigureSvg } from "@/lib/figure-svg";
 import { reviewPlanOf } from "@/lib/review-schedule";
 import { syncReviewState } from "@/lib/review-state";
 import { answerImageSchema } from "@/lib/handwriting/image";
-import { reviewMistakeFields } from "@/lib/schemas/practice";
+import { practiceRecordSourceSchema, reviewMistakeFields } from "@/lib/schemas/practice";
 import { checkLegacyQuestion } from "@/lib/question/legacy-check";
 import { storeImage } from "@/lib/image-storage";
 import { runSerializedTransaction } from "@/lib/db-write-queue";
 import { recordRewardsForPractice, rewardEntryResponse } from "@/lib/rewards/service";
-import { isReviewSource } from "@/lib/review-source";
+import { isReviewAttemptSource } from "@/lib/review-source";
 import { MAX_VARIANT_TOKEN_LENGTH, readReviewVariantToken } from "@/lib/practice/review-variant-token";
 
 const logger = createLogger('api:practice:record');
@@ -39,11 +39,11 @@ const recordSchema = z.object({
     recognizedAnswer: z.string().max(20000).nullable().optional(),
     notes: z.string().max(20000).nullable().optional(),
     gradeReason: z.string().max(20000).nullable().optional(),
-    source: z.enum(['practice', 'manual', 'review', 'variant_review']).optional(),
+    source: practiceRecordSourceSchema.optional(),
     variantToken: z.string().min(1).max(MAX_VARIANT_TOKEN_LENGTH).optional(),
     includeReviewPlan: z.boolean().optional(),
     takenAt: z.string().datetime({ offset: true }).optional(),
-}).refine(data => !isReviewSource(data.source) || (!!data.errorItemId && ['correct', 'wrong'].includes(data.result ?? '')), {
+}).refine(data => !isReviewAttemptSource(data.source) || (!!data.errorItemId && ['correct', 'wrong'].includes(data.result ?? '')), {
     message: 'Review requires an item and a correct/wrong result',
 }).refine(data => data.source !== 'variant_review' || !!data.variantToken, {
     path: ['variantToken'], message: 'Variant token is required',
@@ -58,8 +58,9 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
         const { errorItemId, variantToken } = parsed.data;
         let subject = parsed.data.subject;
         const source = parsed.data.source ?? 'practice';
-        const original = source === 'review';
-        const review = isReviewSource(source);
+        const retry = source === 'review_retry';
+        const original = source === 'review' || retry;
+        const review = isReviewAttemptSource(source);
         const variant = source === 'variant_review' && errorItemId && variantToken
             ? readReviewVariantToken(variantToken, user.id, errorItemId) : null;
         if (source === 'variant_review' && !variant) return validationError("Invalid variant token");
@@ -97,7 +98,7 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
                     source,
                     result,
                     durationSec: review ? parsed.data.durationSec ?? null : null,
-                    confidence: review && result === 'correct' ? parsed.data.confidence ?? 'unsure' : null,
+                    confidence: review && !retry && result === 'correct' ? parsed.data.confidence ?? 'unsure' : null,
                     answerImageUrl,
                     recognizedAnswer: parsed.data.recognizedAnswer ?? null,
                     ...(errorItemId ? {
@@ -117,7 +118,7 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
             const rewards = (await recordRewardsForPractice(db, userId, record.id)).map(rewardEntryResponse);
             if (errorItemId) {
                 let causeChanged = false;
-                if (review && result === 'wrong') {
+                if (review && !retry && result === 'wrong') {
                     const { mistakeCause, mistakeLesson } = parsed.data;
                     const update: Prisma.ErrorItemUpdateInput = {};
                     if (mistakeLesson) update.mistakeLesson = mistakeLesson;
@@ -131,16 +132,20 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
                     }
                     if (Object.keys(update).length) await db.errorItem.update({ where: { id: errorItemId }, data: update });
                 }
-                const state = await syncReviewState(db, errorItemId);
+                // 再挑战不重算计划，避免同一窗口的负载变化挪动下次复习日。
+                const item = review ? await db.errorItem.findUniqueOrThrow({ where: { id: errorItemId }, select: {
+                    reviewStage: true, reviewWrongStreak: true, nextReviewAt: true, reviewCompletedAt: true, mistakeLesson: true,
+                } }) : null;
+                const state = retry && item ? item : await syncReviewState(db, errorItemId);
                 // 本次计划已用新错因重算；保留与详情页修改错因一致的失效标记。
                 if (causeChanged) await db.errorItem.update({ where: { id: errorItemId }, data: { reviewSyncedAt: null } });
-                return { ...record, rewards, reviewPlan: reviewPlanOf(state) };
+                return { ...record, rewards, ...(item ? { mistakeLesson: item.mistakeLesson } : {}), reviewPlan: reviewPlanOf(state) };
             }
             return { ...record, rewards };
         };
         const record = await runSerializedTransaction(saveRecord);
-        if (errorItemId && result) scheduleMasteryEvaluation([errorItemId]);
-        if (original && errorItemId) await checkLegacyQuestion(errorItemId, userId);
+        if (!retry && errorItemId && result) scheduleMasteryEvaluation([errorItemId]);
+        if (!retry && original && errorItemId) await checkLegacyQuestion(errorItemId, userId);
 
         return NextResponse.json({
             ...record,

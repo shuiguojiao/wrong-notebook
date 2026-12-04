@@ -23,6 +23,8 @@ import type { PracticeRecordResponse } from '@/types/api';
 export interface ReviewQuestionState { busy: boolean; submitted: boolean; dirty: boolean }
 interface OriginalReviewProps {
     questionTools?: ReactNode;
+    retry?: boolean;
+    mistakeLesson?: string | null;
     id: string;
     variant?: GeneratedReviewVariant;
     onSaved: (record: PracticeRecordResponse) => void;
@@ -33,7 +35,7 @@ interface OriginalReviewProps {
 }
 
 /** 卡片内原地切换作答与对照；提交撤回保留草稿，自评确认后才保存记录。 */
-export function OriginalReview({ id, questionTools, variant, onSaved, onStateChange, revision = 0, disabled = false, active = true }: OriginalReviewProps) {
+export function OriginalReview({ id, questionTools, variant, retry = false, mistakeLesson, onSaved, onStateChange, revision = 0, disabled = false, active = true }: OriginalReviewProps) {
     const { t } = useLanguage();
     const session = useOriginalReview(id, active, variant);
     const guard = useInkGuard();
@@ -74,8 +76,8 @@ export function OriginalReview({ id, questionTools, variant, onSaved, onStateCha
         {session.error && <Button variant="outline" onClick={session.retry}>{t.review.retry}</Button>}
     </div>;
     return <div className="review-answer-layout" data-answering={!session.submitted}>
-        <ReviewPrompt questionTools={questionTools} stem={choice && !session.submitted ? [choice.stem, choice.after].filter(Boolean).join('\n\n') : undefined} item={item} submitted={session.submitted} original={variant ? session.originalItem : null} />
-        {session.submitted ? <ReviewGraded id={id} session={session} revision={revision} active={active}
+        <ReviewPrompt retry={retry} mistakeLesson={mistakeLesson} questionTools={questionTools} stem={choice && !session.submitted ? [choice.stem, choice.after].filter(Boolean).join('\n\n') : undefined} item={item} submitted={session.submitted} original={variant ? session.originalItem : null} />
+        {session.submitted ? <ReviewGraded retry={retry} id={id} session={session} revision={revision} active={active}
             disabled={disabled || saving} onSaved={onSaved} onBusyChange={value => { if (value) session.dismissSubmitUndo(); setSaving(value); }} /> : <MobileAnswerDrawer id={`review-answer-${id}`} error={answerError || session.exportError} footer={
             <ReviewActionBar className="review-answer-action">
                 {submitButton()}

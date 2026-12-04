@@ -81,7 +81,7 @@ export async function evaluateErrorItemMastery(errorItemId: string): Promise<voi
             user: { select: { masteryThreshold: true, aiDataConsentAt: true } },
             tags: { select: { name: true } },
             practiceRecords: {
-                where: { result: { not: null } },
+                where: { result: { not: null }, source: { not: 'review_retry' } },
                 orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
                 select: { result: true, difficulty: true, source: true, createdAt: true },
             },
@@ -92,7 +92,7 @@ export async function evaluateErrorItemMastery(errorItemId: string): Promise<voi
     }
 
     const history: MasteryHistoryEntry[] = item.practiceRecords
-        .filter((record) => isPracticeResult(record.result))
+        .filter((record) => record.source !== 'review_retry' && isPracticeResult(record.result))
         .map((record) => ({
             date: record.createdAt.toISOString(),
             difficulty: isReviewSource(record.source) ? null : record.difficulty,

@@ -929,3 +929,83 @@ describe('今日复习作答方式', () => {
         expect(active().querySelector('canvas')).toBeTruthy();
     });
 });
+
+
+describe('趁热再挑战', () => {
+    async function saveWrong(id: string, lesson = '移项要变号') {
+        mocks.post.mockResolvedValueOnce({ correct: false, reason: '答案不符' });
+        await answer('第一次错答'); await click('核对答案');
+        await click('审题出错');
+        mocks.post.mockResolvedValueOnce({ ...record, id: `first-${id}`, source: 'review', result: 'wrong', mistakeLesson: lesson });
+        await click('明天再见');
+    }
+    it.each(['today', 'extra', 'brave'] as const)('%s 错题组完成后按模式出现过渡卡，先收工进入原小结', async mode => {
+        mocks.get.mockResolvedValueOnce({ items: [snapshot[0]] });
+        await render(<ReviewSession initialSubjectId="" initialMode={mode} />);
+        await saveWrong('a');
+        expect(container.querySelector('#review-retry-title') !== null).toBe(mode !== 'brave');
+        if (mode !== 'brave') {
+            expect(container.querySelector('h1')?.textContent).toBe('刚才有 1 题没做对，趁热再试一次？');
+            expect(container.textContent).toContain('原题摘要');
+            expect(container.textContent).toContain('你提醒自己：移项要变号');
+            await click('先收工');
+            expect(container.querySelector('h1')?.textContent).toBe('这一组做完啦');
+        }
+        expect(container.textContent).not.toContain('趁热改正');
+    });
+    it('全对组直接进入小结', async () => {
+        mocks.get.mockResolvedValueOnce({ items: [snapshot[0]] });
+        await render(<ReviewSession initialSubjectId="" />); await grade(); await save();
+        expect(container.querySelector('#review-retry-title')).toBeNull();
+        expect(container.querySelector('h1')?.textContent).toBe('这一组做完啦');
+    });
+    it('再挑战原题不看原图，解析折叠，两个确认按钮按 AI 预选；撤销与小结统计独立', async () => {
+        await render(<ReviewSession initialSubjectId="" />);
+        await saveWrong('a'); await saveWrong('b', '圈出条件');
+        await click('再挑战 2 题');
+        expect(active().textContent).toContain('再挑战');
+        expect(active().textContent).toContain('你提醒自己：移项要变号');
+        expect(active().textContent).not.toContain('跳过');
+        await grade();
+        expect(button('这次做对了').getAttribute('aria-pressed')).toBe('true');
+        expect(button('还是不会').getAttribute('aria-pressed')).toBe('false');
+        expect(active().querySelector('.review-prompt img')).toBeNull();
+        expect(active().textContent).not.toContain('试卷原图');
+        expect(active().textContent).not.toContain('弄懂一下');
+        expect(active().textContent).not.toContain('还不太熟');
+        expect([...active().querySelectorAll('details')].find(element => element.querySelector('summary')?.textContent === '详细解析')?.open).toBe(false);
+        const retryRecord = { ...record, id: 'retry-a', source: 'review_retry', durationSec: 300 };
+        mocks.post.mockResolvedValueOnce(retryRecord); await click('这次做对了');
+        expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ source: 'review_retry', errorItemId: 'a', result: 'correct', userAnswer: '本次作答' }));
+        expect(mocks.post.mock.calls.at(-1)?.[1]).not.toHaveProperty('confidence');
+        expect(active().textContent).toContain('第 2 / 2 题');
+        await click('撤销复习结果');
+        expect(mocks.delete).toHaveBeenCalledWith('/api/review/undo?recordId=retry-a');
+        expect(active().textContent).toContain('第 1 / 2 题');
+        mocks.post.mockResolvedValueOnce(retryRecord); await click('这次做对了');
+        mocks.post.mockResolvedValueOnce({ correct: false, reason: '仍不对' });
+        await answer('仍然错了'); await click('核对答案');
+        expect(button('还是不会').getAttribute('aria-pressed')).toBe('true');
+        expect([...active().querySelectorAll('details')].find(element => element.querySelector('summary')?.textContent === '详细解析')?.open).toBe(false);
+        mocks.post.mockResolvedValueOnce({ ...record, id: 'retry-b', source: 'review_retry', result: 'wrong', durationSec: 400 });
+        await click('还是不会');
+        expect([...container.querySelectorAll('section > dl dd')].map(element => element.textContent)).toEqual(['0', '2', '–', '1']);
+        expect(container.textContent).toContain('2 题 · 用了 0 分钟');
+        expect(container.textContent).toContain('趁热改正');
+        await click('撤销复习结果');
+        expect(active().textContent).toContain('第 2 / 2 题');
+        expect(container.querySelector('#review-retry-title')).toBeNull();
+    });
+    it('再挑战中途返回结束环节，保留已保存的改正数，额外组重新开始', async () => {
+        await render(<ReviewSession initialSubjectId="" />);
+        await saveWrong('a'); await saveWrong('b'); await click('再挑战 2 题');
+        await grade(); mocks.post.mockResolvedValueOnce({ ...record, source: 'review_retry' }); await click('这次做对了');
+        await click('返回');
+        expect(mocks.push).not.toHaveBeenCalled();
+        expect(container.querySelector('h1')?.textContent).toBe('这一组做完啦');
+        expect([...container.querySelectorAll('section > dl dd')].map(element => element.textContent)).toEqual(['0', '2', '–', '1']);
+        expect(mocks.delete).not.toHaveBeenCalled();
+        await click('还想做？再来 5 题'); await click('跳过'); await click('跳过');
+        expect(container.textContent).not.toContain('趁热改正');
+    });
+});

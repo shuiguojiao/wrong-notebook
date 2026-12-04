@@ -174,3 +174,14 @@ describe('按来源回看', () => {
         expect(container.textContent).toContain('…');
     });
 });
+
+
+it('再挑战单列来源，并在详情显示再挑战', async () => {
+    const retryRecord = { ...record, source: 'review_retry' };
+    expect(groupHistorySources([retryRecord]).map(([key]) => key)).toEqual(['review_retry']);
+    await render(<HistoryDayList day={makeDay([retryRecord])} selectedRecord="" onSelect={vi.fn()} />);
+    expect(container.textContent).toContain('再挑战');
+    mocks.get.mockResolvedValue({ ...detail, source: 'review_retry' });
+    await render(<HistoryDetail id="r1" />);
+    expect(container.textContent).toContain('再挑战');
+});

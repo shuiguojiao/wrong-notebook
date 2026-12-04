@@ -14,6 +14,7 @@ export interface ReviewItem {
 }
 export interface ReviewRecord {
     id?: string;
+    source?: string;
     result: string | null;
     confidence?: string | null;
     createdAt: Date;
@@ -58,6 +59,7 @@ export function reviewHash(itemId: string, stage: number): number {
 
 /** 唯一规则来源：忽略未作答，按时间与记录 ID 重放；不修改输入，不依赖已缓存的调度字段。 */
 export function rebuildReviewTimeline(item: ReviewItem, records: readonly ReviewRecord[], overrides: readonly ReviewOverride[], timeZone: string) {
+    records = records.filter(record => record.source !== 'review_retry');
     const kind = reviewKind(item);
     const count = REVIEW_INTERVALS[kind].length;
     const override = [...overrides].sort((a, b) => a.at.getTime() - b.at.getTime()).at(-1);

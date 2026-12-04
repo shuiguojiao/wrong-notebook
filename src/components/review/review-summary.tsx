@@ -18,13 +18,14 @@ interface ReviewSummaryProps {
     progress?: SessionProgress | null;
     items: ReviewSessionItem[];
     outcomes: ReviewOutcome[];
+    retryOutcomes?: ReviewOutcome[];
     mode?: 'today' | 'extra' | 'brave';
     completionDate?: string;
     onExtra?: () => void;
     loading?: boolean;
 }
 
-export function ReviewSummary({ progress: sessionProgress, items, outcomes, mode = 'today', completionDate, onExtra, loading, startedAt, rewardsEnabled }: ReviewSummaryProps) {
+export function ReviewSummary({ progress: sessionProgress, items, outcomes, retryOutcomes, mode = 'today', completionDate, onExtra, loading, startedAt, rewardsEnabled }: ReviewSummaryProps) {
     const { t } = useLanguage();
     const progress = getReviewProgress(items, outcomes);
     const summary = getReviewSummary(outcomes);
@@ -37,6 +38,7 @@ export function ReviewSummary({ progress: sessionProgress, items, outcomes, mode
         { label: t.student.seeTomorrow, value: progress.wrong },
         { label: t.review.summaryMastered, value: mastered ?? '–' },
     ];
+    if (retryOutcomes) metrics.push({ label: t.review.retryCorrected, value: retryOutcomes.filter(outcome => outcome.result === 'correct').length });
     return <section className="mx-auto max-w-2xl space-y-6 pb-20" aria-label={t.review.summary}>
         <header className="space-y-3 text-center">
             {cleared && completionDate && <ProgressStamp variant="done" date={completionDate} />}
@@ -44,13 +46,13 @@ export function ReviewSummary({ progress: sessionProgress, items, outcomes, mode
             <h1 className="font-title text-2xl font-bold sm:text-3xl">{braveTitle ?? (cleared ? t.review.summaryCleared : t.review.summaryGroupDone)}</h1>
             <p className="text-sm text-muted-foreground">{t.review.summaryElapsed.replace('{count}', String(summary.answered)).replace('{minutes}', String(Math.ceil(summary.durationSec / 60)))}</p>
         </header>
-        <dl className="grid grid-cols-3 gap-2 text-center sm:gap-4">
+        <dl className={`grid ${retryOutcomes ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2 text-center sm:gap-4`}>
             {metrics.map(metric => <div key={metric.label} className="flex flex-col-reverse gap-2 rounded-xl border bg-card px-2 py-4">
                 <dt className="text-sm">{metric.label}</dt>
                 <dd className="text-2xl font-bold tabular-nums">{metric.value}</dd>
             </div>)}
         </dl>
-        <ReviewRewards outcomes={outcomes} startedAt={startedAt} enabled={rewardsEnabled} refreshKey={sessionProgress?.mastered ?? null} />
+        <ReviewRewards outcomes={[...outcomes, ...(retryOutcomes ?? [])]} startedAt={startedAt} enabled={rewardsEnabled} refreshKey={sessionProgress?.mastered ?? null} />
         {!!sessionProgress?.newStickers.length && <p><Link href="/collection" className="inline-flex min-h-11 items-center text-primary underline">{t.student.newSticker} · {sessionProgress.newStickers.map(sticker => sticker.name).join(" · ")}</Link></p>}
         {mastered === null && <p className="text-center text-sm text-muted-foreground">{t.review.masteryPending}</p>}
         {progress.skipped > 0 && <p className="text-center text-sm text-muted-foreground">{t.review.summarySkipped.replace('{count}', String(progress.skipped))}</p>}

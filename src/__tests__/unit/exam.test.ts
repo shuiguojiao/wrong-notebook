@@ -11,7 +11,7 @@ import { buildExamHtmlDocument, examFileName, KATEX_CSS_URL } from '@/lib/exam/e
 import { regionFromPoints } from '@/lib/image-crop';
 
 describe('buildSourceWhere', () => {
-    const MASTERED = { practiceRecords: { some: { result: { not: null } } }, masteryProbability: { gte: 0.5 } };
+    const MASTERED = { practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } }, masteryProbability: { gte: 0.5 } };
 
     it('未掌握范围选待复习和复习中的题', () => {
         const where = buildSourceWhere('u1', { subjectIds: ['s1'], scope: 'unmastered', count: 5 });

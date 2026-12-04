@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withUser } from '@/lib/api-handler';
-import { isReviewSource } from '@/lib/review-source';
+import { isReviewAttemptSource } from '@/lib/review-source';
 import { conflict, notFound, validationError } from '@/lib/api-errors';
 import { scheduleMasteryEvaluation } from '@/lib/mastery';
 import { runSerializedTransaction } from '@/lib/db-write-queue';
@@ -23,7 +23,7 @@ export const DELETE = withUser(async (req, { user }) => {
         });
         if (!record) return { error: notFound('未找到复习记录') };
         const age = Date.now() - record.createdAt.getTime();
-        if (!isReviewSource(record.source) || !record.errorItemId || age < 0 || age > 60_000) {
+        if (!isReviewAttemptSource(record.source) || !record.errorItemId || age < 0 || age > 60_000) {
             return { error: conflict('只能撤销刚刚保存的复习结果') };
         }
         const latest = await db.practiceRecord.findFirst({
@@ -32,9 +32,13 @@ export const DELETE = withUser(async (req, { user }) => {
         if (latest?.id !== record.id) return { error: conflict('已有新的作答记录，无法撤销') };
         await removeRewardsForRecord(db, user.id, record.id);
         await db.practiceRecord.delete({ where: { id: record.id } });
-        return { errorItemId: record.errorItemId, reviewPlan: reviewPlanOf(await syncReviewState(db, record.errorItemId)) };
+        const retry = record.source === 'review_retry';
+        const state = retry ? await db.errorItem.findUniqueOrThrow({ where: { id: record.errorItemId }, select: {
+            reviewStage: true, reviewWrongStreak: true, nextReviewAt: true, reviewCompletedAt: true,
+        } }) : await syncReviewState(db, record.errorItemId);
+        return { errorItemId: record.errorItemId, retry, reviewPlan: reviewPlanOf(state) };
     });
     if (result.error) return result.error;
-    scheduleMasteryEvaluation([result.errorItemId]);
+    if (!result.retry) scheduleMasteryEvaluation([result.errorItemId]);
     return NextResponse.json({ success: true, reviewPlan: result.reviewPlan });
 });

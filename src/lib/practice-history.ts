@@ -66,7 +66,7 @@ export function practiceDateRange(date: string, timeZone: string, days = 1) {
 function historyWhere(userId: string, subject: { id: string; name: string } | null, wrongOnly = false): Prisma.PracticeRecordWhereInput {
     return {
         userId,
-        source: { in: [...REVIEW_SOURCES, 'practice', 'exam', 'manual'] },
+        source: { in: [...REVIEW_SOURCES, 'review_retry', 'practice', 'exam', 'manual'] },
         AND: [
             { OR: [
                 { result: wrongOnly ? 'wrong' : { in: ['correct', 'wrong', 'not_attempted'] } },
@@ -89,7 +89,7 @@ const listSelect = {
 type ListRecord = Prisma.PracticeRecordGetPayload<{ select: typeof listSelect }>;
 
 function originalQuestion(source: string): boolean {
-    return source === 'review' || source === 'manual';
+    return source === 'review' || source === 'review_retry' || source === 'manual';
 }
 
 function examInfo(record: Pick<ListRecord, 'examQuestion' | 'examAttemptId'>) {

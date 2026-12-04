@@ -208,7 +208,7 @@ function normalizePracticeRecord(record: ImportedBackupPracticeRecord): Normaliz
         raw: record,
         result: isPracticeResult(record.result) ? record.result : undefined,
         createdAt: safeParseDate(record.createdAt),
-        source: ['practice', 'manual', 'review', 'variant_review', 'exam', 'duplicate_import'].includes(record.source || '') ? record.source! : 'practice',
+        source: ['practice', 'manual', 'review', 'variant_review', 'review_retry', 'exam', 'duplicate_import'].includes(record.source || '') ? record.source! : 'practice',
     };
 }
 

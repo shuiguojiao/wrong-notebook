@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMasteryStatus, masteryLevelOf, masteryStatusOf, masteryStatusWhere } from '@/lib/mastery-status';
+import { isMasteryStatus, masteryLevelOf, masteryStatusOf, masteryStatusWhere, PRACTICE_RECORD_COUNT } from '@/lib/mastery-status';
 
 describe('masteryStatusOf', () => {
     it('没有举一反三记录时为待复习', () => {
@@ -50,4 +50,11 @@ describe('辅助函数', () => {
         expect(isMasteryStatus('1')).toBe(false);
         expect(isMasteryStatus(null)).toBe(false);
     });
+});
+
+
+it('掌握度计数与状态筛选排除再挑战', () => {
+    expect(PRACTICE_RECORD_COUNT.select.practiceRecords.where).toEqual({ result: { not: null }, source: { not: 'review_retry' } });
+    expect(masteryStatusWhere('new')).toEqual({ practiceRecords: { none: { result: { not: null }, source: { not: 'review_retry' } } } });
+    expect(masteryStatusWhere('mastered')).toMatchObject({ practiceRecords: { some: { source: { not: 'review_retry' } } } });
 });

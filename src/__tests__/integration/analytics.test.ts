@@ -421,13 +421,13 @@ describe('/api/analytics', () => {
             expect(mocks.mockPrismaErrorItem.count).toHaveBeenCalledTimes(4);
             // newCount 查询条件：practiceRecords none
             expect(mocks.mockPrismaErrorItem.count).toHaveBeenCalledWith({
-                where: { AND: [{ userId: 'user-123', createdAt: { gte: expect.any(Date) } }, { practiceRecords: { none: { result: { not: null } } } }] },
+                where: { AND: [{ userId: 'user-123', createdAt: { gte: expect.any(Date) } }, { practiceRecords: { none: { result: { not: null }, source: { not: 'review_retry' } } } }] },
             });
             // reviewingCount 查询条件：有记录但掌握概率低于阈值或为 null
             expect(mocks.mockPrismaErrorItem.count).toHaveBeenCalledWith({
                 where: {
                     AND: [{ userId: 'user-123', createdAt: { gte: expect.any(Date) } }, {
-                        practiceRecords: { some: { result: { not: null } } },
+                        practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } },
                         OR: [{ masteryProbability: null }, { masteryProbability: { lt: 0.5 } }],
                     }],
                 },
@@ -436,7 +436,7 @@ describe('/api/analytics', () => {
             expect(mocks.mockPrismaErrorItem.count).toHaveBeenCalledWith({
                 where: {
                     AND: [{ userId: 'user-123', createdAt: { gte: expect.any(Date) } }, {
-                        practiceRecords: { some: { result: { not: null } } },
+                        practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } },
                         masteryProbability: { gte: 0.5 },
                     }],
                 },
@@ -594,7 +594,7 @@ describe('/api/analytics', () => {
                     subjectId: 'sub-1',
                     masteryEvaluatedAt: { gte: expect.any(Date) },
                     AND: [{
-                        practiceRecords: { some: { result: { not: null } } },
+                        practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } },
                         masteryProbability: { gte: 0.5 },
                     }],
                 },
@@ -752,7 +752,7 @@ describe('/api/analytics', () => {
                 where: {
                     AND: [
                         { userId: 'user-123', createdAt: { gte: expect.any(Date) } },
-                        { practiceRecords: { some: { result: { not: null } } }, masteryProbability: { gte: 0.5 } },
+                        { practiceRecords: { some: { result: { not: null }, source: { not: 'review_retry' } } }, masteryProbability: { gte: 0.5 } },
                     ],
                 },
                 _count: { id: true },

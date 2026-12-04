@@ -105,9 +105,13 @@ async function mockReview(page: Page, empty = false) {
         id: 'review-ui', questionText: '求 1+1', answerText: '2', analysis: '相加得到 2', wrongAnswerText: '3', originalImageUrl: '',
     } }));
     await page.route('**/api/practice/grade', route => route.fulfill({ json: { correct: true, reason: '答案一致' } }));
-    await page.route('**/api/practice/record', route => route.fulfill({ json: {
-        id: 'review-ui-record', result: 'correct', durationSec: 125, reviewPlan: { stage: 1, nextReviewAt: '2026-11-10T00:00:00Z' },
-    } }));
+    await page.route('**/api/practice/record', route => {
+        const saved = route.request().postDataJSON();
+        return route.fulfill({ json: {
+            id: 'review-ui-record', result: saved.result, source: saved.source, mistakeLesson: saved.mistakeLesson,
+            durationSec: 125, reviewPlan: { stage: 1, nextReviewAt: '2026-11-10T00:00:00Z' },
+        } });
+    });
     await page.route('**/api/review/undo?*', route => route.fulfill({ json: { success: true } }));
 }
 
@@ -495,4 +499,7 @@ test('复习做错先弄懂：展开解析、补错因后确认', async ({ page 
     const saved = page.waitForRequest(request => request.url().endsWith('/api/practice/record') && request.method() === 'POST');
     await understand.getByRole('button', { name: '明天再见', exact: true }).click();
     expect((await saved).postDataJSON()).toMatchObject({ source: 'review', result: 'wrong', mistakeCause: 'reading', mistakeLesson: '先圈出条件' });
+    await expect(page.getByRole('heading', { name: '刚才有 1 题没做对，趁热再试一次？', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '先收工', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '这一组做完啦', exact: true })).toBeVisible();
 });

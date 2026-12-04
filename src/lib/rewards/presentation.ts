@@ -3,12 +3,12 @@ import type { ReviewOutcome } from '@/lib/review-session';
 import type { RewardEntryResponse } from '@/types/api';
 
 export function sessionRewardTotals(outcomes: readonly ReviewOutcome[]) {
-    const totals = { review: 0, correction: 0, brave: 0 };
+    const totals = { review: 0, correction: 0, brave: 0, retry: 0 };
     for (const outcome of outcomes) {
         if (outcome.result === 'skipped') continue;
         for (const entry of outcome.rewards ?? []) {
             if (['review', 'practice', 'exam'].includes(entry.type)) totals.review += entry.points;
-            else if (entry.type === 'correction' || entry.type === 'brave') totals[entry.type] += entry.points;
+            else if (entry.type === 'correction' || entry.type === 'brave' || entry.type === 'retry') totals[entry.type] += entry.points;
         }
     }
     return totals;
