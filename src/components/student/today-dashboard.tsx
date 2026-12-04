@@ -22,7 +22,6 @@ import type { StudentProgress } from "@/lib/student-progress";
 interface TodayDashboardProps {
     notebookId?: string;
     photoEntry?: boolean;
-    showEntry?: boolean;
 }
 
 const mediaQuery = "(min-width: 768px)";
@@ -34,8 +33,8 @@ const subscribeWidth = (callback: () => void) => {
 const wideSnapshot = () => window.matchMedia(mediaQuery).matches;
 const serverSnapshot = () => false;
 
-/** 首页和概览共用今日任务与同一份轻量队列。 */
-export function TodayDashboard({ notebookId, photoEntry = false, showEntry = true }: TodayDashboardProps) {
+/** 今天页展示今日任务与轻量复习队列。 */
+export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboardProps) {
     const { t } = useLanguage();
     const { status, data, notebooks, backlogHint, completed, retry } = useTodayReview();
     const beans = useRewards();
@@ -78,6 +77,6 @@ export function TodayDashboard({ notebookId, photoEntry = false, showEntry = tru
         <div className="empty:hidden lg:col-start-2 lg:row-start-1">
             {data && data.items.length > 0 && <ReviewQuestionList items={data.items} wide={wide} open={questionsOpen} onOpenChange={setQuestionsOpen} previewLimit={6} />}
         </div>
-        {showEntry && <div className="empty:hidden lg:col-span-2 lg:row-start-3"><TodayEntry key={notebookId || "home"} notebookId={notebookId} notebookName={target?.name} photoEntry={photoEntry} /></div>}
+        <div className="empty:hidden lg:col-span-2 lg:row-start-3"><TodayEntry key={notebookId || "home"} notebookId={notebookId} notebookName={target?.name} photoEntry={photoEntry} /></div>
     </div>;
 }

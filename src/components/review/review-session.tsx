@@ -62,7 +62,7 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
     const close = useCallback(() => {
         if (session.retryActive) { session.finishRetry(); return; }
         sessionStorage.setItem('review-completed', String(session.correct + session.wrong));
-        router.push('/review');
+        router.push('/');
     }, [router, session]);
     const current = session.retryActive ? session.retryCurrent : session.current;
     async function undo() {
@@ -88,9 +88,9 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         {!session.items && <div className="space-y-4 py-6">
             {session.error ? <><p role="alert">{session.error}</p><Button onClick={() => session.start(initialSubjectId, initialMode)}>{t.review.retry}</Button></>
                 : <p role="status">{t.common.loading}</p>}
-            <Button asChild variant="ghost"><Link href="/review">{t.review.backHome}</Link></Button>
+            <Button asChild variant="ghost"><Link href="/">{t.review.backHome}</Link></Button>
         </div>}
-        {session.items?.length === 0 && <div className="space-y-4 py-6"><p>{t.review.empty}</p><Button asChild><Link href={initialMode === 'brave' ? '/' : '/review'}>{initialMode === 'brave' ? t.history.backToToday : t.review.backHome}</Link></Button></div>}
+        {session.items?.length === 0 && <div className="space-y-4 py-6"><p>{t.review.empty}</p><Button asChild><Link href="/">{initialMode === 'brave' ? t.history.backToToday : t.review.backHome}</Link></Button></div>}
         {/* 已访问的题保持挂载，使撤销可恢复原判题界面；不加载尚未访问的题。 */}
         {!session.retryStarted && session.items?.slice(0, session.completed + 1).map((item, index) => <div key={`${session.generation}:${item.id}`} data-review-question={item.id} hidden={session.current?.id !== item.id}>
             <ReviewQuestion item={item} index={index} total={session.total}

@@ -199,7 +199,7 @@
 ### 7.1 积压提示
 
 - 积压 = 已到期但未排进今天队列的题。
-- 积压题的估计总时长超过 3 天额度时，在复习页顶部轻提示一次：「有些题已经往后排了，想多做一点可以点“再来一组”。」
+- 积压题的估计总时长超过 3 天额度时，在今天页复习区域轻提示一次：「有些题已经往后排了，想多做一点可以点“再来一组”。」
 - 不显示积压题数，不弹窗，不进入推送提醒。同一浏览器会话中每个账户、应用日历日最多提示一次。
 
 ### 7.2 再来一组
@@ -403,6 +403,8 @@ README、中英文练习 Wiki、备份 Wiki 与提醒文档同步新规则、三
 
 ### 14.3 复习首页
 
+复习概览现已合并到今天页 `/`；旧 `/review` 仅重定向到今天页，不保留查询参数。会话返回、收工及空队列直接回今天页。以下为原布局方案，当前界面以 [学生界面规范](STUDENT_UI.md) 与 [使用指南](wiki/User-Guide.md) 为准。
+
 ![复习首页效果图](images/review-redesign/1-home.jpg)
 
 - 标题「今日复习」，不显示说明文字。
@@ -466,7 +468,7 @@ README、中英文练习 Wiki、备份 Wiki 与提醒文档同步新规则、三
 
 | 文件 | 改动 |
 | --- | --- |
-| `src/app/review/page.tsx` | 首页结构（§14.3），抽出主卡片、科目标签和紧凑列表组件 |
+| `src/app/page.tsx`、`src/components/student/today-dashboard.tsx` | 今天页复习区域；旧 `src/app/review/page.tsx` 仅重定向到 `/` |
 | `src/app/review/session/page.tsx`、`src/components/review/review-session.tsx` | 专注模式顶栏、隐藏全局导航、去掉会话内的开始前设置 |
 | `src/components/review/review-question.tsx` | 去掉原题 / 再练一道切换，改为判题后的次要入口 |
 | `src/components/review/original-review.tsx` | 作答区精简、判题后布局、一步确认 |

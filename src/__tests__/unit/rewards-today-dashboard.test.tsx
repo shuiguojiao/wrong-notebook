@@ -36,7 +36,7 @@ beforeEach(() => {
     container = document.createElement('div'); document.body.appendChild(container); root = createRoot(container);
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
-async function render() { await act(async () => root.render(<LanguageProvider><TodayDashboard showEntry={false} /></LanguageProvider>)); }
+async function render() { await act(async () => root.render(<LanguageProvider><TodayDashboard /></LanguageProvider>)); }
 it('结算晚于印章读取时，补卡日缺失触发一次同源刷新，首屏保留连续数', async () => {
     await render();
     expect(mocks.get.mock.calls.filter(call => call[0] === '/api/student-progress')).toHaveLength(2);

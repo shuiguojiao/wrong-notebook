@@ -114,7 +114,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const reviewUrl = new URL('/review', self.location.origin).href;
+    const reviewUrl = new URL('/', self.location.origin).href;
     event.waitUntil((async () => {
         const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         const review = windows.find(client => client.url === reviewUrl);

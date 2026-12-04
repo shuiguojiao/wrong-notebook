@@ -361,6 +361,8 @@ describe('专注复习会话', () => {
         await act(async () => reject(new Error('加载队列失败')));
         expect(releasedPath).toBe('/review/session');
         expect(container.querySelector('[role="alert"]')).not.toBeNull();
+        expect(container.querySelector('a')?.getAttribute('href')).toBe('/');
+        expect(container.querySelector('a')?.textContent).toBe('回今天');
         let resolve!: (value: { items: typeof snapshot }) => void;
         mocks.get.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
         await click('重试');
@@ -550,7 +552,7 @@ describe('专注复习会话', () => {
         await click('返回'); expect(mocks.push).not.toHaveBeenCalled();
         expect(active().querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')?.value).toBe('草稿');
         await click('返回'); expect(mocks.confirm).toHaveBeenCalledWith(expect.stringContaining('放弃本题作答'), { destructive: true });
-        expect(mocks.push).toHaveBeenCalledWith('/review'); expect(sessionStorage.getItem('review-completed')).toBe('0');
+        expect(mocks.push).toHaveBeenCalledWith('/'); expect(sessionStorage.getItem('review-completed')).toBe('0');
     });
     it('加载失败可以重试，空快照只显示空状态而非小结', async () => {
         mocks.get.mockRejectedValueOnce(new Error('网络中断'));
@@ -558,6 +560,8 @@ describe('专注复习会话', () => {
         expect(container.querySelector('[role="alert"]')).toBeTruthy(); expect(container.textContent).not.toContain('这一组做完啦');
         mocks.get.mockResolvedValueOnce({ items: [] }); await click('重试');
         expect(container.textContent).toContain('今天没有需要复习的错题'); expect(container.textContent).not.toContain('这一组做完啦');
+        expect(container.querySelector('a')?.getAttribute('href')).toBe('/');
+        expect(container.querySelector('a')?.textContent).toBe('回今天');
     });
     it('提交后立即显示对照与确认，AI 在后台判题；返回后再突出建议按钮', async () => {
         let resolveGrade: (value: { correct: boolean; reason: string }) => void = () => {};

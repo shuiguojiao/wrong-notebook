@@ -1,13 +1,18 @@
 import { test, expect, type Page } from './support/fixtures';
 import { ADMIN_PASSWORD } from './helpers';
 
-async function login(page: Page) {
-    await page.goto('/login');
+async function login(page: Page, path = '/login') {
+    await page.goto(path);
     await page.getByLabel(/邮箱|Email/).fill('admin@localhost');
     await page.getByLabel(/^密码$|^Password$/).fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: /登录|Login/ }).click();
     await page.waitForURL('**/', { timeout: 15000 });
 }
+
+test('旧复习登录回调回到今天页', async ({ page }) => {
+    await login(page, '/login?callbackUrl=%2Freview');
+    await expect(page).toHaveURL(new URL('/', page.url()).href);
+});
 
 test('收集册切换成就页签后显示已获得计数，刷新保留页签', async ({ page }) => {
     await login(page);
@@ -67,8 +72,8 @@ test('做错的题按计划出现在今日复习中，首页显示今天要复�
         await expect(page.getByRole('heading', { name: '今天要复习', exact: true })).toBeVisible({ timeout: 15000 });
         await expect(page.getByRole('link', { name: '开始复习' })).toBeVisible();
         await expect(page.getByTestId('today-entry-toggle')).toHaveAttribute('aria-expanded', 'false');
-        await page.goto('/review');
-        await expect(page.getByRole('link', { name: '回今天', exact: true })).toBeVisible();
+        await page.goto('/review?legacy=1');
+        await expect(page).toHaveURL(new URL('/', page.url()).href);
         const list = page.locator('#today-questions');
         await expect(page.locator('section[aria-label="今天要复习"] button[aria-controls="today-questions"]')).toHaveCount(0);
         await expect(list.locator('summary')).toContainText((page.viewportSize()?.width ?? 0) >= 768 ? '今天的' : '看看是哪');
@@ -119,7 +124,7 @@ test('手机专注复习：空提交提示、一步确认和最后一题撤销',
     await login(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await mockReview(page);
-    await page.goto('/review');
+    await page.goto('/');
     const subjectRow = page.locator('section[aria-label="今天要复习"] ul a');
     await expect(subjectRow).toHaveAttribute('href', '/review/session?subjectId=math&autostart=1');
     await expect(subjectRow.getByRole('img', { name: '已复习 0 题，应复习 1 题', exact: true })).toHaveText('0/1');
@@ -225,12 +230,23 @@ for (const viewport of [{ width: 1180, height: 820 }, { width: 820, height: 1180
 test('没有到期题时不显示题量和开始入口', async ({ page }) => {
     await login(page);
     await mockReview(page, true);
-    await page.goto('/review');
+    await page.goto('/');
     await expect(page.getByText('今天没有需要复习的错题', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: '开始复习', exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: '还想做？再来 5 题', exact: true })).toHaveCount(0);
     await expect(page.getByText('明天约 4 分钟', { exact: true })).toBeVisible();
     await expect(page.locator('#today-questions summary')).toHaveCount(0);
+});
+
+test('会话空队列直接回今天页', async ({ page }) => {
+    await login(page);
+    await mockReview(page, true);
+    await page.goto('/review/session?autostart=1');
+    const back = page.getByRole('link', { name: '回今天', exact: true });
+    await expect(back).toHaveAttribute('href', '/');
+    await back.click();
+    await expect(page).toHaveURL(new URL('/', page.url()).href);
+    await expect(page.getByTestId('today-entry-toggle')).toBeVisible();
 });
 
 test('原题复习拍照裁剪后可直接提交进入对照', async ({ page }) => {

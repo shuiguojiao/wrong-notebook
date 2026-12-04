@@ -53,11 +53,11 @@ describe("复习推送", () => {
         expect(worker.registration.showNotification).toHaveBeenLastCalledWith("错题本复习提醒", { body: "打开错题本查看复习", tag: "review" });
     });
 
-    it("点击通知时聚焦已打开的复习页，或打开同站复习页", async () => {
+    it("点击通知时聚焦已打开的今天页，或打开同站今天页", async () => {
         const worker = createWorker();
         const event = { ...workerEvent(), notification: { close: vi.fn() } };
         const focus = vi.fn();
-        const url = "https://test.invalid/review";
+        const url = "https://test.invalid/";
         worker.clients.matchAll.mockResolvedValueOnce([{ url, focus }]).mockResolvedValueOnce([]);
         worker.listeners.notificationclick(event);
         await event.waitUntil.mock.calls[0][0];

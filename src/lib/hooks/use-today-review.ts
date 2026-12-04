@@ -7,7 +7,7 @@ import type { Notebook, ReviewQueueResponse } from "@/types/api";
 
 type ReviewState = { status: "loading" } | { status: "error" } | { status: "success"; data: ReviewQueueResponse };
 
-/** 今天与旧概览路由共用取数、返回提示及重试逻辑。 */
+/** 今天页的复习取数、返回提示及重试逻辑。 */
 export function useTodayReview() {
     const [state, setState] = useState<ReviewState>({ status: "loading" });
     const [notebooks, setNotebooks] = useState<Notebook[]>([]);

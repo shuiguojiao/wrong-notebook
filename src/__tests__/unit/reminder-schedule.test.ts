@@ -31,7 +31,7 @@ describe('提醒日期与发送资格', () => {
     });
     it('站点缺省不带链接，全局关闭包含测试消息', () => {
         vi.stubEnv('NEXTAUTH_URL', ''); expect(reviewUrl()).toBeUndefined();
-        vi.stubEnv('NEXTAUTH_URL', 'https://notebook.example'); expect(reviewUrl()).toBe('https://notebook.example/review');
+        vi.stubEnv('NEXTAUTH_URL', 'https://notebook.example'); expect(reviewUrl()).toBe('https://notebook.example/');
         vi.stubEnv('NEXTAUTH_URL', 'javascript:bad'); expect(reviewUrl()).toBeUndefined();
         vi.stubEnv('REVIEW_REMINDERS_ENABLED', 'false'); expect(remindersEnabled()).toBe(false);
     });

@@ -122,6 +122,20 @@ describe('proxy', () => {
         });
     });
 
+    describe('复习入口登录保护', () => {
+        it.each(['/review', '/review?legacy=1', '/review/session?autostart=1'])('未登录时 %s 仍经登录保护并保留回调', async path => {
+            vi.mocked(getToken).mockResolvedValue(null);
+            const response = await proxy(new NextRequest(`http://localhost:3000${path}`));
+            const location = new URL(response!.headers.get('location')!);
+            expect(location.pathname).toBe('/login');
+            expect(location.searchParams.get('callbackUrl')).toBe(path);
+        });
+        it.each(['/review', '/review/session?autostart=1'])('已登录时 %s 交给页面处理', async path => {
+            vi.mocked(getToken).mockResolvedValue({ sub: 'user-123' });
+            expect(await proxy(new NextRequest(`http://localhost:3000${path}`))).toBeUndefined();
+        });
+    });
+
     describe('默认密码强制修改', () => {
         const flaggedToken = { id: 'admin-1', role: 'admin', mustChangePassword: true };
 

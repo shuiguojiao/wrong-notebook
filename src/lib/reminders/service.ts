@@ -20,7 +20,7 @@ export function reviewUrl(): string | undefined {
         if (!process.env.NEXTAUTH_URL) return undefined;
         const base = new URL(process.env.NEXTAUTH_URL);
         if (!['https:', 'http:'].includes(base.protocol) || base.username || base.password) return undefined;
-        return new URL('/review', base).href;
+        return new URL('/', base).href;
     } catch { return undefined; }
 }
 export function reminderView(user: User) {

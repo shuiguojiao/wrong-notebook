@@ -60,8 +60,7 @@ export default function LoginPage() {
             } else if (result?.error) {
                 setError(t.auth?.login?.failed || 'Login failed');
             } else {
-                const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
-                router.push(callbackUrl === "/review" ? "/review" : "/");
+                router.push("/");
                 router.refresh();
             }
         } catch {

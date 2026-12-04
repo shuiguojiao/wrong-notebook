@@ -40,7 +40,7 @@ S6 的本内复习依赖 S4 的队列筛选；S7 复用 S5 对照和 S3 照片�
 | --- | --- | --- |
 | 根与主题 | `src/app/layout.tsx`、`src/app/globals.css`、`src/lib/theme.ts`、`src/contexts/ThemeContext.tsx` | Tailwind 4 的 `@theme inline` 与 `.dark`，已有主题首屏脚本和本地 Geist |
 | 外壳 | `src/components/app-shell.tsx` 的 `AppShell`、`src/lib/app-navigation.ts`、`src/components/providers.tsx` | 顶栏、五项底栏；`BackgroundTasksButton` 在 Providers 单独挂载 |
-| 今天与概览 | `src/app/page.tsx`、`src/components/home-hero.tsx`、`src/app/review/page.tsx` | 首页录入；概览请求 `/api/review/due?format=overview` |
+| 今天与旧入口 | `src/app/page.tsx`、`src/components/home-hero.tsx`、`src/app/review/page.tsx` | 今天页录入及概览请求 `/api/review/due?format=overview`；旧 `/review` 仅重定向到今天页 |
 | 复习 | `src/components/review/` 的 `ReviewSession`、`OriginalReview`、`ReviewPrompt`、`ReviewGraded`、`ReviewSummary` | 已有卡内作答对照、固定队列、撤销；尚非逐小问 |
 | 手写 | `src/components/handwriting/` 的 `AnswerInput`、`HandwritingCanvas`、`InkToolbar` | 支持笔、橡皮、撤销、横线纸能力；当前默认空白纸 |
 | 列表 | `src/components/error-list.tsx`、`src/components/error-list/error-list-content.tsx`、`error-row.tsx`、`use-error-list.ts` | 已按批次单列；`QuestionSummary` 已能渲染行内公式 |
@@ -105,7 +105,7 @@ S6 的本内复习依赖 S4 的队列筛选；S7 复用 S5 对照和 S3 照片�
 ### S4 今天页：任务优先、录入后置
 
 - 改 `src/app/page.tsx`、`src/components/home-hero.tsx`；新增 `src/components/student/today-dashboard.tsx`、`today-entry.tsx`，组合 `ReviewHomeCard`、`ReviewQuestionList`、`CheckEntry` 与 S2 状态卡。
-- 改 `src/app/review/page.tsx` 复用同源今天复习区域；保留旧路由和返回链接，不再维护独立统计口径。
+- 将 `src/app/review/page.tsx` 作为旧链接兼容入口，重定向到 `/`；今天页开始复习，会话直接返回今天页，不再保留独立概览。
 - 复用 `src/components/question-entry/import-workspace.tsx`，通过拍照 / 相册 / 更多进入；保留 `?notebook=` 目标、上传队列、草稿恢复与现有确认流程。
 - 改 `src/lib/i18n/zh.ts`、`en.ts` 的录入说明为口语；格式帮助折叠，不改变 AI 识别和导入接口。
 - 便签每科前的方框是只读进度标记：该科今天的题全部作答后自动打勾，不可点选，不做多科筛选。

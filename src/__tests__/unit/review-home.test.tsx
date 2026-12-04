@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import ReviewPage from '@/app/review/page';
+import Home from '@/app/page';
 import { LanguageProvider, loadEnTranslations } from '@/contexts/LanguageContext';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
@@ -10,7 +10,8 @@ vi.mock('@/lib/hooks/use-stats-data', () => ({ useStatsData: () => ({ data: null
 vi.mock('@/lib/api-client', () => ({ apiClient: { get: (url: string, ...args: unknown[]) => url === '/api/checks/pending' ? Promise.resolve({ total: 0, items: [] }) : mocks.get(url, ...args) } }));
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { name: '小林' } } }) }));
 vi.mock('@/components/student/today-task-status', () => ({ TodayTaskStatus: () => <div data-testid="today-task-status" /> }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock('@/components/student/today-entry', () => ({ TodayEntry: () => null }));
 let root: Root;
 let container: HTMLDivElement;
 const budget = { dailyMinutes: 30, consumedMinutes: 0, remainingMinutes: 30, estimatedMinutes: 25, tomorrowMinutes: 18, todayDurationSec: 0, todayReviewed: 0, backlogHint: false, dayKey: 'u:2026-11-08' };
@@ -19,7 +20,7 @@ const items = Array.from({ length: 25 }, (_, index) => ({
     subjectId: index < 15 ? 'math' : 'english', subjectName: index < 15 ? '数学' : '英语',
 }));
 function queueOnce(value: object) { mocks.get.mockImplementationOnce(async () => []).mockResolvedValueOnce(value); }
-async function render() { await act(async () => root.render(<LanguageProvider><ReviewPage /></LanguageProvider>)); }
+async function render() { await act(async () => root.render(<LanguageProvider><Home /></LanguageProvider>)); }
 beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })); localStorage.setItem('app-language', 'zh'); sessionStorage.clear();
@@ -28,7 +29,7 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
 
-describe('复习首页', () => {
+describe('今天页复习区域', () => {
     it('概览新字段传递到今日题目列表并渲染公式', async () => {
         queueOnce({ ...budget, items: [{ ...items[0], questionPreview: '旧公式摘要', questionPreviewMarkdown: '计算 $\\frac{1}{2}+x_1^2$' }] });
         await render();
@@ -150,7 +151,7 @@ describe('复习首页', () => {
     it('没有到期题时不显示题量、科目标签或开始按钮', async () => {
         queueOnce({ ...budget, items: [] }); await render();
         expect(container.textContent).toContain('今天没有需要复习的错题');
-        expect(container.querySelector('a')?.getAttribute('href')).toBe('/'); expect(container.querySelector('select')).toBeNull();
+        expect(container.querySelector('a[href*="/review/session"]')).toBeNull(); expect(container.querySelector('select')).toBeNull();
         expect(container.querySelector('details')).toBeNull(); expect(container.textContent).not.toContain('25 题');
     });
     it('完成后返回且已无到期题时展示完成状态，不显示开始入口', async () => {

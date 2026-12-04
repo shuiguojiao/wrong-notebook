@@ -42,7 +42,7 @@ export function PracticeStats({ url }: PracticeStatsProps) {
                 description={t.statsState?.practiceEmptyDesc || "Practice questions will appear here after you complete practice sessions."}
                 action={
                     <Button asChild variant="outline" size="sm">
-                        <Link href="/review">{t.statsState?.goToReview || "Go to Review"}</Link>
+                        <Link href="/review/session?autostart=1">{t.statsState?.goToReview || "Go to Review"}</Link>
                     </Button>
                 }
             />
