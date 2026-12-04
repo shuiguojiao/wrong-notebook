@@ -308,13 +308,14 @@ describe('两类作答会话的手写提交', () => {
             active revision={0} disabled={false} onSaved={vi.fn()} onBusyChange={vi.fn()} /></LanguageProvider>));
         expect(container.querySelector('[data-kind="mine"] img')?.getAttribute('src')).toBe(displayImage);
         mocks.post.mockResolvedValueOnce({ id: 'record-1' });
+        await click('方法不会');
         await click('明天再见');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ answerImage: displayImage }));
     });
     it('确认结果时将图片、识别文本和键盘内容一起提交 record', async () => {
         mocks.post.mockResolvedValue({ id: 'record-1' });
         await act(async () => root.render(<LanguageProvider><PracticeResultCard errorItemId="item-1" source="review" suggested="wrong"
-            question={generated} difficulty="" userAnswer="补充文字" notes="" gradeReason="第二步有误" answerImage={ANSWER_IMAGE} recognizedAnswer="x=3" /></LanguageProvider>));
+            question={generated} mistakeCause="method" difficulty="" userAnswer="补充文字" notes="" gradeReason="第二步有误" answerImage={ANSWER_IMAGE} recognizedAnswer="x=3" /></LanguageProvider>));
         await click('明天再见');
         expect(mocks.post).toHaveBeenCalledWith('/api/practice/record', expect.objectContaining({ source: 'review', userAnswer: '补充文字', answerImage: ANSWER_IMAGE, recognizedAnswer: 'x=3' }));
     });
@@ -353,4 +354,45 @@ describe('两类作答会话的手写提交', () => {
         expect(original.answerImages).toEqual(['ink1', 'ink2', 'p1', 'p2']);
     });
 
+});
+
+
+describe('错答对照区的解析', () => {
+    it.each([true, false, null])('判定 %s 时只有错答默认展开详细解析', async correct => {
+        await renderProbe();
+        const session = { ...original, graded: correct === null ? null : { correct, reason: '' } };
+        await act(async () => root.render(<LanguageProvider><ReviewGraded id="item-1" session={session}
+            active revision={0} disabled={false} onSaved={vi.fn()} onBusyChange={vi.fn()} /></LanguageProvider>));
+        const details = () => [...container.querySelectorAll('details')].find(node => node.querySelector('summary')?.textContent === '详细解析')!;
+        expect(details().open).toBe(correct === false);
+        if (correct === null) {
+            await click('没做对');
+            expect(details().open).toBe(true);
+            await click('返回');
+            expect(details().open).toBe(false);
+        }
+    });
+
+    it.each(['concept', 'method'])('%s 错因保留强调且动画按钮紧跟解析', async mistakeCause => {
+        await renderProbe();
+        const session = { ...original, graded: { correct: false, reason: '' },
+            item: { ...original.item!, mistakeCause, svgAnimation: '<svg />' } };
+        await act(async () => root.render(<LanguageProvider><ReviewGraded id="item-1" session={session}
+            active revision={0} disabled={false} onSaved={vi.fn()} onBusyChange={vi.fn()} /></LanguageProvider>));
+        const details = [...container.querySelectorAll('details')].find(node => node.querySelector('summary')?.textContent === '看解析')!;
+        expect(details.open).toBe(true);
+        expect(details.classList.contains('bg-primary/10')).toBe(true);
+        expect(details.nextElementSibling?.textContent).toBe('看动画讲解');
+    });
+
+    it('其他错因做错时也将已有动画紧跟展开的详细解析', async () => {
+        await renderProbe();
+        const session = { ...original, graded: { correct: false, reason: '' },
+            item: { ...original.item!, mistakeCause: 'reading', svgAnimation: '<svg />' } };
+        await act(async () => root.render(<LanguageProvider><ReviewGraded id="item-1" session={session}
+            active revision={0} disabled={false} onSaved={vi.fn()} onBusyChange={vi.fn()} /></LanguageProvider>));
+        const details = [...container.querySelectorAll('details')].find(node => node.querySelector('summary')?.textContent === '详细解析')!;
+        expect(details.open).toBe(true);
+        expect(details.nextElementSibling?.textContent).toBe('看动画讲解');
+    });
 });

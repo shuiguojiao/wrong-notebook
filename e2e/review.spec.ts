@@ -456,3 +456,26 @@ for (const viewport of [{ width: 1180, height: 820 }, { width: 390, height: 844 
         await expect(page.getByTestId('entry-sources')).toBeVisible();
     });
 }
+
+
+test('复习做错先弄懂：展开解析、补错因后确认', async ({ page }) => {
+    await login(page);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await mockReview(page);
+    await page.route('**/api/practice/grade', route => route.fulfill({ json: { correct: false, reason: '答案不一致' } }));
+    await page.goto('/review/session');
+    await page.getByRole('tab', { name: '打字', exact: true }).click();
+    await page.getByLabel('我的答案', { exact: true }).fill('3');
+    await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
+    const current = page.locator('[data-review-question]:visible');
+    await expect(current.locator('details').filter({ hasText: '详细解析' })).toHaveAttribute('open');
+    const understand = current.getByRole('region', { name: '弄懂一下' });
+    await expect(understand).toBeVisible();
+    await expect(understand.getByText('先选一个错因', { exact: true })).toBeVisible();
+    await expect(understand.getByRole('button', { name: '明天再见', exact: true })).toBeDisabled();
+    await understand.getByRole('button', { name: '审题出错', exact: true }).click();
+    await understand.getByLabel('下次注意什么？（选填）', { exact: true }).fill('先圈出条件');
+    const saved = page.waitForRequest(request => request.url().endsWith('/api/practice/record') && request.method() === 'POST');
+    await understand.getByRole('button', { name: '明天再见', exact: true }).click();
+    expect((await saved).postDataJSON()).toMatchObject({ source: 'review', result: 'wrong', mistakeCause: 'reading', mistakeLesson: '先圈出条件' });
+});

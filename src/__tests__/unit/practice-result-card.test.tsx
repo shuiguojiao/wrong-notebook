@@ -65,10 +65,10 @@ describe('复习确认按钮的判题建议', () => {
     it.each([
         ['zh', null, ['没做对', '还不太熟', '会了'], -1],
         ['zh', 'correct', ['还不太熟', '会了，下一题'], 1],
-        ['zh', 'wrong', ['明天再见', '我觉得我是对的'], 0],
+        ['zh', 'wrong', ['概念不清', '方法不会', '审题出错', '计算粗心', '记忆遗漏', '明天再见', '我觉得我是对的'], 5],
         ['en', null, ['Got it wrong', 'Not quite sure yet', 'Got it'], -1],
         ['en', 'correct', ['Not quite sure yet', 'Got it, next question'], 1],
-        ['en', 'wrong', ['See you tomorrow', 'I think I got it right'], 0],
+        ['en', 'wrong', ['Concept gap', 'No method', 'Misread', 'Careless slip', 'Forgot', 'See you tomorrow', 'I think I got it right'], 5],
     ] as const)('%s 建议为 %s 时文案与主按钮匹配', async (language, suggested, labels, primaryIndex) => {
         localStorage.setItem('app-language', language);
         if (language === 'en') await loadEnTranslations();
@@ -90,15 +90,15 @@ describe('复习确认按钮的判题建议', () => {
             }
             mocks.post.mockResolvedValueOnce({ id: 'r1', result: 'wrong' });
             await act(async () => buttons[0].click());
-            expect(mocks.post).toHaveBeenCalledWith('/api/practice/record', expect.objectContaining({ result: 'wrong', source: 'review' }));
-            expect(mocks.post.mock.calls[0][1]).not.toHaveProperty('confidence');
+            expect(mocks.post).not.toHaveBeenCalled();
+            expect(container.querySelector('section[aria-label="弄懂一下"], section[aria-label="Understand it first"]')).not.toBeNull();
         }
     });
 });
 
-async function renderReview(suggested: 'correct' | 'wrong' | null, disabled = false) {
+async function renderReview(suggested: 'correct' | 'wrong' | null, disabled = false, mistakeCause?: string | null, mistakeLesson?: string | null) {
     await act(async () => root.render(<LanguageProvider>
-        <PracticeResultCard errorItemId="item-1" source="review" suggested={suggested} difficulty="" disabled={disabled}
+        <PracticeResultCard errorItemId="item-1" source="review" suggested={suggested} difficulty="" disabled={disabled} mistakeCause={mistakeCause} mistakeLesson={mistakeLesson}
             question={{ questionText: '', answerText: '', analysis: '' }} userAnswer="本次答案" notes="" gradeReason="原始判题依据" />
     </LanguageProvider>));
 }
@@ -123,11 +123,20 @@ describe.each(['click', 'keyboard'] as const)('自评保存映射 %s', method =>
             expect(mocks.post).not.toHaveBeenCalled();
             expect([...container.querySelectorAll('button')].map(button => button.textContent)).toEqual(['还不太熟', '会了，下一题']);
         }
-        expect(container.textContent).toContain('这道题你现在觉得？');
+        expect(container.textContent).toContain(suggested === 'wrong' && !dispute ? '这次错在哪？' : '这道题你现在觉得？');
         await act(async () => {
-            if (method === 'click') container.querySelectorAll('button')[index].click();
+            if (method === 'click') {
+                if (suggested === 'wrong' && !dispute) button('计算粗心').click();
+                else container.querySelectorAll('button')[index].click();
+            }
             else window.dispatchEvent(new KeyboardEvent('keydown', { key: String(index + 1) }));
         });
+        if (result === 'wrong') {
+            expect(mocks.post).not.toHaveBeenCalled();
+            await key('4');
+            if (method === 'click') await click('明天再见');
+            else await key('Enter');
+        }
         expect(mocks.post).toHaveBeenCalledTimes(1);
         const [url, body] = mocks.post.mock.calls[0];
         expect(url).toBe('/api/practice/record');
@@ -138,14 +147,14 @@ describe.each(['click', 'keyboard'] as const)('自评保存映射 %s', method =>
 });
 
 describe('自评交互边界', () => {
-    it.each(['correct', 'wrong'] as const)('建议 %s 时多余数字键不保存或切换纠正', async suggested => {
+    it.each(['correct', 'wrong'] as const)('建议 %s 时数字键不误保存或切换纠正', async suggested => {
         await renderReview(suggested);
         await act(async () => {
             window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }));
             if (suggested === 'wrong') window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));
         });
         expect(mocks.post).not.toHaveBeenCalled();
-        expect(container.querySelectorAll('button')).toHaveLength(2);
+        expect(container.querySelectorAll('button')).toHaveLength(suggested === 'wrong' ? 7 : 2);
         if (suggested === 'wrong') expect(container.textContent).toContain('我觉得我是对的');
     });
 
@@ -171,5 +180,91 @@ describe('自评交互边界', () => {
         });
         expect(mocks.post).not.toHaveBeenCalled();
         expect(container.textContent).toContain('我觉得我是对的');
+    });
+});
+
+const button = (text: string) => [...container.querySelectorAll('button')].find(node => node.textContent === text)!;
+const click = async (text: string) => { await act(async () => button(text).click()); };
+const key = async (value: string) => { await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: value, cancelable: true }))); };
+
+describe('弄懂一下', () => {
+    it('AI 判错直接展开，无错因时禁用，Enter 也不能跳过，选中后才保存', async () => {
+        mocks.post.mockResolvedValue({ id: 'r1' });
+        await renderReview('wrong');
+        expect(container.querySelector('section[aria-label="弄懂一下"]')).not.toBeNull();
+        expect(button('明天再见').disabled).toBe(true);
+        expect(container.textContent).toContain('先选一个错因');
+        await key('Enter');
+        expect(mocks.post).not.toHaveBeenCalled();
+        await click('概念不清');
+        expect(button('概念不清').getAttribute('aria-pressed')).toBe('true');
+        expect(button('明天再见').disabled).toBe(false);
+        await click('明天再见');
+        expect(mocks.post).toHaveBeenCalledWith('/api/practice/record', expect.objectContaining({ mistakeCause: 'concept', result: 'wrong' }));
+    });
+
+    it('预选已有错因，旧提醒只用作占位，输入的新提醒与错因一起保存', async () => {
+        mocks.post.mockResolvedValue({ id: 'r1' });
+        await renderReview('wrong', false, 'reading', '圈出条件');
+        expect(button('审题出错').getAttribute('aria-pressed')).toBe('true');
+        expect(button('明天再见').disabled).toBe(false);
+        const input = container.querySelector('input')!;
+        expect(input.placeholder).toBe('上次：圈出条件');
+        expect(input.value).toBe('');
+        await act(async () => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '  检查单位  ');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await click('明天再见');
+        expect(mocks.post).toHaveBeenCalledWith('/api/practice/record', expect.objectContaining({ mistakeCause: 'reading', mistakeLesson: '检查单位' }));
+    });
+
+    it('无 AI 时先展开再保存，可返回换选判对', async () => {
+        mocks.post.mockResolvedValue({ id: 'r1' });
+        await renderReview(null);
+        expect(container.querySelector('section')).toBeNull();
+        await click('没做对');
+        expect(mocks.post).not.toHaveBeenCalled();
+        expect(button('会了')).toBeUndefined();
+        await click('返回');
+        expect(container.querySelector('section')).toBeNull();
+        await click('会了');
+        expect(mocks.post).toHaveBeenCalledWith('/api/practice/record', expect.objectContaining({ result: 'correct', confidence: 'sure' }));
+    });
+
+    it('判对不显示错因与提醒，申诉切回原有判对选择', async () => {
+        await renderReview('correct');
+        expect(container.querySelector('input, section')).toBeNull();
+        await act(async () => root.unmount());
+        root = createRoot(container);
+        await renderReview('wrong');
+        await click('我觉得我是对的');
+        expect(container.querySelector('section')).toBeNull();
+        expect(mocks.post).not.toHaveBeenCalled();
+        expect(button('会了，下一题')).toBeDefined();
+    });
+
+    it.each(['concept', 'method', 'reading', 'calculation', 'memory'])('1–5 单选错因 %s，Enter 提交', async cause => {
+        mocks.post.mockResolvedValue({ id: 'r1' });
+        await renderReview('wrong');
+        const causes = ['concept', 'method', 'reading', 'calculation', 'memory'];
+        await key('1');
+        await key(String(causes.indexOf(cause) + 1));
+        expect(container.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
+        await key('Enter');
+        expect(mocks.post).toHaveBeenCalledWith('/api/practice/record', expect.objectContaining({ mistakeCause: cause }));
+    });
+
+    it('提醒框聚焦时不拦截 1–5 和 Enter', async () => {
+        await renderReview('wrong', false, 'reading');
+        const input = container.querySelector('input')!;
+        input.focus();
+        for (const value of ['1', '2', '3', '4', '5', 'Enter']) {
+            const event = new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true });
+            await act(async () => input.dispatchEvent(event));
+            expect(event.defaultPrevented).toBe(false);
+        }
+        expect(mocks.post).not.toHaveBeenCalled();
+        expect(button('审题出错').getAttribute('aria-pressed')).toBe('true');
     });
 });

@@ -853,6 +853,10 @@ export const en = {
             importFileAppend: "Append",
         },
         mistakeCause: {
+            understand: "Understand it first",
+            whereWrong: "What went wrong this time?",
+            chooseFirst: "Choose a mistake cause first",
+            previousLesson: "Last time: {lesson}",
             label: "Mistake cause",
             distribution: "Mistake cause breakdown",
             distributionNote: "Questions still to master, grouped by cause",

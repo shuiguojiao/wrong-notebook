@@ -853,6 +853,10 @@ export const zh = {
             importFileAppend: "追加到末尾",
         },
         mistakeCause: {
+            understand: "弄懂一下",
+            whereWrong: "这次错在哪？",
+            chooseFirst: "先选一个错因",
+            previousLesson: "上次：{lesson}",
             label: "错因",
             distribution: "错因分布",
             distributionNote: "按错因统计还没掌握的题",

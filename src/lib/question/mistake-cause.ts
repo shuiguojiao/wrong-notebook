@@ -4,10 +4,10 @@ export const MISTAKE_CAUSES = ["concept", "method", "reading", "calculation", "m
 export type MistakeCause = (typeof MISTAKE_CAUSES)[number];
 export const MISTAKE_LESSON_MAX_LENGTH = 80;
 
-const causeEnum = z.enum(MISTAKE_CAUSES);
+export const strictMistakeCauseSchema = z.enum(MISTAKE_CAUSES);
 
 export function normalizeMistakeCause(value: unknown): MistakeCause | null {
-    const parsed = causeEnum.safeParse(value);
+    const parsed = strictMistakeCauseSchema.safeParse(value);
     return parsed.success ? parsed.data : null;
 }
 

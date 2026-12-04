@@ -128,10 +128,11 @@ describe('专注复习会话', () => {
             lesson.dispatchEvent(new Event('input', { bubbles: true }));
         });
         mocks.post.mockResolvedValueOnce({ ...record, result: 'wrong' });
+        await click('审题出错');
         await click('明天再见');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({
             errorItemId: 'a', source: 'variant_review', variantToken: variant.variantToken, result: 'wrong',
-            userAnswer: '本次作答', gradeReason: '少写了一步', mistakeLesson: '先检查条件',
+            userAnswer: '本次作答', gradeReason: '少写了一步', mistakeLesson: '先检查条件', mistakeCause: 'reading',
         }));
     });
 
@@ -203,7 +204,7 @@ describe('专注复习会话', () => {
     });
     it.each([
         { correct: true, labels: ['还不太熟', '会了，下一题'] },
-        { correct: false, labels: ['明天再见', '我觉得我是对的'] },
+        { correct: false, labels: ['概念不清', '方法不会', '审题出错', '计算粗心', '记忆遗漏', '明天再见', '我觉得我是对的'] },
         { correct: null, labels: ['没做对', '还不太熟', '会了'] },
     ])('长材料对照时，自评与可滚动正文分离且顺序保持不变（判题 $correct）', async ({ correct, labels }) => {
         vi.stubGlobal('innerWidth', 1180);
@@ -531,11 +532,13 @@ describe('专注复习会话', () => {
         expect(container.textContent).toContain('做对了'); expect(container.textContent).not.toContain('正在看你的答案…');
         expect(button('会了，下一题').classList.contains('bg-primary')).toBe(true);
     });
-    it('AI 判题未返回时也可直接确认保存，不带判题依据', async () => {
+    it('AI 判题未返回时可先弄懂再确认，不带判题依据', async () => {
         const onSaved = vi.fn();
         mocks.post.mockReturnValueOnce(new Promise(() => {}));
         await render(<OriginalReview id="a" onSaved={onSaved} />); await answer('先确认'); await click('核对答案');
         mocks.post.mockResolvedValueOnce(record); await click('没做对');
+        expect(mocks.post.mock.calls.filter(([url]) => url === '/api/practice/record')).toHaveLength(0);
+        await click('方法不会'); await click('明天再见');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ result: 'wrong', userAnswer: '先确认', gradeReason: null }));
         expect(onSaved).toHaveBeenCalledWith(record);
     });

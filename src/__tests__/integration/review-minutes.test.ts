@@ -56,6 +56,37 @@ describe('每日分钟额度（正式迁移后的真实 SQLite）', () => {
         expect(await db.practiceRecord.count({ where: { errorItemId: 'q' } })).toBe(3);
         expect((await db.errorItem.findUniqueOrThrow({ where: { id: 'q' } })).mistakeLesson).toBe('先检查分母');
     });
+    it.each(['concept', 'method', 'reading', 'calculation', 'memory'])('复习错答保存合法错因 %s、提醒并清空同步标记', async mistakeCause => {
+        await create('q');
+        const response = await SAVE(request({ errorItemId: 'q', source: 'review', result: 'wrong', mistakeCause, mistakeLesson: '  检查条件  ' }));
+        expect(response.status).toBe(200);
+        expect(await db.errorItem.findUniqueOrThrow({ where: { id: 'q' } })).toMatchObject({ mistakeCause, mistakeLesson: '检查条件', reviewSyncedAt: null });
+        expect(await db.practiceRecord.count()).toBe(1);
+    });
+    it.each(['unknown', '', null, 1, ['concept']])('复习记录拒绝非法错因 %j，且不写记录', async mistakeCause => {
+        await create('q');
+        expect((await SAVE(request({ errorItemId: 'q', source: 'review', result: 'wrong', mistakeCause }))).status).toBe(400);
+        expect(await db.practiceRecord.count()).toBe(0);
+        expect(await db.errorItem.findUniqueOrThrow({ where: { id: 'q' } })).toMatchObject({ mistakeCause: null, reviewSyncedAt: now });
+    });
+    it.each([['review', 'correct'], ['practice', 'wrong'], ['manual', 'wrong']])('%s / %s 不修改错因与提醒', async (source, result) => {
+        await create('q');
+        await db.errorItem.update({ where: { id: 'q' }, data: { mistakeCause: 'method', mistakeLesson: '原提醒' } });
+        expect((await SAVE(request({ errorItemId: 'q', source, result, mistakeCause: 'reading', mistakeLesson: '新提醒' }))).status).toBe(200);
+        const item = await db.errorItem.findUniqueOrThrow({ where: { id: 'q' } });
+        expect(item).toMatchObject({ mistakeCause: 'method', mistakeLesson: '原提醒' });
+        expect(item.reviewSyncedAt).not.toBeNull();
+    });
+    it('错因没有变化时不重新置空同步标记，旧客户端可以不传错因', async () => {
+        await create('q');
+        await db.errorItem.update({ where: { id: 'q' }, data: { mistakeCause: 'reading' } });
+        for (const fields of [{ mistakeCause: 'reading' }, {}]) {
+            expect((await SAVE(request({ errorItemId: 'q', source: 'review', result: 'wrong', ...fields }))).status).toBe(200);
+            const item = await db.errorItem.findUniqueOrThrow({ where: { id: 'q' } });
+            expect(item.mistakeCause).toBe('reading');
+            expect(item.reviewSyncedAt).not.toBeNull();
+        }
+    });
     it('错因分布与错题筛选使用相同的时间、错题本与未掌握范围', async () => {
         const rows = [
             ['slip', 'math', 'calculation', -4], ['old', 'math', 'calculation', -8],

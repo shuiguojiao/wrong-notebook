@@ -114,7 +114,7 @@ describe('变式复习接口', () => {
         expect(mocks.grade).toHaveBeenCalledWith(expect.objectContaining({ ...variant, userAnswer: '我的答案' }));
         expect((await GRADE(post({ ...base, errorItemId: 'early', mode: 'variant_review', userAnswer: '我的答案' }))).status).toBe(404);
         const submitted = { ...base, source: 'variant_review', result: 'correct', confidence: 'sure', durationSec: 91,
-            userAnswer: '我的答案', gradeReason: '作答完整', questionText: '不应信任此题干' };
+            userAnswer: '我的答案', gradeReason: '作答完整', mistakeCause: 'reading', questionText: '不应信任此题干' };
         expect((await SAVE(post({ ...submitted, variantToken: data.variantToken + 'a' }))).status).toBe(400);
         const saved = await SAVE(post(submitted));
         expect(saved.status).toBe(200);
@@ -123,6 +123,7 @@ describe('变式复习接口', () => {
             durationSec: 91, wrongAnswerText: '我的答案', gradeReason: '作答完整', reviewPlan: { stage: 2 } });
         expect(record.rewards).toMatchObject([{ type: 'review', points: 1 }, { type: 'correction', points: 2 }]);
         expect(mocks.schedule).toHaveBeenCalledWith(['late']);
+        expect((await db.errorItem.findUniqueOrThrow({ where: { id: 'late' } })).mistakeCause).toBeNull();
         await evaluateErrorItemMastery('late');
         expect(mocks.evaluate).toHaveBeenCalledWith(expect.objectContaining({
             history: [expect.objectContaining({ source: 'variant_review', difficulty: null, result: 'correct' })],
@@ -135,9 +136,9 @@ describe('变式复习接口', () => {
         expect((await UNDO(new Request(`http://localhost?recordId=${record.id}`, { method: 'DELETE' }))).status).toBe(200);
         expect(await due()).toMatchObject({ todayReviewed: 0, todayDurationSec: 0 });
         expect(await db.rewardEntry.count({ where: { refKey: `record:${record.id}` } })).toBe(0);
-        const wrong = await SAVE(post({ ...submitted, result: 'wrong', mistakeLesson: '下次补足步骤' }));
+        const wrong = await SAVE(post({ ...submitted, result: 'wrong', mistakeLesson: '下次补足步骤', mistakeCause: 'method' }));
         expect((await wrong.json()).confidence).toBeNull();
-        expect(await db.errorItem.findUniqueOrThrow({ where: { id: 'late' } })).toMatchObject({ mistakeLesson: '下次补足步骤', reviewWrongStreak: 1 });
+        expect(await db.errorItem.findUniqueOrThrow({ where: { id: 'late' } })).toMatchObject({ mistakeLesson: '下次补足步骤', mistakeCause: 'method', reviewSyncedAt: null, reviewWrongStreak: 1 });
     });
 
     it('会话开始后额度用完，复用的生成接口拒绝调用模型', async () => {

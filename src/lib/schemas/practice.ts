@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mistakeLessonSchema, strictMistakeCauseSchema } from "@/lib/question/mistake-cause";
 
 const DIFFICULTIES = ["easy", "medium", "hard", "harder"] as const;
 
@@ -23,3 +24,9 @@ export const reviewDueQuerySchema = z.object({
     page: z.coerce.number().int().min(1).optional(),
     pageSize: z.coerce.number().int().min(1).optional(),
 });
+
+/** 复习错答的补充信息；错因只接受五种合法值。 */
+export const reviewMistakeFields = {
+    mistakeCause: strictMistakeCauseSchema.optional(),
+    mistakeLesson: mistakeLessonSchema,
+};

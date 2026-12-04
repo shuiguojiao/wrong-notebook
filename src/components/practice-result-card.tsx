@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ReviewActionBar } from "@/components/review/review-action-bar";
+import { ReviewResultActions } from "@/components/review/review-result-actions";
 import { PracticeResultPicker } from "@/components/practice-result-picker";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/error-message";
-import { MISTAKE_LESSON_MAX_LENGTH } from "@/lib/question/mistake-cause";
 import { isReviewSource } from "@/lib/review-source";
-import { cn } from "@/lib/utils";
 import { frontendLogger } from "@/lib/frontend-logger";
+import type { MistakeCause } from "@/lib/question/mistake-cause";
 import type { ReviewConfidence } from "@/lib/review-schedule";
 import type { PracticeRecordResponse, PracticeResult } from "@/types/api";
 
@@ -32,41 +30,25 @@ interface PracticeResultCardProps {
     source?: 'practice' | 'review' | 'variant_review';
     variantToken?: string;
     durationSec?: number;
+    mistakeCause?: string | null;
+    mistakeLesson?: string | null;
+    onWrongChange?: (wrong: boolean) => void;
     onSaved?: (record: PracticeRecordResponse) => void;
     onBusyChange?: (busy: boolean) => void;
     disabled?: boolean;
 }
 
 /** 原题复习或举一反三结束后，由用户确认结果并保存。 */
-export function PracticeResultCard({ errorItemId, suggested, question, difficulty, userAnswer, answerImage, recognizedAnswer, notes, gradeReason, source = 'practice', variantToken, durationSec, onSaved, onBusyChange, disabled = false }: PracticeResultCardProps) {
+export function PracticeResultCard({ errorItemId, suggested, question, difficulty, userAnswer, answerImage, recognizedAnswer, notes, gradeReason, source = 'practice', variantToken, durationSec, mistakeCause, mistakeLesson, onWrongChange, onSaved, onBusyChange, disabled = false }: PracticeResultCardProps) {
     const { t } = useLanguage();
     const [result, setResult] = useState<PracticeResult | null>(suggested);
-    const [disputed, setDisputed] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
-    const [lesson, setLesson] = useState("");
-    const lessonId = useId();
     const [error, setError] = useState<string | null>(null);
     const review = isReviewSource(source);
 
-    // 提交后的指针或触屏悬停可能停留在原位置；判题失败时不以悬停底色暗示推荐结果。
-    const neutralReviewClass = suggested === null
-        ? 'hover:bg-background hover:text-foreground hover:border-foreground/30 dark:bg-background dark:hover:bg-background'
-        : undefined;
-    const confirmedCorrect = suggested === 'correct' || disputed;
-    const reviewOptions: { label: string; result: 'correct' | 'wrong'; confidence?: ReviewConfidence; primary?: boolean }[] = confirmedCorrect
-        ? [
-            { label: t.student.notSureYet, result: 'correct', confidence: 'unsure' },
-            { label: t.student.gotItNext, result: 'correct', confidence: 'sure', primary: true },
-        ] : suggested === 'wrong'
-            ? [{ label: t.student.seeTomorrow, result: 'wrong', primary: true }]
-            : [
-                { label: t.student.notCorrect, result: 'wrong' },
-                { label: t.student.notSureYet, result: 'correct', confidence: 'unsure' },
-                { label: t.student.gotIt, result: 'correct', confidence: 'sure' },
-            ];
     const lock = useRef(false);
-    const handleSave = async (chosen = result, confidence?: ReviewConfidence) => {
+    const handleSave = async (chosen = result, confidence?: ReviewConfidence, cause?: MistakeCause | null, lesson = "") => {
         if (!chosen || lock.current || saving || saved || disabled) return;
         lock.current = true;
         setSaving(true);
@@ -79,6 +61,7 @@ export function PracticeResultCard({ errorItemId, suggested, question, difficult
                 source,
                 ...(variantToken ? { variantToken } : {}),
                 ...(review && durationSec !== undefined ? { durationSec } : {}),
+                ...(review && chosen === 'wrong' && cause ? { mistakeCause: cause } : {}),
                 ...(review && chosen === 'wrong' && lesson.trim() ? { mistakeLesson: lesson.trim() } : {}),
                 ...(review && chosen === 'correct' ? { confidence: confidence ?? 'unsure' } : {}),
                 ...(onSaved ? { includeReviewPlan: true } : {}),
@@ -110,44 +93,9 @@ export function PracticeResultCard({ errorItemId, suggested, question, difficult
         }
     };
 
-    useEffect(() => {
-        if (!review || disabled || saving || saved) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            const target = event.target instanceof HTMLElement ? event.target : document.activeElement;
-            if (event.defaultPrevented || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-            if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return;
-            if (document.querySelector('[role="dialog"]') || !['1', '2', '3'].includes(event.key)) return;
-            const option = reviewOptions[Number(event.key) - 1];
-            if (!option) return;
-            event.preventDefault();
-            void handleSave(option.result, option.confidence);
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    });
-
-    if (review) return <ReviewActionBar label={t.student.selfAssessment} busy={saving}
-        className="space-y-3 lg:landscape:border-0 lg:landscape:pb-0">
-        <p className="text-center text-sm text-muted-foreground">{t.student.selfAssessment}</p>
-        {!confirmedCorrect && <details open={suggested === 'wrong' || undefined} className="rounded-md bg-muted/50 px-3">
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t.mistakeCause.lessonInput}</summary>
-            <div className="pb-3">
-                <label htmlFor={lessonId} className="sr-only">{t.mistakeCause.lessonInput}</label>
-                <Input id={lessonId} className="h-11" maxLength={MISTAKE_LESSON_MAX_LENGTH} value={lesson}
-                    disabled={disabled || saving || saved} onChange={event => setLesson(event.target.value)}
-                    placeholder={t.mistakeCause.lessonPlaceholder} />
-            </div>
-        </details>}
-        <div className={cn("grid gap-2", reviewOptions.length === 2 && "grid-cols-2", reviewOptions.length === 3 && "grid-cols-3")}>
-            {reviewOptions.map(option => <Button key={option.label}
-                className={cn("min-h-12 whitespace-normal px-2 text-xs sm:text-sm", neutralReviewClass)}
-                variant={option.primary ? 'default' : 'outline'} disabled={disabled || saving || saved}
-                onClick={() => void handleSave(option.result, option.confidence)}>{option.label}</Button>)}
-        </div>
-        {suggested === 'wrong' && !disputed && <Button variant="link" className="min-h-11" disabled={disabled || saving || saved}
-            onClick={() => setDisputed(true)}>{t.student.disputeGrade}</Button>}
-        {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
-    </ReviewActionBar>;
+    if (review) return <ReviewResultActions suggested={suggested} mistakeCause={mistakeCause}
+        mistakeLesson={mistakeLesson} disabled={disabled || saving || saved} busy={saving}
+        error={error} onWrongChange={onWrongChange} onSave={handleSave} />;
 
     return (
         <Card className={saved ? "border-green-500" : "border-primary/40"}>

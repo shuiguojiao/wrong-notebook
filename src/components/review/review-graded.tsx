@@ -28,16 +28,18 @@ interface ReviewGradedProps {
 /** 用户仍可在后台判题完成前自行对照并确认结果。 */
 export function ReviewGraded({ id, session, revision, disabled, active, onSaved, onBusyChange }: ReviewGradedProps) {
     const { t, language } = useLanguage();
+    const [selfAssessedWrong, setSelfAssessedWrong] = useState(false);
     const [showAnimation, setShowAnimation] = useState(false);
     const { item, variant, graded, grading } = session;
     if (!item) return null;
     const result = graded?.correct == null ? null : graded.correct ? 'correct' : 'wrong';
-    const emphasizeExplanation = result === 'wrong' && (item.mistakeCause === 'concept' || item.mistakeCause === 'method');
+    const wrong = result === 'wrong' || selfAssessedWrong;
+    const emphasizeExplanation = wrong && (item.mistakeCause === 'concept' || item.mistakeCause === 'method');
     const animation = language === 'en' ? item.svgAnimationEn : item.svgAnimation;
     const answerRows: AnswerCompareRow[] = [{ kind: 'mine', content: session.userAnswer, image: session.answerImage }];
     if (!variant) answerRows.push({ kind: 'previous', content: item.wrongAnswerText || t.review.noPreviousAnswer });
     answerRows.push({ kind: 'standard', content: item.answerText || t.review.noAnswer });
-    const explanation = <details className={emphasizeExplanation ? "mb-3 rounded-lg bg-primary/10 px-4" : "review-disclosure"}>
+    const explanation = <details open={wrong} className={emphasizeExplanation ? "mb-3 rounded-lg bg-primary/10 px-4" : "review-disclosure"}>
         <summary className={emphasizeExplanation ? "min-h-11 cursor-pointer py-3 font-semibold text-primary" : undefined}>
             {emphasizeExplanation ? t.mistakeCause.showAnalysis : t.practice.detailedAnalysis}
         </summary>
@@ -54,7 +56,7 @@ export function ReviewGraded({ id, session, revision, disabled, active, onSaved,
                 </h2>
                 {grading && <p className="mt-2 text-sm">{t.student.checkWhileWaiting}</p>}
             </section>
-            {emphasizeExplanation && <div className="pt-3">
+            {wrong && <div className="pt-3">
                 {explanation}
                 {animation && <Button variant="outline" className="mb-3 min-h-11" onClick={() => setShowAnimation(value => !value)}
                     aria-expanded={showAnimation}>{t.mistakeCause.watchAnimation}</Button>}
@@ -66,7 +68,7 @@ export function ReviewGraded({ id, session, revision, disabled, active, onSaved,
                 <summary>{t.handwriting.recognizedAnswer}</summary><MarkdownRenderer content={session.recognizedAnswer} />
             </details>}
             <div className="divide-y border-t">
-                {!emphasizeExplanation && explanation}
+                {!wrong && explanation}
                 <details className="review-disclosure">
                     <summary>{t.student.trySimilar}</summary>
                     <Link target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
@@ -75,7 +77,7 @@ export function ReviewGraded({ id, session, revision, disabled, active, onSaved,
             </div>
         </div>
         <PracticeResultCard key={revision} errorItemId={id} source={variant ? "variant_review" : "review"} variantToken={variant?.variantToken} difficulty="" disabled={disabled || !active}
-            suggested={result}
+            suggested={result} mistakeCause={item.mistakeCause} mistakeLesson={item.mistakeLesson} onWrongChange={setSelfAssessedWrong}
             question={{ questionText: '', answerText: '', analysis: '' }} userAnswer={session.userAnswer}
             answerImage={session.answerImage} recognizedAnswer={session.recognizedAnswer}
             durationSec={session.durationSec} notes={session.notes} gradeReason={graded?.reason || null} onSaved={onSaved} onBusyChange={onBusyChange} />
