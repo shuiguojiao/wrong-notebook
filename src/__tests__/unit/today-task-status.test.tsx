@@ -58,16 +58,18 @@ describe('今天任务状态卡', () => {
         await render(); await render();
         expect(mocks.toast).toHaveBeenCalledTimes(1); expect(mocks.data.unreadCount).toBe(1);
     });
-    it('识别与核对共用一张白纸卡，只有核对也显示', async () => {
+    it('识别与核对共用紧凑状态区，只有核对也显示', async () => {
         mocks.checks = 2;
         await render();
-        expect(container.querySelectorAll('[data-paper]')).toHaveLength(1);
+        expect(container.querySelectorAll('[data-testid="today-task-status"]')).toHaveLength(1);
+        expect(container.querySelector('[data-paper]')).toBeNull();
         expect(container.textContent).toContain('2 道题需要看一眼 · 去看看');
         await act(async () => container.querySelector('button')!.click());
         expect(mocks.push).toHaveBeenCalledWith('/checks');
         mocks.data = { tasks: [task('a', 'analyzing')], activeCount: 1, unreadCount: 0 };
         await render();
-        expect(container.querySelectorAll('[data-paper]')).toHaveLength(1);
+        expect(container.querySelectorAll('[data-testid="today-task-status"]')).toHaveLength(1);
+        expect(container.querySelector('[data-paper]')).toBeNull();
         expect(container.textContent).toContain('识别中 1 道');
     });
     it('批次按题数汇总，分题中不伪造题数', async () => {

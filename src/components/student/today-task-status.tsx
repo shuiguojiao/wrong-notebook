@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckEntry } from "@/components/checks/check-entry";
-import { PaperCard } from "@/components/student/paper-card";
 import { TaskPanel } from "@/components/tasks/task-panel";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -47,7 +46,7 @@ export function TodayTaskStatus() {
     // 后台任务 store 只保留未关闭的任务，完成后的结果也需要能打开。
     const tasksNeedAttention = tasks.length > 0;
     if (!hasImports && !tasksNeedAttention && !error && !checks?.total && !exams.attempts.length && !exams.error) return null;
-    return <PaperCard aria-label={t.backgroundTasks.title} data-testid="today-task-status"><div className="divide-y">
+    return <section aria-label={t.backgroundTasks.title} data-testid="today-task-status" className="text-sm"><div className="divide-y">
         {(hasImports || error) && <Link href="/import-tasks" data-testid="import-tasks-entry" className="flex min-h-11 flex-col justify-center gap-1 rounded-md px-2 hover:bg-muted">
             <span role="status">
                 {activeCount > 0 ? t.student.recognizingCount.replace("{count}", String(activeCount)) : splitting ? t.importBatch.phase.splitting : t.importTasks.entry}
@@ -61,5 +60,5 @@ export function TodayTaskStatus() {
         {exams.error && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">{t.examAnswering.statusLoadFailed}</p>}
         <CheckEntry count={checks?.total ?? 0} compact />
         {open && <TaskPanel open={open} onOpenChange={setOpen} />}
-    </div></PaperCard>;
+    </div></section>;
 }

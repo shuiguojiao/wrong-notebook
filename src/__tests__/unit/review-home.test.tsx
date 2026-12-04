@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/hooks/use-stats-data', () => ({ useStatsData: () => ({ data: null, loading: false, error: false }) }));
 vi.mock('@/lib/api-client', () => ({ apiClient: { get: (url: string, ...args: unknown[]) => url === '/api/checks/pending' ? Promise.resolve({ total: 0, items: [] }) : mocks.get(url, ...args) } }));
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { name: '小林' } } }) }));
-vi.mock('@/components/student/today-task-status', () => ({ TodayTaskStatus: () => null }));
+vi.mock('@/components/student/today-task-status', () => ({ TodayTaskStatus: () => <div data-testid="today-task-status" /> }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 let root: Root;
 let container: HTMLDivElement;
@@ -128,6 +128,19 @@ describe('复习首页', () => {
         expect(container.querySelector('details')?.open).toBe(false);
         await act(async () => toggle.click());
         expect(container.querySelector('details')?.open).toBe(true);
+    });
+    it('明日用时与紧凑状态紧跟复习卡，不再夹入奖励组件', async () => {
+        await render();
+        const card = container.querySelector('section[aria-label="今天要复习"]')!.closest('[data-paper]')!;
+        expect(card.nextElementSibling?.textContent).toBe('明天约 18 分钟');
+        expect(card.nextElementSibling?.nextElementSibling?.getAttribute('data-testid')).toBe('today-task-status');
+    });
+    it('全部完成时只显示完成卡，不重复展示已完成科目卡', async () => {
+        queueOnce({ ...budget, items: [], todayReviewed: 2, reviewedSubjects: [{ subjectId: 'math', subjectName: '数学', count: 2 }] });
+        await render();
+        expect(container.querySelector('section[aria-label="今天要复习"]')).toBeNull();
+        expect(container.textContent).toContain('今天的错题清空啦');
+        expect(container.querySelectorAll('[data-stamp="done"]')).toHaveLength(1);
     });
     it('没有到期题时不显示题量、科目标签或开始按钮', async () => {
         queueOnce({ ...budget, items: [] }); await render();

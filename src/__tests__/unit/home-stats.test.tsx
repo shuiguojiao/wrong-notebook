@@ -8,6 +8,7 @@ import { TimeZoneProvider } from "@/contexts/TimeZoneContext";
 import type { StudentProgress, StudentSticker } from "@/lib/student-progress";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), progress: vi.fn(), search: "" }));
+vi.mock('@/lib/hooks/use-upload-queue', () => ({ useUploadQueue: () => ({ items: [] }) }));
 vi.mock('@/lib/hooks/use-rewards', () => ({ useRewards: () => ({ data: null, loading: false, error: false, reload: vi.fn() }) }));
 vi.mock('@/lib/hooks/use-stats-data', () => ({ useStatsData: mocks.progress }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: mocks.get } }));
@@ -37,7 +38,7 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("今天首页", () => {
-    it("印章在问候右侧，周贴纸排在便签和状态清单之后、录入之前", async () => {
+    it("印章在问候右侧，周贴纸收进本周收获，窄屏在预览之前、录入之前", async () => {
         const sticker: StudentSticker = { key: 'math', name: '方程', subjectId: 'math', subjectName: '数学', subjectKey: 'math', tagSet: 'default', state: 'earned', itemIds: ['a'], total: 1, remaining: 0, earnedDay: '2026-11-10' };
         const data: StudentProgress = { stickers: [sticker], earned: 1, leaveDays: [], weeklyNew: [sticker], streak: 3, reviewedToday: false, day: '2026-11-10', items: {} };
         mocks.progress.mockReturnValue({ data, loading: false, error: false });
@@ -48,17 +49,20 @@ describe("今天首页", () => {
         expect(header.querySelector('[data-stamp="streak"]')?.getAttribute('aria-label')).toBe('连续 3 天');
         expect(header.querySelector('[title]')?.getAttribute('title')).toBe('今天复习后继续');
         expect(header.querySelector('[data-paper]')).toBeNull();
+        expect(container.querySelector('section[aria-label="这周新收获"]')).toBeNull();
+        const harvest = container.querySelector('[data-testid="week-harvest"]')!;
+        await act(async () => harvest.querySelector('button')!.click());
         const weekly = container.querySelector('section[aria-label="这周新收获"]')!;
         expect(weekly.querySelector('[data-state="earned"]')).not.toBeNull();
         expect(weekly.querySelector('a')?.getAttribute('href')).toBe('/collection');
-        expect(weekly.parentElement?.className).toContain('lg:row-start-3');
+        expect(harvest.parentElement?.className).toContain('lg:row-start-2');
         const note = container.querySelector('section[aria-label="今天要复习"]')!;
         const questions = container.querySelector('#today-questions')!;
         const entry = container.querySelector('section[aria-label="又错了新题？"]')!;
         expect(note.compareDocumentPosition(weekly) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(questions.compareDocumentPosition(weekly) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(weekly.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(weekly.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(entry.closest('.lg\\:row-start-4')).not.toBeNull();
+        expect(entry.closest('.lg\\:row-start-3')).not.toBeNull();
     });
     it("进度加载隐藏奖励，失败可重试且不阻挡开始复习", async () => {
         mocks.progress.mockReturnValue({ data: null, loading: true, error: false });
@@ -74,7 +78,7 @@ describe("今天首页", () => {
         await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === '重新加载')!.click());
         expect(reload).toHaveBeenCalledOnce();
     });
-    it("任务区使用与概览和会话一致的队列估时，录入共用工作区后置常驻", async () => {
+    it("任务区使用与概览和会话一致的队列估时，录入工作区后置并默认收起", async () => {
         await render();
         expect(mocks.get.mock.calls.map(([url]) => url)).toEqual(['/api/notebooks', '/api/review/due?format=overview']);
         expect(container.querySelector('h1')?.textContent).toBe('小林，今天 4 分钟 搞定');
@@ -103,8 +107,12 @@ describe("今天首页", () => {
         await act(async () => container.querySelector('button')!.click());
         expect(container.querySelector('h1')?.textContent).toContain('4 分钟');
     });
-    it("录入直接显示共用工作区，保留目标错题本，重渲染不重建实例", async () => {
+    it("录入按需展开共用工作区，保留目标错题本，重渲染不重建实例", async () => {
         mocks.search = 'notebook=math'; await render();
+        const toggle = container.querySelector<HTMLButtonElement>('[data-testid="today-entry-toggle"]')!;
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        await act(async () => toggle.click());
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
         const workspace = container.querySelector('[data-testid="workspace"]')!;
         expect(workspace.getAttribute('data-notebook')).toBe('math');
         expect(workspace.textContent).toBe('数学本');

@@ -5,6 +5,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 
         await page.setViewportSize(viewport);
         await scenario.login(page);
         await page.goto('/');
+        await expect(page.getByTestId('today-entry-toggle')).toHaveAttribute('aria-expanded', 'false');
         const nav = page.getByTestId('student-navigation');
         const tabs = nav.locator('div a');
         await expect(tabs).toHaveText(['今天', '错题本', '收集册', '我的']);
@@ -14,6 +15,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 
             expect(rail!.width).toBe(88);
             expect((await page.locator('main').boundingBox())!.x).toBeGreaterThanOrEqual(88);
             await nav.getByRole('link', { name: '拍照', exact: true }).click();
+            await expect(page.getByTestId('today-entry-toggle')).toHaveAttribute('aria-expanded', 'true');
             await expect(page.getByTestId('entry-sources')).toBeFocused();
         } else {
             await expect(nav.getByRole('link', { name: '拍照', exact: true })).toBeHidden();

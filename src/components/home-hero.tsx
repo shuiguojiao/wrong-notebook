@@ -13,12 +13,10 @@ interface HomeHeroProps {
     data?: ReviewQueueResponse;
     loading?: boolean;
     streak?: ReactNode;
-    balance?: ReactNode;
-    week?: ReactNode;
 }
 
 /** 日期遵循应用时区，加载时不把未知题量当作零。 */
-export function HomeHero({ data, loading = true, streak, balance, week }: HomeHeroProps) {
+export function HomeHero({ data, loading = true, streak }: HomeHeroProps) {
     const { t, language } = useLanguage();
     const { timeZone } = useTimeZone();
     const { data: session } = useSession();
@@ -38,9 +36,7 @@ export function HomeHero({ data, loading = true, streak, balance, week }: HomeHe
                 {data ? <h1 className="text-balance font-title text-3xl leading-snug sm:text-4xl">
                     {data.items.length ? <>{before}<Highlighter>{Math.ceil(data.estimatedMinutes)}{t.student.minuteUnit}</Highlighter>{after}</> : t.student.noReviewToday}
                 </h1> : loading ? <StudentSkeleton variant="block" className="max-w-md" /> : <h1 className="text-3xl">{t.nav.home}</h1>}
-                {balance}
             </div>
-            {week}
         </div>
         {streak}
     </header>;

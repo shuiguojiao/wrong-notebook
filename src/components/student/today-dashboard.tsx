@@ -7,11 +7,9 @@ import { ReviewCompletedCard } from "@/components/review/review-completed-card";
 import { ReviewHomeCard } from "@/components/review/review-home-card";
 import { ReviewQuestionList } from "@/components/review/review-question-list";
 import { NetworkNotice } from "@/components/student/network-notice";
-import { BraveCard } from "@/components/student/brave-card";
-import { ProgressRewards, StreakReward } from "@/components/student/progress-rewards";
+import { StreakReward } from "@/components/student/progress-rewards";
 import { StudentSkeleton } from "@/components/student/student-skeleton";
-import { TodayJournal } from "@/components/student/today-journal";
-import { TodayRewards } from "@/components/student/today-rewards";
+import { WeekHarvest } from "@/components/student/week-harvest";
 import { TodayEntry } from "@/components/student/today-entry";
 import { TodayTaskStatus } from "@/components/student/today-task-status";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -59,31 +57,31 @@ export function TodayDashboard({ notebookId, photoEntry = false, showEntry = tru
     const questionsRef = useRef<HTMLDivElement>(null);
     const target = notebooks.find(notebook => notebook.id === notebookId);
     return <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8">
-        <div className="space-y-6 lg:col-start-1 lg:row-span-4 lg:row-start-1">
-            <HomeHero data={data} loading={status === "loading"} streak={rewards && <StreakReward data={rewards} summary={!beans.loading && !beans.error ? beans.data : null} />} balance={<TodayRewards rewards={beans} variant="balance" />} week={<TodayRewards rewards={beans} variant="week" />} />
-            {beans.data?.enabled && !beans.loading && !beans.error && <TodayJournal weekStart={beans.data.week.start} />}
+        <div className="space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <HomeHero data={data} loading={status === "loading"} streak={rewards && <StreakReward data={rewards} summary={!beans.loading && !beans.error ? beans.data : null} />} />
             {status === "loading" && <StudentSkeleton variant="block" className="h-60" />}
             {status === "error" && <NetworkNotice onRetry={retry} />}
             {completed > 0 && <p role="status" className="text-sm text-muted-foreground">{t.review.progressKept.replace("{count}", String(completed))}</p>}
             {backlogHint && <p role="status" className="text-sm text-muted-foreground">{t.review.backlogHint}</p>}
-            {data && <>
-                {(data.items.length > 0 || !!data.reviewedSubjects?.length) && <ReviewHomeCard items={data.items} reviewedSubjects={data.reviewedSubjects} questionsOpen={questionsOpen} onViewQuestions={wide ? () => {
-                    setQuestionsOpen(!questionsOpen);
-                    questionsRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
-                } : undefined} />}
-                <BraveCard rewards={beans} />
-                {!data.items.length && (data.todayReviewed > 0 ? <ReviewCompletedCard answeredCount={data.todayReviewed} dayKey={data.dayKey} durationSec={data.todayDurationSec} /> : <EmptyState variant="student" icon={CalendarCheck} title={t.review.empty} description={t.review.emptyHint} />)}
-                <p className="text-sm text-muted-foreground">{t.review.tomorrowMinutes.replace("{minutes}", String(Math.ceil(data.tomorrowMinutes)))}</p>
-            </>}
+            <div className="space-y-3">
+                {data && <>
+                    {data.items.length > 0 && <ReviewHomeCard items={data.items} reviewedSubjects={data.reviewedSubjects} questionsOpen={questionsOpen} onViewQuestions={wide ? () => {
+                        setQuestionsOpen(!questionsOpen);
+                        questionsRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+                    } : undefined} />}
+                    {!data.items.length && (data.todayReviewed > 0 ? <ReviewCompletedCard answeredCount={data.todayReviewed} dayKey={data.dayKey} durationSec={data.todayDurationSec} /> : <EmptyState variant="student" icon={CalendarCheck} title={t.review.empty} description={t.review.emptyHint} />)}
+                    <p className="text-sm text-muted-foreground">{t.review.tomorrowMinutes.replace("{minutes}", String(Math.ceil(data.tomorrowMinutes)))}</p>
+                </>}
+                <TodayTaskStatus />
+            </div>
         </div>
-        <div className="empty:hidden lg:col-start-2 lg:row-start-2"><TodayTaskStatus /></div>
+        <div className="empty:hidden lg:col-start-2 lg:row-start-2">
+            {progress.error && <NetworkNotice onRetry={progress.reload} />}
+            <WeekHarvest rewards={beans} progress={rewards} />
+        </div>
         <div ref={questionsRef} className="empty:hidden lg:col-start-2 lg:row-start-1">
             {data && data.items.length > 0 && <ReviewQuestionList items={data.items} open={questionsOpen} onOpenChange={setQuestionsOpen} previewLimit={6} />}
         </div>
-        <div className="empty:hidden lg:col-start-2 lg:row-start-3">
-            {progress.error && <NetworkNotice onRetry={progress.reload} />}
-            <ProgressRewards summary={!beans.loading && !beans.error ? beans.data : null} data={rewards} recentBadges={!beans.loading && !beans.error ? beans.data?.recentBadges : []} enabled={beans.data?.enabled !== false} />
-        </div>
-        {showEntry && <div className="empty:hidden lg:col-start-2 lg:row-start-4"><TodayEntry key={notebookId || "home"} notebookId={notebookId} notebookName={target?.name} photoEntry={photoEntry} /></div>}
+        {showEntry && <div className="empty:hidden lg:col-span-2 lg:row-start-3"><TodayEntry key={notebookId || "home"} notebookId={notebookId} notebookName={target?.name} photoEntry={photoEntry} /></div>}
     </div>;
 }

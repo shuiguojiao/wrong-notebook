@@ -16,6 +16,12 @@ for (const ui of ['notebook', 'simple']) {
                 await scenario.login(page);
                 for (const path of [`/?notebook=${scenario.book.id}`, `/notebooks/${scenario.book.id}/add`]) {
                     await page.goto(path);
+                    if (path.startsWith('/?')) {
+                        const toggle = page.getByTestId('today-entry-toggle');
+                        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+                        await toggle.click();
+                        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+                    }
                     const sources = page.getByTestId('entry-sources');
                     await expect(sources).toBeVisible();
                     const row = page.getByTestId(device.touch ? 'entry-touch-sources' : 'entry-desktop-sources');

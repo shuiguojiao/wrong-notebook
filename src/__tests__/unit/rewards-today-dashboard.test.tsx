@@ -10,7 +10,7 @@ import { computeStudentProgress } from '@/lib/student-progress';
 const mocks = vi.hoisted(() => ({ get: vi.fn(), enabled: true }));
 vi.mock('@/lib/api-client', () => ({ apiClient: { get: mocks.get } }));
 vi.mock('@/lib/hooks/use-today-review', () => ({ useTodayReview: () => ({ status: 'ready', notebooks: [], completed: 0 }) }));
-vi.mock('@/components/home-hero', () => ({ HomeHero: ({ streak, balance, week }: { streak: ReactNode; balance: ReactNode; week: ReactNode }) => <header>{streak}{balance}{week}</header> }));
+vi.mock('@/components/home-hero', () => ({ HomeHero: ({ streak }: { streak: ReactNode }) => <header>{streak}</header> }));
 vi.mock('@/components/student/today-task-status', () => ({ TodayTaskStatus: () => null }));
 vi.mock('@/components/student/today-entry', () => ({ TodayEntry: () => null }));
 const progress = computeStudentProgress([], .5, new Date('2026-11-11T04:00:00Z'), 'Asia/Shanghai');

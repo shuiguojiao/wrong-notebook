@@ -66,6 +66,7 @@ test('做错的题按计划出现在今日复习中，首页显示今天要复�
         await page.goto('/');
         await expect(page.getByRole('heading', { name: '今天要复习', exact: true })).toBeVisible({ timeout: 15000 });
         await expect(page.getByRole('link', { name: '开始复习' })).toBeVisible();
+        await expect(page.getByTestId('today-entry-toggle')).toHaveAttribute('aria-expanded', 'false');
         await page.goto('/review');
         await expect(page.getByRole('link', { name: '回今天', exact: true })).toBeVisible();
         const list = page.locator('#today-questions');
@@ -414,3 +415,42 @@ test('iPad 打字作答写在米白横线纸上，符号键插入光标处并按
     await expect(page.getByRole('tablist', { name: '作答方式' }).getByRole('tab', { name: '打字', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('这门课上次用的打字，这次也先打字')).toBeVisible();
 });
+
+for (const viewport of [{ width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    test(`今天首屏以复习为主，奖励折叠且录入在最后（${viewport.width}）`, async ({ page, scenario }) => {
+        await page.setViewportSize(viewport);
+        await scenario.login(page);
+        await mockReview(page);
+        await page.route('**/api/rewards/summary', route => route.fulfill({ json: {
+            enabled: true, balance: 120, brave: null, recentBadges: [],
+            leave: { held: 0, max: 2, usedDay: null, earnedDay: null }, lastStreak: null,
+            week: { start: '2026-11-09', completedDays: ['2026-11-09'], goalDays: 4 },
+            today: { day: '2026-11-11', points: 0, entries: [] }, weekly: { reached: false, box: null },
+        } }));
+        await page.route('**/api/rewards/week?*', route => route.fulfill({ json: { empty: true } }));
+        await page.goto('/');
+        const review = page.getByRole('region', { name: '今天要复习', exact: true });
+        await expect(review.getByRole('link', { name: '开始复习', exact: true })).toBeVisible();
+        const harvest = page.getByTestId('week-harvest');
+        await expect(harvest.locator(':scope > button')).toHaveAttribute('aria-expanded', 'false');
+        await expect(harvest).toContainText('能量豆 120 · 本周 1/4 天');
+        await expect(page.locator('header a[aria-label="能量豆 120 颗"]')).toHaveCount(0);
+        const entry = page.getByTestId('today-entry-toggle');
+        await expect(entry).toHaveAttribute('aria-expanded', 'false');
+        const preview = page.locator('#today-questions');
+        const reviewBox = (await review.boundingBox())!;
+        const previewBox = (await preview.boundingBox())!;
+        const harvestBox = (await harvest.boundingBox())!;
+        const entryBox = (await entry.boundingBox())!;
+        if (viewport.width >= 1024) {
+            expect(previewBox.x).toBeGreaterThan(reviewBox.x + reviewBox.width);
+            expect(harvestBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height);
+        } else {
+            expect(harvestBox.y).toBeGreaterThan(reviewBox.y + reviewBox.height);
+            expect(previewBox.y).toBeGreaterThan(harvestBox.y);
+        }
+        expect(entryBox.y).toBeGreaterThanOrEqual(Math.max(previewBox.y + previewBox.height, harvestBox.y + harvestBox.height));
+        await entry.click();
+        await expect(page.getByTestId('entry-sources')).toBeVisible();
+    });
+}
