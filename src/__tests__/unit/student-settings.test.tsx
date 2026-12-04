@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { SettingsDialog } from '@/components/settings-dialog';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 
@@ -17,7 +18,7 @@ vi.mock('@/components/settings/ai-consent-setting', () => ({ AiConsentSetting: (
 vi.mock('@/components/settings/my-ai-usage', () => ({ MyAiUsage: () => null }));
 let root: Root;
 let container: HTMLDivElement;
-let scroll: ReturnType<typeof vi.fn>;
+let scroll: Mock<(arg?: boolean | ScrollIntoViewOptions) => void>;
 async function render() {
     await act(async () => root.render(<LanguageProvider><SettingsDialog trigger={<button>设置</button>} /></LanguageProvider>));
 }
@@ -36,7 +37,7 @@ beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     localStorage.setItem('app-language', 'zh');
     window.history.replaceState(null, '', '/me');
-    scroll = vi.fn();
+    scroll = vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
     vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(scroll);
     container = document.createElement('div'); document.body.appendChild(container); root = createRoot(container);
 });
