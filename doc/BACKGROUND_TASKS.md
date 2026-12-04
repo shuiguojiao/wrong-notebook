@@ -14,7 +14,7 @@
 | SVG 动画讲解 | `POST /api/error-items/:id/svg-animation` | `error-item:<id>:svg-animation:<语言>` |
 | 讲解稿 | `POST /api/error-items/:id/svg-animation/narration` | `error-item:<id>:svg-narration:<语言>` |
 | 云端语音 | `POST /api/tts/batch`（带错题 id 时） | `error-item:<id>:tts-voice:<语言>` |
-| GeoGebra 演示 | `POST /api/error-items/:id/geogebra` | `error-item:<id>:geogebra` |
+| 动态演示 | `POST /api/error-items/:id/geogebra` | `error-item:<id>:geogebra` |
 | 再练一道 | `POST /api/practice/generate` | `error-item:<id>:practice` |
 | 变式题预生成（卡片内提示） | `POST /api/practice/generate`（`mode=variant_review`） | `error-item:<id>:variant_review` |
 | 试卷单题重新生成 | `POST /api/exams/:id/questions/:questionId/regenerate` | `exam-question:<id>:regenerate` |

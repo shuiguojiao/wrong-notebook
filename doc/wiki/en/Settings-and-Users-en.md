@@ -11,7 +11,7 @@ On phones, tabs show icons while retaining screen-reader names such as General a
 | Review before import | When on, review before saving; useful when every question must be checked |
 | Grade recognition for new questions | Fixed mode by default: use the chosen grade and semester, or the current account grade if unset; AI recognition is also available |
 | SVG animated explanations | On |
-| GeoGebra interactive demos | Off |
+| Interactive demo (GeoGebra) | Off |
 | Duplicate similarity threshold | 90%; a question is a duplicate when the similarity is strictly greater |
 | Mastered threshold | 50%; a question counts as mastered once its mastery probability reaches it |
 
@@ -75,7 +75,7 @@ New sign-ups are off by default, so strangers cannot register and use up your AI
 
 To keep children from using up your API quota by regenerating explanations and questions, admins can set "Daily AI Limit per User" under "Settings → User Management". The user list also shows how many AI actions each person has used today.
 
-- Counted actions are the AI features a user starts: recognizing questions, re-solving, generating and grading One more like this questions, figures, LaTeX fixes, GeoGebra, animated explanations (including narration scripts), re-tagging and exam papers. Each action counts once; a whole exam paper or re-tagging a whole notebook also counts once. An answer that matches the reference exactly is marked without the AI and does not count; cloud voice synthesis uses the speech provider's quota and does not count either.
+- Counted actions are the AI features a user starts: recognizing questions, re-solving, generating and grading One more like this questions, figures, LaTeX fixes, interactive demos, animated explanations (including narration scripts), re-tagging and exam papers. Each action counts once; a whole exam paper or re-tagging a whole notebook also counts once. An answer that matches the reference exactly is marked without the AI and does not count; cloud voice synthesis uses the speech provider's quota and does not count either.
 - Mastery evaluation that runs automatically in the background is not counted.
 - 0 means unlimited (the default); admins are not limited. The environment variable `AI_DAILY_LIMIT` sets the default; a value saved on the web page takes precedence.
 - Counts reset at midnight in the application time zone. Once the limit is reached, AI features show "You have used up today's AI allowance".

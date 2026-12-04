@@ -12,6 +12,7 @@ import { AnswerCard } from "./answer-card";
 import { DetailActionBar } from "./detail-action-bar";
 import { DetailMenu } from "./detail-menu";
 import { EditMode } from "./edit-mode";
+import { ExplainDialog } from "./explain-dialog";
 import { GeneratedContent } from "./generated-content";
 import { QuestionCard, sourceCaption } from "./question-card";
 import { ReviewSummary } from "./review-summary";
@@ -49,14 +50,16 @@ export function DetailContent(props: DetailContentProps) {
                     <Button asChild variant="ghost" size="icon" className="size-11"><Link href={item.subjectId ? `/notebooks/${item.subjectId}` : "/notebooks"} aria-label={t.common.back}><ArrowLeft className="size-5" aria-hidden="true" /></Link></Button>
                     <p className="min-w-0 break-words text-sm"><Link className="underline-offset-4 hover:underline" href={item.subjectId ? `/notebooks/${item.subjectId}` : "/notebooks"}>{item.subject?.name || t.nav.notebooks}</Link>{tags[0] && <><span aria-hidden="true"> › </span>{tags[0]}</>}</p>
                 </div>
-                <DetailMenu item={item} onEdit={() => setEditing(true)} onUpdate={onUpdate} reload={reload} onDeleted={onDeleted} svgEnabled={props.svgEnabled} geogebraEnabled={props.geogebraEnabled} />
+                <DetailMenu item={item} onEdit={() => setEditing(true)} onUpdate={onUpdate} reload={reload} onDeleted={onDeleted} />
             </header>}
             {editing ? <EditMode item={item} educationStage={educationStage} saveFields={saveFields} onUpdate={onUpdate} onClose={closeEdit} /> : <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <div className="min-w-0 space-y-4">
                     <PaperCard className="[&>div:last-child]:space-y-6">
                         <QuestionCard item={item} />
                         <AnswerCard item={item} />
-                        <AnalysisTabs item={item} saveFields={saveFields} />
+                        <AnalysisTabs item={item} saveFields={saveFields} explainAction={
+                            <ExplainDialog item={item} svgEnabled={props.svgEnabled} geogebraEnabled={props.geogebraEnabled} onUpdate={onUpdate} />
+                        } />
                     </PaperCard>
                     <GeneratedContent item={item} svgEnabled={props.svgEnabled} geogebraEnabled={props.geogebraEnabled} onUpdate={onUpdate} />
                 </div>

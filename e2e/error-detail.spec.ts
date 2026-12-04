@@ -112,3 +112,31 @@ for (const fileName of [null, '试卷.pdf']) {
         await expect(dialog).toHaveCount(0);
     });
 }
+
+test('从解析区打开讲解，切换动画与动态演示，菜单仅保留维护动作', async ({ page, scenario }) => {
+    await scenario.db.user.update({ where: { id: scenario.user.id }, data: { enableSvgAnimation: true, enableGeogebra: true } });
+    const item = await scenario.db.errorItem.create({ data: {
+        userId: scenario.user.id, subjectId: scenario.book.id, questionText: '讲解入口测试', analysis: '原有解析', originalImageUrl: '',
+    } });
+    await scenario.login(page);
+    await page.goto(`/error-items/${item.id}`);
+    const explain = page.getByRole('button', { name: '看讲解', exact: true });
+    await expect(explain).toBeVisible();
+    const size = await explain.boundingBox();
+    expect(size!.height).toBeGreaterThanOrEqual(44);
+    expect(size!.width).toBeGreaterThanOrEqual(44);
+    await explain.click();
+    const dialog = page.getByRole('dialog', { name: '看讲解', exact: true });
+    await expect(dialog.getByRole('tab', { name: '动画讲解', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(dialog.getByRole('button', { name: '生成动画讲解', exact: true })).toBeVisible();
+    await dialog.getByRole('tab', { name: '动态演示', exact: true }).click();
+    await expect(dialog.getByRole('button', { name: '生成演示', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(explain).toBeFocused();
+    await page.getByRole('button', { name: '更多', exact: true }).click();
+    await expect(page.getByRole('menuitem', { name: /动画讲解|动态演示/ })).toHaveCount(0);
+    await expect(page.getByText('题目有问题？让 AI 重做', { exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: '编辑题目', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+});

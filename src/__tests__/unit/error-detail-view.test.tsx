@@ -79,17 +79,16 @@ describe('错题详情阅读界面', () => {
         await render(<GeneratedContent item={{ ...item, svgAnimation: '<svg/>' }} svgEnabled geogebraEnabled={false} onUpdate={vi.fn()} />);
         expect(container.textContent).toBe('已生成动画');
     });
-    it('更多菜单保留全部入口并标记危险删除，开关隐藏相应 AI 入口', async () => {
+    it('更多菜单保留编辑与 AI 重做并标记危险删除，讲解移出菜单', async () => {
         const props = { item, onEdit: vi.fn(), onUpdate: vi.fn(), reload: async () => undefined, onDeleted: vi.fn() };
-        await render(<DetailMenu {...props} svgEnabled geogebraEnabled />);
+        await render(<DetailMenu {...props} />);
         const labels = [...container.querySelectorAll('nav button')].map(button => button.textContent);
-        expect(labels).toEqual(['编辑题目', '替换原题图片', '重新生成解答', '重新识别知识点', '重新生成配图', '动画讲解', 'GeoGebra 演示', '复制题号', '报告问题', '删除']);
-        expect([...container.querySelectorAll('[data-separator="true"]')].map(button => button.textContent)).toEqual(['重新生成解答', '动画讲解', '复制题号']);
-        expect([...container.querySelectorAll('[data-group]')].map(button => button.getAttribute('data-group'))).toEqual(['让 AI 重做', '讲解']);
+        expect(labels).toEqual(['编辑题目', '替换原题图片', '重新生成解答', '重新识别知识点', '重新生成配图', '复制题号', '报告问题', '删除']);
+        expect([...container.querySelectorAll('[data-separator="true"]')].map(button => button.textContent)).toEqual(['重新生成解答', '复制题号']);
+        expect([...container.querySelectorAll('[data-group]')].map(button => button.getAttribute('data-group'))).toEqual(['题目有问题？让 AI 重做']);
         expect(container.querySelector('button[data-destructive="true"]')!.textContent).toBe('删除');
         await act(async () => container.querySelector<HTMLButtonElement>('nav button')!.click());
         expect(props.onEdit).toHaveBeenCalledOnce();
-        await render(<DetailMenu {...props} svgEnabled={false} geogebraEnabled={false} />);
         expect(container.querySelectorAll('nav button')).toHaveLength(8);
     });
     it.each([
@@ -97,11 +96,11 @@ describe('错题详情阅读界面', () => {
         ['错误公式 $\\unknowncommand{x}$', true],
         ['未配对公式 $x', true],
     ])('仅检测到公式问题才提供修复入口 %s', async (questionText, visible) => {
-        await render(<DetailMenu item={{ ...item, questionText }} onEdit={vi.fn()} onUpdate={vi.fn()} reload={async () => undefined} onDeleted={vi.fn()} svgEnabled={false} geogebraEnabled />);
+        await render(<DetailMenu item={{ ...item, questionText }} onEdit={vi.fn()} onUpdate={vi.fn()} reload={async () => undefined} onDeleted={vi.fn()} />);
         const labels = [...container.querySelectorAll('nav button')].map(button => button.textContent);
         expect(labels.includes('修复 LaTeX')).toBe(visible);
-        expect(container.querySelector('[data-group="讲解"]')?.textContent).toBe('GeoGebra 演示');
-        expect(container.querySelectorAll('[data-separator="true"]')).toHaveLength(3);
+        expect(container.querySelector('[data-group="讲解"]')).toBeNull();
+        expect(container.querySelectorAll('[data-separator="true"]')).toHaveLength(2);
     });
     it('错因短字段显示贴纸，长分析保留正文，长错误类型不做贴纸', async () => {
         const mistakeAnalysis = '完整错因分析。'.repeat(60);
@@ -137,15 +136,15 @@ describe('错题详情阅读界面', () => {
         expect(container.querySelector('img')).toBeNull();
         expect(container.querySelector('[data-correct="true"]')).toBeNull();
     });
-    it.each(['admin', 'user'])('%s 账号保留编辑、报告与删除入口，能力开关独立生效', async role => {
+    it.each(['admin', 'user'])('%s 账号保留编辑、报告与删除入口，菜单不再包含讲解', async role => {
         await render(<SessionProvider session={{ user: { id: 'u1', role }, expires: '2099-01-01' }} refetchOnWindowFocus={false}>
-            <DetailMenu item={item} onEdit={vi.fn()} onUpdate={vi.fn()} reload={async () => undefined} onDeleted={vi.fn()} svgEnabled geogebraEnabled={false} />
+            <DetailMenu item={item} onEdit={vi.fn()} onUpdate={vi.fn()} reload={async () => undefined} onDeleted={vi.fn()} />
         </SessionProvider>);
         const labels = [...container.querySelectorAll('nav button')].map(button => button.textContent);
         expect(labels).toContain('编辑题目');
         expect(labels).toContain('报告问题');
-        expect(labels).toContain('动画讲解');
-        expect(labels).not.toContain('GeoGebra 演示');
+        expect(labels).not.toContain('动画讲解');
+        expect(labels).not.toContain('动态演示');
         expect(labels.at(-1)).toBe('删除');
     });
 });

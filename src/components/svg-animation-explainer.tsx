@@ -25,6 +25,8 @@ interface SvgAnimationExplainerProps {
     svgAnimation: string | null | undefined;
     /** 另一语言是否已有动画（当前语言未生成时提示切换语言查看） */
     hasOtherLanguage?: boolean;
+    /** 切到其他讲解面板时卸载播放器，停止隐藏画面及语音，保留生成状态。 */
+    active?: boolean;
     /** 生成或删除后回调该语言的新动画（删除后为 null） */
     onChange: (language: Language, svgAnimation: string | null) => void;
 }
@@ -34,7 +36,7 @@ interface SvgAnimationExplainerProps {
  * 未生成时显示生成入口；已生成时可播放/暂停、拖动进度、重新生成和删除（删除需二次确认，只删除当前语言的动画）。
  * 已有动画可单独补写或重写语音讲解稿，画面不变；使用云端语音时可重新生成讲解语音。
  */
-export function SvgAnimationExplainer({ errorItemId, svgAnimation, hasOtherLanguage, onChange }: SvgAnimationExplainerProps) {
+export function SvgAnimationExplainer({ errorItemId, svgAnimation, hasOtherLanguage, active = true, onChange }: SvgAnimationExplainerProps) {
     const { t, language } = useLanguage();
     const [generating, setGenerating] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -194,7 +196,7 @@ export function SvgAnimationExplainer({ errorItemId, svgAnimation, hasOtherLangu
             </div>
             {error && <p className="px-3 pt-2 text-xs text-destructive">{error}</p>}
             <div className="p-2 sm:p-3">
-                <SvgAnimationPlayer svg={svgAnimation} errorItemId={errorItemId} />
+                {active && <SvgAnimationPlayer svg={svgAnimation} errorItemId={errorItemId} />}
             </div>
         </div>
     );

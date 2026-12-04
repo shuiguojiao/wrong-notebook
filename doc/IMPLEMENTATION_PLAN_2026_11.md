@@ -57,7 +57,7 @@ C 核对（检查与“需要看一眼”）       C1 → C2 → C3 → C4 → C
 
 ### A5 错题详情（效果图 02、07）
 
-- 改 `app/error-items/[id]/page.tsx` 与 `error-detail/` 下各卡片：顶部只留返回与“⋯”；题目卡（元信息、正文、配图、原图缩略图、知识点）；答案对照块；解析/错因/笔记分段切换；复习与掌握合并为一行摘要，点开为底部面板（复用 `review-schedule-panel`、`MasteryPanel` 内容）；SVG 动画与 GeoGebra 未生成时不占位，入口移入“⋯”。
+- 改 `app/error-items/[id]/page.tsx` 与 `error-detail/` 下各卡片：顶部只留返回与“⋯”；题目卡（元信息、正文、配图、原图缩略图、知识点）；答案对照块；解析/错因/笔记分段切换；复习与掌握合并为一行摘要，点开为底部面板（复用 `review-schedule-panel`、`MasteryPanel` 内容）；SVG 动画与动态演示未生成时不占位；P0-4 后入口统一为解析标签栏旁的「看讲解」，共用对话框中按能力开关显示与切换。
 - 新增 `error-detail/edit-mode.tsx`：统一编辑模式，一次保存所有修改字段，沿用现有 `saveFields` 接口。
 - 桌面两栏布局。
 - 文件较多，按 AGENTS.md 拆成子组件，单个组件不超过约 200 行。
