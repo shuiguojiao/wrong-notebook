@@ -39,6 +39,8 @@ Edit the mistake cause during import review or in the Mistake tab on the questio
 
 When Mistake cause distribution has unclassified questions, choose “Let AI fill in mistake causes”; the same action is available in a notebook’s More menu. After confirmation, notebooks run one at a time in the background, with at most 20 questions per request, progress and a filled/still-unclear summary. The distribution refreshes afterward. It processes only empty causes in the selected notebook (all notebooks when none is selected), including mastered questions and regardless of the statistics date range. Existing causes and mistake analysis stay unchanged. AI quota is consumed, with consent and daily/monthly limits checked before each batch. Completed classifications survive interruptions; retry to process the remaining empty causes.
 
+Backfill uses the question, student wrong answer, reference answer and existing mistake analysis, taking at most the first 1,500 characters of each. When both answers are available, AI compares them and selects the most likely cause. With a wrong answer or mistake analysis, uncertainty alone does not leave the cause blank. Questions with neither stay unclassified; not_attempted still maps to No method. Student work is never invented.
+
 
 ## Add questions
 

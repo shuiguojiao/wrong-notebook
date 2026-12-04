@@ -274,8 +274,8 @@ describe('BaseAIProvider', () => {
 
 
 describe('批量补错因', () => {
-    const item = { id: 'q1', questionText: '1+1', wrongAnswerText: '3', mistakeAnalysis: '计算出错', mistakeStatus: 'wrong_attempt', subject: '数学' };
-    it('统一经基类请求和按 id 解析，携带四类资料与作答状态', async () => {
+    const item = { id: 'q1', questionText: '1+1', wrongAnswerText: '3', answerText: '2', mistakeAnalysis: '计算出错', mistakeStatus: 'wrong_attempt', subject: '数学' };
+    it('统一经基类请求和按 id 解析，携带参考答案等资料与作答状态', async () => {
         const provider = new TestProvider();
         provider.complete.mockResolvedValue('{"items":[{"id":"q1","mistakeCause":"calculation"}]}');
         expect(await provider.classifyMistakeCauses([item])).toEqual([{ id: 'q1', mistakeCause: 'calculation' }]);

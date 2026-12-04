@@ -27,4 +27,20 @@ describe("错因批量分类解析", () => {
         expect(DEFAULT_ANALYZE_TEMPLATE).toContain(MISTAKE_CAUSE_RULES);
         expect(generateMistakeCauseRequest([]).system).toContain(MISTAKE_CAUSE_RULES);
     });
+    it("补分类携带参考答案，按专用口径尽量判断且不编造作答，识题保持原规则", () => {
+        const item = {
+            id: "a", questionText: "化简 2(a-2b)-3(-2a+b)", wrongAnswerText: "8a-b",
+            answerText: "8a-7b", mistakeAnalysis: null, mistakeStatus: "wrong_attempt", subject: "数学",
+        };
+        const request = generateMistakeCauseRequest([item]);
+        expect(JSON.parse(request.user)).toEqual([item]);
+        expect(request.system).toContain("answerText 是参考答案");
+        expect(request.system).toContain("有学生错答且有参考答案时，比较二者");
+        expect(request.system).toContain("选择最可能的一项错因，不要因为“不完全确定”而留空");
+        expect(request.system).toContain("只有在没有学生错答、也没有错因分析时才留空");
+        expect(request.system).toContain("若 mistake_status 为 not_attempted，仍填 method");
+        expect(request.system).toContain("不编造学生作答，不把参考答案当作学生作答");
+        expect(DEFAULT_ANALYZE_TEMPLATE).toContain("无法判断时留空");
+        expect(DEFAULT_ANALYZE_TEMPLATE).not.toContain("批量补分类专用判定");
+    });
 });

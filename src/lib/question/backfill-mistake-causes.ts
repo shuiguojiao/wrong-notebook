@@ -10,7 +10,7 @@ import type { BackgroundTaskHandle } from "@/lib/background-tasks";
 import { resolveNotebookScope, SUBJECT_DISPLAY_NAMES } from "@/lib/notebook-scope";
 import { prisma } from "@/lib/prisma";
 import { normalizeMistakeCause } from "./mistake-cause";
-import { MISTAKE_CAUSE_BATCH_SIZE } from "./mistake-cause-backfill";
+import { MISTAKE_CAUSE_BATCH_SIZE, toMistakeCauseInput } from "./mistake-cause-backfill";
 import type { CauseBackfillStatus } from "./mistake-cause-backfill";
 
 const jobs = new Map<string, CauseBackfillStatus>();
@@ -27,7 +27,7 @@ export function getCauseBackfillJob(userId: string, notebookId: string): CauseBa
 export async function getCauseBackfillItems(userId: string, subjectId: string) {
     return prisma.errorItem.findMany({
         where: { userId, subjectId, ...emptyMistakeCause },
-        select: { id: true, questionText: true, wrongAnswerText: true, mistakeAnalysis: true, mistakeStatus: true },
+        select: { id: true, questionText: true, wrongAnswerText: true, answerText: true, mistakeAnalysis: true, mistakeStatus: true },
         orderBy: { id: "asc" },
     });
 }
@@ -59,7 +59,7 @@ export function startCauseBackfillJob(
                     }
                 }
                 const batch = items.slice(offset, offset + MISTAKE_CAUSE_BATCH_SIZE);
-                const results = await getAIService().classifyMistakeCauses(batch.map(item => ({ ...item, subject })));
+                const results = await getAIService().classifyMistakeCauses(batch.map(item => toMistakeCauseInput(item, subject)));
                 const byId = new Map(results.map(result => [result.id, normalizeMistakeCause(result.mistakeCause)]));
                 for (const item of batch) {
                     const mistakeCause = byId.get(item.id);

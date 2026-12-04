@@ -21,7 +21,7 @@ let sequence = 0;
 let book: string;
 const ctx = () => ({ params: Promise.resolve({ id: book }) });
 const request = () => new Request("http://localhost", { method: "POST" });
-const item = (id: string) => ({ id, questionText: "1+1", wrongAnswerText: "3", mistakeAnalysis: "符号抄错", mistakeStatus: "wrong_attempt" });
+const item = (id: string) => ({ id, questionText: "1+1", wrongAnswerText: "3", answerText: "2", mistakeAnalysis: "符号抄错", mistakeStatus: "wrong_attempt" });
 const finished = () => vi.waitFor(() => expect(getCauseBackfillJob("u", book)?.running).toBe(false));
 
 beforeEach(() => {
@@ -42,6 +42,7 @@ describe("旧错题批量补错因接口", () => {
         expect((await POST(request(), ctx())).status).toBe(202);
         await finished();
         expect(mocks.errorItem.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u", subjectId: book, OR: [{ mistakeCause: null }, { mistakeCause: "" }] } }));
+        expect(mocks.errorItem.findMany).toHaveBeenCalledWith(expect.objectContaining({ select: expect.objectContaining({ answerText: true }) }));
         expect(mocks.classify).toHaveBeenCalledWith([expect.objectContaining({ ...item("a"), subject: "数学" }), expect.objectContaining(item("b"))]);
         expect(mocks.errorItem.updateMany).toHaveBeenCalledExactlyOnceWith({
             where: { id: "a", userId: "u", subjectId: book, OR: [{ mistakeCause: null }, { mistakeCause: "" }] },

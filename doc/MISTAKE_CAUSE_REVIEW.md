@@ -94,8 +94,10 @@
 
 统计页「错因分布」有未分类题时，可点「让 AI 补全错因」；错题本「更多」菜单也有同一入口。确认后按错题本依次在后台补分类，每批最多 20 题，显示进度及「补上 X 题，Y 题仍无法判断」，完成后刷新分布。只处理所选错题本（未选时为全部错题本）中错因为空的题，包含已掌握题且不限统计时间范围；已有分类及错因分析不变。会调用 AI 并消耗额度，每批检查数据授权和日/月额度，中断后已补分类保留，可重试剩余空分类。
 
+补分类会同时参考题干、学生错答、参考答案和已有错因分析，四段文本各最多取前 1500 字。有错答和参考答案时比较二者，尽量选出最可能的一项错因；有错答或错因分析时不因不完全确定而留空。没有错答且没有错因分析时保持未分类；未作答（not_attempted）仍归为方法不会，不编造学生作答。
+
 - 接口：`POST /api/notebooks/:id/backfill-causes` 发起后台任务，`GET` 查询进度。均使用 `withUser` 并校验错题本归属；同一用户同一错题本防重复，重复返回 409。
-- AI 只接收题干、学生错答 `wrongAnswerText`、已有错因分析 `mistakeAnalysis`、作答状态与学科，按 id 返回五种分类之一或空。规则与识题共用 `prompts/mistake-cause-rules.ts`；缺项、非法值和重复 id 均留空，不按返回顺序猜配。
+- AI 接收题干 `questionText`、学生错答 `wrongAnswerText`、参考答案 `answerText`、已有错因分析 `mistakeAnalysis`（四段文本各截断至前 1500 字）、作答状态 `mistakeStatus` 与学科 `subject`，按 id 返回五种分类之一或空。基础规则与识题共用 `prompts/mistake-cause-rules.ts`，补分类专用判定追加在 `prompts/mistake-cause.ts` 并优先生效，不改变识题行为；缺项、非法值和重复 id 均留空，不按返回顺序猜配。
 - 业务方法统一在 `BaseAIProvider.classifyMistakeCauses`；沿用传输层 `withModelOutputLimit`、模型并发上限、月度 token 检查和错误归类。每批消耗一次日调用额度。
 - 写入时再次限定本人、错题本和空错因，仅更新 `mistakeCause`，清空 `reviewSyncedAt`。不修改 `mistakeAnalysis`；不新增数据字段或改变备份版本。
 - 离开页面时停止前端后续错题本排队；当前错题本仍在后台完成。重新进入该错题本可恢复进度，服务重启后可重新发起，仅补仍为空的题。
