@@ -612,6 +612,7 @@ export const en = {
             offlineHint: "Take a breather and continue when the network is back. You can also head back to today.",
             tasksLoadFailed: "Task status could not load. Open Imports to retry.",
             navigation: "Main navigation",
+            learningRecords: "Learning records",
             learning: "Learning",
             learningStats: "Learning statistics",
             collectionPreparing: "Your collection is coming soon",
@@ -1489,6 +1490,7 @@ export const en = {
                 systemBadge: "Default",
             },
             general: {
+                appearanceAndRewards: "Appearance and rewards",
                 timeZoneLabel: "Application time zone",
                 timeZoneDesc: "Used for dates, times and statistics throughout the app. Default: Asia/Shanghai. Administrators can enter an IANA time zone and save.",
                 invalidTimeZone: "Enter a valid IANA time zone, such as Asia/Shanghai.",

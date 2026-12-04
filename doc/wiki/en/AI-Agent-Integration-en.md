@@ -3,7 +3,7 @@
 
 ## Set up your AI assistant in three steps
 
-Open **Me → AI Assistant Setup** (the Account settings tab), or open the AI assistant page from question entry. Both reuse the same flow:
+Open **Me → Settings → Account → AI Assistant Setup**, or open the AI assistant page from question entry. Both reuse the same flow:
 
 1. **Copy prompt**: the preview is collapsed to about three lines and can be expanded. Send the prompt to Codex, Claude Code, Cursor, WorkBuddy or another assistant. It includes this site's MCP and Skill URLs.
 2. **Generate Key**: no name is required. One click creates a Key with a default name such as “AI Assistant · Nov 11” and no expiration. The plaintext appears once; copy it and send it directly to your assistant with the prompt. An active-Key count appears when you already have Keys; you can reuse one you saved. Each account supports up to 20 unrevoked Keys.
@@ -106,7 +106,7 @@ Image URLs require the agent token in the header, never the URL. To replace an o
 
 ## Install the import Skill
 
-You can also download the zip from **Me → AI Assistant Setup** (opens the Account settings tab) using your login session; no token is required. For Codex, extract it into `~/.agents/skills/`. For WorkBuddy, use **Skills → Upload Skill**. The archive preserves the `wrong-notebook-import/` top-level folder and includes a `README.txt` with this site’s MCP URL, without tokens. `outputFileTracingIncludes` in `next.config.ts` includes the source files in standalone output, so no additional repository copy is needed.
+You can also download the zip from **Me → Settings → Account → AI Assistant Setup** using your login session; no token is required. For Codex, extract it into `~/.agents/skills/`. For WorkBuddy, use **Skills → Upload Skill**. The archive preserves the `wrong-notebook-import/` top-level folder and includes a `README.txt` with this site’s MCP URL, without tokens. `outputFileTracingIncludes` in `next.config.ts` includes the source files in standalone output, so no additional repository copy is needed.
 
 The shared Skill is `packaging/agent-skill/wrong-notebook-import/SKILL.md` (v5). Render full image/PDF pages, list question numbers and confirm the selected questions and student responses. Provide 1–4 relative rectangles per question in reading order, with coordinates from 0 to 1. Inspect previews before submission and compare the question, choices and student response word by word. Upload shared pages with `upload_source_page`, reuse each `pageId`, and submit `sourcePage` for server-side cropping. Only text-only sources omit source pages. Use LaTeX consistently, including `$a_{n+1}$` and `$a_{2026}$`, check browser rendering after saving, and fill textual `source` from the material.
 

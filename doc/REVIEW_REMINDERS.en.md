@@ -6,7 +6,7 @@ Under Settings → General → Review reminders, choose one channel. For credent
 
 ## Apple device notifications
 
-In Safari on iPhone or iPad, add Wrong Notebook to the Home Screen and sign in from its icon. This requires iOS or iPadOS 16.4 or later. Mac Safari with Web Push support can subscribe too. Under Me → Review reminders, choose Apple device notifications (Web Push), select Enable on this device, and grant system permission. You can send a test before enabling and saving the daily reminder. Each account can register up to six devices.
+In Safari on iPhone or iPad, add Wrong Notebook to the Home Screen and sign in from its icon. This requires iOS or iPadOS 16.4 or later. Mac Safari with Web Push support can subscribe too. Under Me → Settings → General → Review reminders, choose Apple device notifications (Web Push), select Enable on this device, and grant system permission. You can send a test before enabling and saving the daily reminder. Each account can register up to six devices.
 
 Daily reminders go to registered devices. The lock-screen message uses generic text and opens Review when tapped. If the session has expired, signing in returns you to Review. Signing out removes the current device's account binding. Other registered devices continue to receive reminders. You can also remove an old device in Settings or explicitly enable the current device after signing in again.
 

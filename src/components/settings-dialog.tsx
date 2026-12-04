@@ -27,6 +27,7 @@ import { DeleteAccountSettings } from "@/components/settings/delete-account-sett
 import { AiConsentSetting } from "@/components/settings/ai-consent-setting";
 import { DataBackupSettings } from "@/components/settings/data-backup-settings";
 import { DebugLogSettings } from "@/components/settings/debug-log-settings";
+import { AppearanceRewardSettings } from "@/components/settings/appearance-reward-settings";
 import { GeneralSettings } from "@/components/settings/general-settings";
 import { PaperGroupSettings } from "@/components/settings/paper-group-settings";
 import { PromptSettings } from "@/components/settings/prompt-settings";
@@ -35,6 +36,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useTimeZone } from "@/contexts/TimeZoneContext";
 import { apiClient } from "@/lib/api-client";
 import { validateAiConfig } from "@/lib/ai-config-validation";
+import { useSettingsNavigation } from "@/lib/hooks/use-settings-navigation";
 import { DEFAULT_TIME_ZONE } from "@/lib/date-time";
 import { toast } from "@/lib/feedback";
 import { frontendLogger } from "@/lib/frontend-logger";
@@ -58,34 +60,19 @@ function SettingsTab({ value, icon, label }: SettingsTabProps) {
 interface SettingsDialogProps {
     trigger?: ReactNode;
     initialTab?: "general" | "account";
-    focusAgent?: boolean;
-    focusReminders?: boolean;
 }
 
-export function SettingsDialog({ trigger, initialTab = "general", focusAgent = false, focusReminders = false }: SettingsDialogProps) {
+export function SettingsDialog({ trigger, initialTab = "general" }: SettingsDialogProps) {
     const { setTimeZone } = useTimeZone();
     const { data: session } = useSession();
     const isAdmin = session?.user?.role === 'admin';
     const userId = session?.user?.id ?? '';
     const { t } = useLanguage();
     const router = useRouter();
-    const [open, setOpen] = useState(false);
-    const [tab, setTab] = useState<string>(initialTab);
-    useEffect(() => {
-        if (!focusAgent) return;
-        const showAgent = () => {
-            setTab("account"); setOpen(true);
-        };
-        window.addEventListener("open-agent-settings", showAgent);
-        const timer = window.location.hash === "#agent-settings" ? window.setTimeout(showAgent, 0) : undefined;
-        return () => {
-            window.clearTimeout(timer);
-            window.removeEventListener("open-agent-settings", showAgent);
-        };
-    }, [focusAgent]);
     const dialogContentRef = useRef<HTMLDivElement>(null);
     const [saving, setSaving] = useState(false);
     const [loading, setLoading] = useState(false);
+    const { open, setOpen, tab, setTab, onOpenChange } = useSettingsNavigation(initialTab, loading);
     const [config, setConfig] = useState<AppConfig>({ aiProvider: 'minimax' });
 
     const fetchSettings = useCallback(async () => {
@@ -105,15 +92,6 @@ export function SettingsDialog({ trigger, initialTab = "general", focusAgent = f
             fetchSettings();
         }
     }, [open, fetchSettings]);
-
-    useEffect(() => {
-        if (!open || loading) return;
-        const target = focusAgent && tab === "account" ? "agent-title"
-            : focusReminders && tab === "general" ? "reminder-heading" : null;
-        if (!target) return;
-        const timer = window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ block: "start" }), 200);
-        return () => window.clearTimeout(timer);
-    }, [open, focusAgent, focusReminders, tab, loading]);
 
     const handleSaveSettings = async () => {
         const validationError = validateAiConfig(config, t);
@@ -150,10 +128,7 @@ export function SettingsDialog({ trigger, initialTab = "general", focusAgent = f
     );
 
     return (
-        <Dialog open={open} onOpenChange={(next) => {
-            if (next) setTab(initialTab);
-            setOpen(next);
-        }}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>
                 {trigger ?? <Button variant="ghost" size="icon" className="rounded-full">
                     <Settings className="h-5 w-5" />
@@ -185,6 +160,7 @@ export function SettingsDialog({ trigger, initialTab = "general", focusAgent = f
                     </TabsList>
 
                     <TabsContent value="general" className="space-y-4 py-4">
+                        <AppearanceRewardSettings />
                         <GeneralSettings config={config} setConfig={setConfig} isAdmin={isAdmin} disabled={loading || saving} />
                         <PaperGroupSettings />
                         {isAdmin && saveButton(t.settings?.save || "Save Settings")}

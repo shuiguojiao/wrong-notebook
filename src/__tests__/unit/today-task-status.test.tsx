@@ -52,7 +52,7 @@ describe('今天任务状态卡', () => {
         mocks.data = { tasks: [task('a', 'analyzing'), task('b', 'failed'), task('c', 'review', true)], activeCount: 1, unreadCount: 1 };
         await render();
         expect(container.textContent).toContain('识别中 1 道');
-        expect(container.textContent).toContain('有失败'); expect(container.textContent).toContain('有结果可查看');
+        expect(container.textContent).toContain('有导入失败的题'); expect(container.textContent).toContain('有结果可查看');
         expect(container.querySelector('a')?.getAttribute('href')).toBe('/import-tasks');
         mocks.data = { ...mocks.data, tasks: [task('a', 'saved', true)], activeCount: 0, unreadCount: 1 };
         await render(); await render();

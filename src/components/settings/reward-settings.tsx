@@ -7,13 +7,13 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { apiClient } from '@/lib/api-client';
 import { getErrorMessage } from '@/lib/error-message';
 import { frontendLogger } from '@/lib/frontend-logger';
+import { REWARDS_SETTINGS_CHANGED } from '@/lib/rewards/events';
 import type { UserProfile } from '@/types/api';
 
-interface RewardSettingsProps { onSaved?: () => void }
 type Preferences = { weeklyGoalDays: 3 | 4 | 5; rewardsEnabled: boolean };
 
-/** 个人奖励设置直接位于“我的”，锚点无需打开弹窗。 */
-export function RewardSettings({ onSaved }: RewardSettingsProps) {
+/** 个人奖励保存后通知各页面刷新汇总。 */
+export function RewardSettings() {
     const { t } = useLanguage();
     const [value, setValue] = useState<Preferences>({ weeklyGoalDays: 4, rewardsEnabled: true });
     const [saved, setSaved] = useState<Preferences | null>(null);
@@ -42,7 +42,7 @@ export function RewardSettings({ onSaved }: RewardSettingsProps) {
             const user = await apiClient.patch<UserProfile>('/api/user', value);
             const prefs = { weeklyGoalDays: user.weeklyGoalDays ?? value.weeklyGoalDays, rewardsEnabled: user.rewardsEnabled ?? value.rewardsEnabled };
             setValue(prefs); setSaved(prefs); setMessage(t.importFlow.preferenceSaved);
-            onSaved?.();
+            window.dispatchEvent(new Event(REWARDS_SETTINGS_CHANGED));
         } catch (error) {
             setMessage(t.importFlow.preferenceSaveFailed);
             frontendLogger.error('[Settings]', '保存奖励设置失败', { error: getErrorMessage(error) });

@@ -15,11 +15,11 @@ On phones, tabs show icons while retaining screen-reader names such as General a
 | Duplicate similarity threshold | 90%; a question is a duplicate when the similarity is strictly greater |
 | Mastered threshold | 50%; a question counts as mastered once its mastery probability reaches it |
 
-**Settings → General** offers **Interface style: Notebook / Simple** (Notebook by default), applied immediately and saved separately for each account in this browser on this device, without backup or cross-device sync. Light/dark theme remains independent. Admin pages, print preview and exam printing always use Simple; leaving them restores your choice.
+**Settings → General → Appearance and rewards** offers **Interface style: Notebook / Simple** (Notebook by default), applied immediately and saved separately for each account in this browser on this device, without backup or cross-device sync. The same group also contains theme, the energy bean toggle and a weekly goal of 3, 4 or 5 days (default 4). Saving rewards refreshes the reward summaries in Me and Today. Admin pages, print preview and exam printing always use Simple; leaving them restores your choice.
 
 Notebook-style h1 and h2 headings use a local ZCOOL KuaiLe subset (about 451.5KB), with system-font fallback for missing characters and no remote font requests. Body text, forms, buttons, formulas, Simple style and printing retain their existing fonts.
 
-The interface theme is not in Settings; switch it with the theme control in Me: Auto (follow system, the default), Light or Dark. It is also saved per user and carries over when you sign in on another device.
+Switch the interface theme under Me → Settings → General → Appearance and rewards: Auto (follow system, the default), Light or Dark. It is also saved per user and carries over when you sign in on another device.
 
 Other personal preferences are saved per user; interface style is only stored in this browser. The AI service configuration and the app time zone are global settings that require admin rights.
 
@@ -93,7 +93,7 @@ Fresh installs create the first admin with a one-time setup link (see the [FAQ](
 
 ## Background tasks and progress
 
-The Me → Settings group → Background tasks panel (last in the Settings group) shows the status of long operations such as recognition, animations, narration scripts, animation voice (cloud voice), re-solving, batch tagging, data import and exam generation. Some batch tasks show processed and failed counts.
+The Me → Learning records → Background tasks panel (last in Learning records) shows the status of long operations such as recognition, animations, narration scripts, animation voice (cloud voice), re-solving, batch tagging, data import and exam generation. Some batch tasks show processed and failed counts.
 
 The percentage on the entry screen is an estimate by stage (compress, upload, analyze, process, save), not the AI's real progress; the elapsed time shows how long you have been waiting.
 
@@ -152,4 +152,4 @@ On a question detail page, choose “Report a problem”, select a category and 
 
 ## AI Agent integration
 
-Under Me → AI Agent Integration (opens the Account settings tab), create, list or revoke personal access tokens and copy the MCP address and Codex / WorkBuddy examples. Agents import structured questions without server AI. Plaintext tokens appear only once and are excluded from backups. See [AI Agent Integration](AI-Agent-Integration-en) for configuration, Skill installation and REST fields.
+Under Me → Settings → Account → AI Assistant Setup, create, list or revoke personal access tokens and copy the MCP address and Codex / WorkBuddy examples. Agents import structured questions without server AI. Plaintext tokens appear only once and are excluded from backups. See [AI Agent Integration](AI-Agent-Integration-en) for configuration, Skill installation and REST fields.

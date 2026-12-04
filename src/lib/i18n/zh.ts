@@ -612,6 +612,7 @@ export const zh = {
             offlineHint: "先歇一会儿，网络恢复后继续。也可以回今天看看。",
             tasksLoadFailed: "任务状态加载失败，可进入导入记录重试。",
             navigation: "主导航",
+            learningRecords: "学习记录",
             learning: "学习",
             learningStats: "学习统计",
             collectionPreparing: "收集册正在准备中",
@@ -1489,6 +1490,7 @@ export const zh = {
                 systemBadge: "默认",
             },
             general: {
+                appearanceAndRewards: "外观与奖励",
                 timeZoneLabel: "应用时区",
                 timeZoneDesc: "全站日期、时间和统计统一使用此时区，默认 Asia/Shanghai（北京时间）。管理员可输入 IANA 时区名称并保存。",
                 invalidTimeZone: "请输入有效的 IANA 时区，例如 Asia/Shanghai。",

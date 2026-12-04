@@ -22,7 +22,7 @@ const ICONS: Record<ThemePreference, LucideIcon> = {
     dark: Moon,
 };
 
-/** 我的页面复用主题切换：自动（跟随系统）、浅色、深色。 */
+/** 主题切换：自动（跟随系统）、浅色、深色。 */
 interface ThemeToggleProps { showLabel?: boolean; className?: string }
 
 export function ThemeToggle({ showLabel = false, className }: ThemeToggleProps) {

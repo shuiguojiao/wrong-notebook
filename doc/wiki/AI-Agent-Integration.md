@@ -3,7 +3,7 @@
 
 ## 三步接入 AI 助手
 
-打开「我的 → AI 助手接入」（设置的账户页签），或从录入区进入 AI 助手页。两处复用同一流程：
+打开「我的 → 设置 → 账户 → AI 助手接入」，或从录入区进入 AI 助手页。两处复用同一流程：
 
 1. **复制提示词**：预览默认折叠约三行，可展开。点击「复制提示词」，发给 Codex、Claude Code、Cursor、WorkBuddy 等 AI 助手，提示词已填入当前站点的 MCP 与 Skill 地址。
 2. **生成 Key**：无需填写名称，一键生成，默认名为「AI 助手 · M月D日」，不设到期时间。明文只显示一次，复制后连同提示词直接发给助手；已有有效 Key 时显示数量，可继续使用自己保存的 Key。每个账户最多保留 20 个未撤销 Key。
@@ -106,7 +106,7 @@ PATCH / DELETE 参数放 JSON 请求体。先读详情，再使用其 `revision`
 
 ## 安装导入 Skill
 
-也可在「我的 → AI 助手接入」（打开设置的账户页签）下载 zip（仅需登录会话，无需令牌）。Codex 将其解压到 `~/.agents/skills/`；WorkBuddy 在「技能 → 上传技能」导入。压缩包保留 `wrong-notebook-import/` 顶层目录，附带当前站点 MCP 地址的 `README.txt`，不包含令牌。下载所需源文件通过 `next.config.ts` 的 `outputFileTracingIncludes` 纳入 standalone 输出，无需额外复制仓库。
+也可在「我的 → 设置 → 账户 → AI 助手接入」下载 zip（仅需登录会话，无需令牌）。Codex 将其解压到 `~/.agents/skills/`；WorkBuddy 在「技能 → 上传技能」导入。压缩包保留 `wrong-notebook-import/` 顶层目录，附带当前站点 MCP 地址的 `README.txt`，不包含令牌。下载所需源文件通过 `next.config.ts` 的 `outputFileTracingIncludes` 纳入 standalone 输出，无需额外复制仓库。
 
 仓库中的共享 Skill 为 `packaging/agent-skill/wrong-notebook-import/SKILL.md`（v5）。图片/PDF 先渲染整页，列题号清单并确认收录范围与学生错答，再逐题给出 0～1 的相对区域，每题最多 4 个，按阅读顺序排列。提交前查看区域预览，逐字对照题干、选项和学生作答。同页多题先 `upload_source_page` 拿到 `pageId` 复用，用 `sourcePage` 提交，由服务端裁图；只有纯文字来源才不带出处页。数学表达式统一用 LaTeX，如 `$a_{n+1}$`、`$a_{2026}$`，保存后检查网页渲染。按资料填写文字来源 `source`。
 

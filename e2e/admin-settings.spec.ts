@@ -17,10 +17,13 @@ test('Admin can configure OpenAI settings with multi-instance support', async ({
     // 2. Open Settings
     await page.goto('/me');
     await expect(page.locator('main a[href="/admin"]')).toBeVisible();
-    await page.getByRole('button', { name: '设置' }).click();
+    await page.locator('[aria-labelledby="me-settings"]').getByRole('button', { name: '设置', exact: true }).click();
 
     // Wait for dialog to be visible
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
+
+    await expect(page.getByRole('tab', { name: '通用', exact: true })).toHaveAttribute('data-state', 'active');
+    await expect(page.getByRole('heading', { name: '外观与奖励', exact: true })).toBeVisible();
 
     // 3. Switch to AI Tab (支持中英文)
     await page.getByRole('tab', { name: /AI Provider|AI 提供商/ }).click();
@@ -72,7 +75,7 @@ test('Admin can configure OpenAI settings with multi-instance support', async ({
 
     // 重新打开 Settings Dialog
     await page.goto('/me');
-    await page.getByRole('button', { name: '设置' }).click();
+    await page.locator('[aria-labelledby="me-settings"]').getByRole('button', { name: '设置', exact: true }).click();
 
     // 等待对话框显示
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });

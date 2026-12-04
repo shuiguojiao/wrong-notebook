@@ -10,6 +10,8 @@ import { ReviewRewards } from '@/components/review/review-rewards';
 import { RewardSettings } from '@/components/settings/reward-settings';
 import { HistoryDayList } from '@/components/history/history-day-list';
 import { LanguageProvider } from '@/contexts/LanguageContext';
+import { useRewards } from '@/lib/hooks/use-rewards';
+import { REWARDS_SETTINGS_CHANGED } from '@/lib/rewards/events';
 import { savedReviewOutcome } from '@/lib/review-session';
 import type { ReviewOutcome } from '@/lib/review-session';
 import type { RewardEntryResponse, RewardSummaryResponse } from '@/types/api';
@@ -95,19 +97,41 @@ describe('收工账目', () => {
 });
 
 describe('奖励设置与记录', () => {
-    it('周目标和开关走 PATCH，保存成功回调刷新余额', async () => {
-        mocks.get.mockResolvedValue({}); mocks.patch.mockResolvedValue({ weeklyGoalDays: 5, rewardsEnabled: false }); const onSaved = vi.fn();
-        await render(<RewardSettings onSaved={onSaved} />);
+    it('周目标和开关走 PATCH，保存成功派发奖励刷新事件', async () => {
+        mocks.get.mockResolvedValue({}); mocks.patch.mockResolvedValue({ weeklyGoalDays: 5, rewardsEnabled: false }); const onChanged = vi.fn();
+        window.addEventListener(REWARDS_SETTINGS_CHANGED, onChanged, { once: true });
+        await render(<RewardSettings />);
         expect(button('4 天').getAttribute('aria-pressed')).toBe('true');
         await act(async () => { button('5 天').click(); container.querySelector<HTMLButtonElement>('[role="switch"]')!.click(); });
         await act(async () => button('保存').click());
-        expect(mocks.patch).toHaveBeenCalledWith('/api/user', { weeklyGoalDays: 5, rewardsEnabled: false }); expect(onSaved).toHaveBeenCalledOnce();
+        expect(mocks.patch).toHaveBeenCalledWith('/api/user', { weeklyGoalDays: 5, rewardsEnabled: false }); expect(onChanged).toHaveBeenCalledOnce();
         expect(button('保存').disabled).toBe(true); expect(container.querySelector('#rewards')).toBeTruthy();
     });
-    it('保存失败保留选择，可重试', async () => {
+    it('保存失败保留选择，可重试，且不派发刷新事件', async () => {
+        const dispatch = vi.spyOn(window, 'dispatchEvent');
         mocks.get.mockResolvedValue({ weeklyGoalDays: 3, rewardsEnabled: false }); mocks.patch.mockRejectedValue(new Error('离线'));
         await render(<RewardSettings />); await act(async () => button('4 天').click()); await act(async () => button('保存').click());
         expect(button('4 天').getAttribute('aria-pressed')).toBe('true'); expect(button('保存').disabled).toBe(false); expect(container.textContent).toContain('保存设置失败');
+        expect(dispatch.mock.calls.some(([event]) => event.type === REWARDS_SETTINGS_CHANGED)).toBe(false);
+        dispatch.mockRestore();
+    });
+    it('保存后所有 useRewards 订阅者刷新，我的余额与今天周目标均更新', async () => {
+        let current = summary;
+        mocks.get.mockImplementation(async (url: string) => url === '/api/user' ? {} : current);
+        mocks.patch.mockImplementation(async () => {
+            current = { ...summary, balance: 105, week: { ...summary.week, goalDays: 5 } };
+            return { weeklyGoalDays: 5, rewardsEnabled: true };
+        });
+        function MyBalance() { return <MeRewards rewards={useRewards()} />; }
+        function TodayWeek() { return <TodayRewards rewards={useRewards()} variant="week" />; }
+        await render(<><MyBalance /><TodayWeek /><RewardSettings /></>);
+        expect(container.textContent).toContain('能量豆100 颗');
+        expect(container.textContent).toContain('目标 4 天');
+        await act(async () => button('5 天').click());
+        await act(async () => button('保存').click());
+        expect(container.textContent).toContain('能量豆105 颗');
+        expect(container.textContent).toContain('目标 5 天');
+        expect(mocks.get.mock.calls.filter(([url]) => url === '/api/rewards/summary')).toHaveLength(4);
     });
     it('只对选中日请求 ledger，零所得显示破折号', async () => {
         const day = { date: '2026-11-11', records: [], summary: { total: 0, correct: 0, wrong: 0, notAttempted: 0, reviewDurationSec: 0 } };
