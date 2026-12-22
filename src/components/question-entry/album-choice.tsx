@@ -7,7 +7,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 
 interface AlbumChoiceProps {
     count: number;
-    onChoose: (mode: "single" | "pages") => Promise<void>;
+    onChoose: (mode: "single" | "pages" | "wrong") => Promise<void>;
     onCancel: () => void;
 }
 
@@ -23,6 +23,7 @@ export function AlbumChoice({ count, onChoose, onCancel }: AlbumChoiceProps) {
                 <div className="grid gap-3">
                     <Button className="min-h-12" onClick={() => void onChoose("single")}>{t.entry.albumSingle}</Button>
                     <Button className="min-h-12" variant="outline" onClick={() => void onChoose("pages")}>{t.entry.albumPages}</Button>
+                    <Button className="min-h-12" variant="outline" onClick={() => void onChoose("wrong")}>{t.batchImport.wrongOnly}</Button>
                     <Button variant="ghost" onClick={onCancel}>{t.common.cancel}</Button>
                 </div>
             </DialogContent>

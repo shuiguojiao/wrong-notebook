@@ -55,6 +55,7 @@ const MAX_LISTED_DONE = 10;
 const ACTIVE_TASK_STATUSES: ImportTaskStatus[] = ['analyzing', 'saving'];
 
 const imageInfoSchema = z.object({
+    wrongOnly: z.boolean().optional(),
     sourceType: z.string().max(100).optional(),
     sourceBytes: z.number().nonnegative().max(1e9).optional(),
     sourceWidth: z.number().int().nonnegative().max(100_000).optional(),
@@ -253,19 +254,22 @@ async function ownsNotebook(userId: string, subjectId: string | null | undefined
 }
 
 /** 模型分题结果转为草稿：空文字或没有区域的图片题默认不选，等用户补全。 */
-function draftFromSplit(result: Awaited<ReturnType<typeof splitQuestionsForUser>>, source: ImportBatchSource): BatchDraft {
+function draftFromSplit(result: Awaited<ReturnType<typeof splitQuestionsForUser>>, source: ImportBatchSource, wrongOnly: boolean): BatchDraft {
     const keys: string[] = [];
     return {
         items: result.questions.map((question): DraftItem => {
             const key = newItemKey(keys);
             keys.push(key);
+            const teacherMark = wrongOnly ? question.teacherMark ?? 'uncertain' : undefined;
             return {
                 key,
+                teacherMark,
                 label: question.label,
                 text: question.text,
                 material: question.material,
                 section: question.section,
-                selected: question.text.trim().length > 0 && (source !== 'image' || question.regions.length > 0),
+                selected: (!wrongOnly || teacherMark === 'wrong' || teacherMark === 'partial')
+                    && question.text.trim().length > 0 && (source !== 'image' || question.regions.length > 0),
                 regions: question.regions,
                 hasFigure: question.hasFigure,
                 flags: question.flags,
@@ -276,12 +280,11 @@ function draftFromSplit(result: Awaited<ReturnType<typeof splitQuestionsForUser>
     };
 }
 
-/** 扫描版 PDF 单页由导入流程在图片元信息中标记。 */
-function isScannedPdfPage(imageInfo: string | null): boolean {
+function readImageInfo(imageInfo: string | null) {
     try {
-        return (JSON.parse(imageInfo ?? 'null') as { sourceType?: string } | null)?.sourceType === 'pdf-page';
+        return imageInfoSchema.parse(JSON.parse(imageInfo ?? '{}'));
     } catch {
-        return false;
+        return {};
     }
 }
 
@@ -294,20 +297,22 @@ async function runSplit(id: string): Promise<void> {
         if (!batch || batch.status !== 'splitting') return;
         const source = batch.source as ImportBatchSource;
         const language = batch.language === 'en' ? 'en' : 'zh';
+        const info = readImageInfo(batch.imageInfo);
+        const wrongOnly = source === 'image' && info.wrongOnly === true;
         let input: QuestionSplitInput;
         if (source === 'text') {
             // 创建时已确认不超过行数上限
             input = { kind: 'text', lines: compactLines(batch.sourceText ?? ''), language };
         } else {
             const { base64, mimeType } = parseImageDataUrl(await imageDataUrl(batch.imageData));
-            input = { kind: 'image', imageBase64: base64, mimeType: mimeType || 'image/jpeg', language };
+            input = { kind: 'image', wrongOnly, imageBase64: base64, mimeType: mimeType || 'image/jpeg', language };
         }
         let draft: BatchDraft;
         try {
             const result = await splitQuestionsForUser(batch.userId, input, `/import-batches/${id}`);
-            draft = draftFromSplit(result, source);
+            draft = draftFromSplit(result, source, wrongOnly);
             // 仅跳过成功识别为无题的扫描页；普通图片和 AI 异常仍保留批次供用户重试。
-            if (source === 'image' && isScannedPdfPage(batch.imageInfo) && !draft.items.some(item => item.text.trim() || item.label)) {
+            if (source === 'image' && info.sourceType === 'pdf-page' && !draft.items.some(item => item.text.trim() || item.label)) {
                 await serializeWrite(() => prisma.importBatch.deleteMany({ where: { id, status: 'splitting' } }));
                 return;
             }

@@ -10,8 +10,8 @@
 import { z } from 'zod';
 import { stripThinkingTags } from './schema';
 import { joinLines, MAX_SPLIT_QUESTIONS, stripQuestionNumber } from '../question-split/text';
-import type { DraftItemFlag, DraftRegion, DraftWarning } from '../question-split/draft';
-import { MAX_ITEM_REGIONS, MIN_REGION_SIZE } from '../question-split/draft';
+import type { DraftItemFlag, DraftRegion, DraftWarning, TeacherMark } from '../question-split/draft';
+import { MAX_ITEM_REGIONS, MIN_REGION_SIZE, teacherMarkSchema } from '../question-split/draft';
 
 /** 文字分题最多发送的行数与总字数 */
 export const MAX_SPLIT_LINES = 1000;
@@ -20,7 +20,7 @@ export const MAX_SPLIT_EXCERPT_LENGTH = 4000;
 
 export type QuestionSplitInput =
     | { kind: 'text'; lines: string[]; language: 'zh' | 'en' }
-    | { kind: 'image'; imageBase64: string; mimeType: string; language: 'zh' | 'en' };
+    | { kind: 'image'; wrongOnly?: boolean; imageBase64: string; mimeType: string; language: 'zh' | 'en' };
 
 export interface SplitQuestion {
     label: string | null;
@@ -31,6 +31,7 @@ export interface SplitQuestion {
     regions: DraftRegion[];
     hasFigure: boolean;
     flags: DraftItemFlag[];
+    teacherMark?: TeacherMark;
 }
 
 export interface QuestionSplitResult {
@@ -194,7 +195,7 @@ function parseTextSplit(questions: unknown[], lines: string[]): QuestionSplitRes
     return { questions: order.map(({ question }) => question), ignored, warnings: [] };
 }
 
-function parseImageSplit(questions: unknown[], quality: string | null | undefined): QuestionSplitResult {
+function parseImageSplit(questions: unknown[], quality: string | null | undefined, wrongOnly = false): QuestionSplitResult {
     const result: SplitQuestion[] = [];
     for (const entry of questions) {
         const parsed = rawQuestion.safeParse(entry);
@@ -212,6 +213,7 @@ function parseImageSplit(questions: unknown[], quality: string | null | undefine
             material: null,
             section: parsed.data.section?.trim().slice(0, 500) || null,
             regions,
+            ...(wrongOnly ? { teacherMark: teacherMarkSchema.catch('uncertain').parse(parsed.data.teacherMark) } : {}),
             hasFigure: parsed.data.hasFigure === true,
             flags,
         });
@@ -230,7 +232,7 @@ export function parseQuestionSplit(text: string, input: QuestionSplitInput): Que
     const { value, truncated } = readJson(text);
     const parsed = input.kind === 'text'
         ? parseTextSplit(value.questions, input.lines)
-        : parseImageSplit(value.questions, value.quality);
+        : parseImageSplit(value.questions, value.quality, input.wrongOnly);
     const warnings = [...parsed.warnings];
     if (truncated) warnings.push('truncated');
     // 超出上限的题不静默丢弃：文字列入未计入内容并提示

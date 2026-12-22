@@ -83,3 +83,13 @@ describe('分题草稿编辑', () => {
         expect(batchDraftSchema.safeParse({ ...base, items: [{ ...base.items[0], regions: [{ x: 0.8, y: 0, width: 0.5, height: 0.5 }] }] }).success).toBe(false);
     });
 });
+
+it('合并批改标记不一致的题时提示核对，复制出的题不自动勾选', () => {
+    const draft = textDraft();
+    draft.items[0].teacherMark = 'correct';
+    draft.items[1].teacherMark = 'wrong';
+    const merged = mergeWithPrevious(draft, draft.items[1].key);
+    expect(merged.items[0].teacherMark).toBe('uncertain');
+    const copy = duplicateItem(draft, draft.items[1].key);
+    expect(copy.items[2]).toMatchObject({ teacherMark: 'uncertain', selected: false });
+});

@@ -146,7 +146,9 @@ export async function startMockAI() {
                 if (operation === 'split') {
                     const user = JSON.parse(messages.find((message) => message.role === 'user') ? textOf(messages.filter((message) => message.role === 'user')) : '{}');
                     const content = image
-                        ? { quality: 'clear', questions: PAGE_QUESTIONS }
+                        ? { quality: 'clear', questions: system.includes('teacherMark')
+                            ? PAGE_QUESTIONS.map((item, index) => ({ ...item, teacherMark: ['wrong', 'correct', 'uncertain'][index] }))
+                            : PAGE_QUESTIONS }
                         : { questions: splitLines(user.data?.lines || []) };
                     return json(response, 200, { id: `e2e-${state.id}-${state.calls.length}`, object: 'chat.completion', created: 0, model: 'e2e-mock-model',
                         choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(content) }, finish_reason: 'stop' }],

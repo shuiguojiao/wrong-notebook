@@ -94,3 +94,18 @@ test("多张整页照片先选择处理方式，再创建可预览的分题批�
     await expect.poll(async () => (await scenario.model()).calls.filter((call) => call.operation === "split").length).toBe(2);
     expect(await scenario.db.errorItem.count({ where: { userId: scenario.user.id } })).toBe(0);
 });
+
+test("相册多张照片逐页筛选老师批错的题目", async ({ page, scenario }) => {
+    await scenario.login(page);
+    await page.goto(`/notebooks/${scenario.book.id}/add`);
+    const photo = resolve("src/__tests__/fixtures/images/multi-question-page.jpg");
+    await page.getByTestId("album-input").setInputFiles([photo, photo]);
+    await page.getByRole("button", { name: "仅导入老师批错的题目" }).click();
+    const where = { userId: scenario.user.id, status: "draft" };
+    await expect.poll(() => scenario.db.importBatch.count({ where })).toBe(2);
+    for (const batch of await scenario.db.importBatch.findMany({ where })) {
+        const draft = JSON.parse(batch.draft!);
+        expect(draft.items.map((item: { selected: boolean }) => item.selected)).toEqual([true, false, false]);
+    }
+    expect(await scenario.db.importTask.count({ where: { userId: scenario.user.id } })).toBe(0);
+});

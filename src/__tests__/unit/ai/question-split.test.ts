@@ -230,3 +230,11 @@ describe('分题结果校验', () => {
         expect(normalizeSplitRegion(null)).toBeNull();
     });
 });
+
+it('只在筛选批错题时读取批改标记，未知或缺失标记保留题目并提示核对', () => {
+    const marks = ['wrong', 'partial', 'correct', 'unmarked', 'uncertain', 'x', undefined, false];
+    const raw = JSON.stringify({ questions: marks.map(teacherMark => ({ teacherMark, text: '3 × 4' })) });
+    expect(parseQuestionSplit(raw, { ...imageInput, kind: 'image', wrongOnly: true }).questions.map(q => q.teacherMark))
+        .toEqual(['wrong', 'partial', 'correct', 'unmarked', 'uncertain', 'uncertain', 'uncertain', 'uncertain']);
+    expect(parseQuestionSplit(raw, imageInput).questions.every(q => q.teacherMark === undefined)).toBe(true);
+});

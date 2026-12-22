@@ -118,6 +118,11 @@ export function DraftItemCard({ item, index, total, source, expanded, onToggleEx
                     {!expanded && !pendingFix && item.text && (
                         <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm text-muted-foreground">{item.text}</p>
                     )}
+                    {item.teacherMark && (
+                        <p className={item.teacherMark === "uncertain" ? "text-sm font-medium text-amber-700 dark:text-amber-300" : "text-sm text-muted-foreground"}>
+                            {t.importBatch.teacherMarks[item.teacherMark]}
+                        </p>
+                    )}
                     {item.flags.length > 0 && (
                         <ul className="mt-1 space-y-0.5">
                             {item.flags.map((flag) => (

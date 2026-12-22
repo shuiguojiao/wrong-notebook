@@ -9,6 +9,29 @@ for (const profile of viewports) {
     test.describe(`照片 ${profile.name}`, () => {
         test.use({ viewport: profile.viewport, isMobile: profile.isMobile, hasTouch: profile.hasTouch });
 
+        test('按批改标记预选错题，保留全部题供确认，只解析选中项', async ({ page, scenario }) => {
+            await scenario.login(page);
+            await page.goto(`/notebooks/${scenario.book.id}/add`);
+            await page.locator('input[type="file"]').first().setInputFiles(PAGE_PHOTO);
+            await page.getByRole('button', { name: '自动分题' }).click();
+            const filter = page.getByRole('checkbox', { name: '仅导入老师批错的题目' });
+            await expect(filter).not.toBeChecked();
+            await filter.check();
+            await expectNoHorizontalOverflow(page);
+            await page.getByRole('button', { name: '自动识别题目' }).click();
+            await expect(page.getByTestId('draft-summary')).toHaveText(/识别出 3 题\s*·\s*已选 1 题/, { timeout: 20000 });
+            const cards = page.getByTestId('draft-item');
+            await expect(cards.nth(0).getByRole('checkbox')).toBeChecked();
+            await expect(cards.nth(1)).toContainText('老师批对');
+            await expect(cards.nth(2)).toContainText('批改标记不确定，请核对');
+            expect(await calls(scenario, 'analysis')).toHaveLength(0);
+            await page.getByRole('button', { name: '解析并导入 1 题' }).click();
+            await expect(page.getByTestId('batch-progress')).toHaveAttribute('data-phase', 'done', { timeout: 30000 });
+            expect(await calls(scenario, 'split')).toHaveLength(1);
+            expect(await calls(scenario, 'analysis')).toHaveLength(1);
+            expect(await scenario.db.errorItem.count({ where: { userId: scenario.user.id } })).toBe(1);
+        });
+
         test('[E2E-B03] 一张含多题的照片自动分题：真实图片交给模型，预览区域，确认后逐题裁片识别入库', async ({ page, scenario }, testInfo) => {
             await scenario.control({ distinctAnalysis: true });
             await scenario.login(page);

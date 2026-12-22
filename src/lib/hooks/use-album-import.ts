@@ -15,7 +15,7 @@ interface AlbumImportOptions {
     partCount: number;
     setAnalysisStep: (step: ProgressStatus) => void;
     uploadImage: (image: BatchImage) => Promise<unknown>;
-    uploadPage: (image: BatchImage) => Promise<unknown>;
+    uploadPage: (image: BatchImage, wrongOnly: boolean) => Promise<unknown>;
 }
 
 /** 相册多选逐张解码和释放原图，避免同时持有多张手机原图。 */
@@ -28,7 +28,7 @@ export function useAlbumImport({ t, partCount, setAnalysisStep, uploadImage, upl
         if (partCount > 0) { toast.warning(t.upload.albumParts); return; }
         setPendingFiles(files);
     };
-    const submitAlbum = async (mode: "single" | "pages") => {
+    const submitAlbum = async (mode: "single" | "pages" | "wrong") => {
         if (processing) return;
         setProcessing(true);
         const files = pendingFiles;
@@ -41,7 +41,7 @@ export function useAlbumImport({ t, partCount, setAnalysisStep, uploadImage, upl
                 setAnalysisStep('compressing');
                 prepared = await prepareImage(file);
                 const [image] = await renderRegions(prepared, [{ x: 0, y: 0, width: 1, height: 1 }]);
-                if (await (mode === "pages" ? uploadPage(image) : uploadImage(image))) submitted++;
+                if (await (mode === "single" ? uploadImage(image) : uploadPage(image, mode === "wrong"))) submitted++;
                 setSubmittedCount(submitted);
             } catch (error) {
                 toast.error(error instanceof ImageDecodeError ? t.upload.decodeErrors[error.code].replace("{format}", error.format.toUpperCase()) : getErrorMessage(error));

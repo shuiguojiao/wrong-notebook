@@ -479,6 +479,24 @@ describe('文字多题批次', () => {
 });
 
 describe('照片自动分题批次', () => {
+    it('筛选老师批错的题时只预选明确批错或扣分且已定位的题，缺失标记时不回退到全选', async () => {
+        const marks = ['wrong', 'partial', 'correct', 'unmarked', 'uncertain', undefined, 'wrong'];
+        mocks.splitQuestions.mockResolvedValueOnce({
+            questions: marks.map((teacherMark, index) => ({
+                teacherMark, label: String(index + 1), text: '计算', material: null, section: null,
+                regions: index === 6 ? [] : [{ x: 0, y: index / 10, width: 1, height: 0.1 }], hasFigure: false, flags: [],
+            })),
+            ignored: [], warnings: [],
+        });
+        const { batch } = await create({ source: 'image', imageBase64: PAGE, imageInfo: { wrongOnly: true } });
+        await waitSplit(batch.id);
+        expect(mocks.splitQuestions.mock.calls[0][0]).toMatchObject({ kind: 'image', wrongOnly: true });
+        const { batch: ready } = await getBatch(batch.id);
+        expect(ready.draft.items.map((item: { selected: boolean }) => item.selected)).toEqual([true, true, false, false, false, false, false]);
+        expect(ready.draft.items[5].teacherMark).toBe('uncertain');
+        expect(mocks.analyzeImage).not.toHaveBeenCalled();
+    });
+
     it('真实图片随分题请求发送，区域校验后成为草稿；开始时逐题用裁片走完整识别', async () => {
         mocks.splitQuestions.mockResolvedValue({
             questions: [

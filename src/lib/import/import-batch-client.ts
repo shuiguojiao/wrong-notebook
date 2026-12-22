@@ -19,7 +19,7 @@ export interface CreateImportBatchInput {
     /** 结构化批次来源说明（文件名与格式） */
     origin?: { fileName?: string; format?: string };
     imageBase64?: string;
-    imageInfo?: ImportImageInfo;
+    imageInfo?: ImportImageInfo & { wrongOnly?: boolean };
     sourcePage?: { origin: "upload" | "pdf"; fileName?: string; pageNumber?: number };
     language: "zh" | "en";
     subjectId?: string | null;

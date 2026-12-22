@@ -49,6 +49,9 @@ export const draftTextFixSchema = z.object({
 });
 export type DraftTextFix = z.infer<typeof draftTextFixSchema>;
 
+export const teacherMarkSchema = z.enum(['wrong', 'partial', 'correct', 'unmarked', 'uncertain']);
+export type TeacherMark = z.infer<typeof teacherMarkSchema>;
+
 export const draftItemSchema = z.object({
     key: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
     label: z.string().max(20).nullable(),
@@ -56,6 +59,7 @@ export const draftItemSchema = z.object({
     material: z.string().max(MAX_DRAFT_TEXT_LENGTH).nullable(),
     section: z.string().max(500).nullable(),
     selected: z.boolean(),
+    teacherMark: teacherMarkSchema.optional(),
     regions: z.array(draftRegionSchema).max(MAX_ITEM_REGIONS),
     hasFigure: z.boolean(),
     flags: z.array(z.enum(DRAFT_ITEM_FLAGS)).max(DRAFT_ITEM_FLAGS.length),

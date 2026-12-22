@@ -119,9 +119,9 @@ export function useImageImportFlow(deps: ImageFlowDeps) {
 
     const album = useAlbumImport({
         t, partCount: parts.length, setAnalysisStep: deps.setAnalysisStep, uploadImage,
-        uploadPage: async (image) => {
+        uploadPage: async (image, wrongOnly) => {
             deps.setAnalysisStep('uploading');
-            const batch = await queue.enqueue({ ...buildImageBatchParams(image, { ...targetCtx, language, analyzeSubjectId }), source: "image", imageBase64: image.dataUrl });
+            const batch = await queue.enqueue({ ...buildImageBatchParams(image, { ...targetCtx, language, analyzeSubjectId, wrongOnly }), source: "image", imageBase64: image.dataUrl });
             setCanContinueCamera(true);
             return batch;
         },
@@ -195,7 +195,7 @@ export function useImageImportFlow(deps: ImageFlowDeps) {
     };
 
     /** 照片自动分题：按所选区域从原图裁剪压缩，上传整页图并在后台由模型分题，进入批次页等待结果 */
-    const autoSplitImage = async (region: ImageRegion) => {
+    const autoSplitImage = async (region: ImageRegion, wrongOnly = false) => {
         const prepared = preparedRef.current;
         if (!prepared) return;
         setIsCropperOpen(false);
@@ -205,7 +205,7 @@ export function useImageImportFlow(deps: ImageFlowDeps) {
             const [image] = await renderRegions(prepared, [region]);
             setCompletedStages(buildStageList(image.timings, t));
             deps.setAnalysisStep('uploading');
-            const batch = await queue.enqueue({ ...buildImageBatchParams(image, { ...targetCtx, language, analyzeSubjectId }), source: "image", imageBase64: image.dataUrl });
+            const batch = await queue.enqueue({ ...buildImageBatchParams(image, { ...targetCtx, language, analyzeSubjectId, wrongOnly }), source: "image", imageBase64: image.dataUrl });
             setCanContinueCamera(true);
             if (!batch) return;
             frontendLogger.info(logPrefix, 'Image batch created', { batchId: batch.id, ...image.info });

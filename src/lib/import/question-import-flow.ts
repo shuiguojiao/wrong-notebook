@@ -134,12 +134,12 @@ export function buildTextBatchParams(params: TextBatchParams, ctx: TargetSubject
 /** 照片自动分题批次的请求参数 */
 export function buildImageBatchParams(
     image: BatchImage,
-    ctx: TargetSubjectContext & { language: "zh" | "en"; analyzeSubjectId?: string | null },
+    ctx: TargetSubjectContext & { language: "zh" | "en"; analyzeSubjectId?: string | null; wrongOnly?: boolean },
 ): CreateImportBatchInput {
     return {
         source: "image",
         imageBase64: image.dataUrl,
-        imageInfo: image.info,
+        imageInfo: ctx.wrongOnly ? { ...image.info, wrongOnly: true } : image.info,
         language: ctx.language,
         subjectId: ctx.analyzeSubjectId,
         targetSubjectId: resolveTargetSubjectId(ctx),

@@ -78,6 +78,7 @@ export function mergeWithPrevious(draft: BatchDraft, key: string): BatchDraft {
         text: [previous.text, current.text].filter((text) => text.trim()).join("\n").slice(0, MAX_DRAFT_TEXT_LENGTH),
         material: previous.material ?? current.material,
         selected: previous.selected || current.selected,
+        teacherMark: previous.teacherMark === current.teacherMark ? previous.teacherMark : 'uncertain',
         regions: [...previous.regions, ...current.regions].slice(0, MAX_ITEM_REGIONS),
         hasFigure: previous.hasFigure || current.hasFigure,
         flags: [...new Set([...previous.flags, ...current.flags])].filter((flag) => flag !== "unlocated" || previous.regions.length + current.regions.length === 0),
@@ -123,7 +124,8 @@ export function splitItemAt(draft: BatchDraft, key: string, offset: number): Bat
         fix: null,
     };
     const items = [...draft.items];
-    items.splice(index, 1, { ...item, text: before, fix: null }, second);
+    if (item.teacherMark) second.teacherMark = 'uncertain';
+    items.splice(index, 1, { ...item, teacherMark: second.teacherMark, text: before, fix: null }, second);
     return updateItems(draft, items);
 }
 
@@ -134,6 +136,10 @@ export function duplicateItem(draft: BatchDraft, key: string): BatchDraft {
     const item = draft.items[index];
     const copy: DraftItem = { ...item, key: newItemKey(draft.items.map((entry) => entry.key)), label: null, regions: item.regions.map((region) => ({ ...region })) };
     const items = [...draft.items];
+    if (item.teacherMark) {
+        copy.teacherMark = 'uncertain';
+        copy.selected = false;
+    }
     items.splice(index + 1, 0, copy);
     return updateItems(draft, items);
 }

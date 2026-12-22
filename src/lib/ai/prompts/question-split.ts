@@ -53,7 +53,11 @@ ${QUESTION_SPLIT_CONTRACT_TITLE}
 - 按题目在试卷上的阅读顺序输出。`;
 
 /** 分题提示词（文字按行号分题，图片识别题目与区域）；题目文字始终保持原文语言，界面语言只影响后续解析 */
-export function generateQuestionSplitPrompt(kind: 'text' | 'image'): string {
+export function generateQuestionSplitPrompt(kind: 'text' | 'image', wrongOnly = false): string {
   const template = kind === 'text' ? DEFAULT_SPLIT_TEXT_TEMPLATE : DEFAULT_SPLIT_IMAGE_TEMPLATE;
-  return `${template}\n题目文字保持原文语言，不要翻译。`;
+  const marks = kind === 'image' && wrongOnly ? `
+每个 questions 元素还必须包含 teacherMark 字段。保留所有题，只根据明确属于本题的老师批改痕迹分类，不自行解题或推测对错。
+- wrong 表示明确打叉或批错，partial 表示半对、扣分或某个小问批错。correct 表示明确打勾或满分，unmarked 表示没有批改痕迹。
+- uncertain 表示模糊、归属不明或标记矛盾。注意相邻题、页首总分和订正痕迹。不要把乘号、字母 x、学生涂改或红色笔迹本身当作批错。` : '';
+  return `${template}${marks}\n题目文字保持原文语言，不要翻译。`;
 }

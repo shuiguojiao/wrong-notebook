@@ -179,7 +179,12 @@ export function BatchDraftEditor({ batch, draft, onEdit, onUndo, canUndo, saveSt
                     onClose={() => setRegionTarget(null)}
                     onSave={(regions) => {
                         const key = regionTarget.key;
-                        onEdit((current) => (key ? updateItem(current, key, { regions, selected: true }) : addImageItem(current, regions[0])));
+                        onEdit((current) => {
+                            if (!key) return addImageItem(current, regions[0]);
+                            const item = current.items.find(entry => entry.key === key);
+                            // 核对批改痕迹时调整裁剪框，保留用户原来的勾选。
+                            return updateItem(current, key, { regions, selected: item?.teacherMark ? item.selected : true });
+                        });
                         setRegionTarget(null);
                     }}
                 />

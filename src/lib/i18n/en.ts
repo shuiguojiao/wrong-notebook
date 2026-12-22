@@ -2341,6 +2341,13 @@ export const en = {
                 knowledgePlaceholder: "Separate multiple points with commas",
                 wrongAnswerPlaceholder: "Optional",
             },
+            teacherMarks: {
+                wrong: "Marked wrong",
+                partial: "Partial credit or points deducted",
+                correct: "Marked correct",
+                unmarked: "No grading mark",
+                uncertain: "Unclear grading mark, please check",
+            },
             flags: {
                 unclear: "Some text is unclear; please check",
                 partial: "The question may be cut off",
@@ -2433,6 +2440,8 @@ export const en = {
             singleMode: "Single question",
             multiMode: "Draw boxes",
             autoMode: "Auto split",
+            wrongOnly: "Only import teacher-marked mistakes",
+            wrongHint: "Keep grading marks in the photo. Review preselected mistakes and partial credit before importing.",
             autoHint: "Optionally crop to the worksheet area (whole photo by default). AI finds each question and its position; nothing is solved until you confirm.",
             autoStart: "Find questions",
             hint: "Drag on the image to draw a box around each question. One box = one question.",

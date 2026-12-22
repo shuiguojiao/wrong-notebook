@@ -154,7 +154,7 @@ export function generateQuestionSplitRequest(input: QuestionSplitInput): PromptR
         );
     }
     return createPromptRequest(
-        generateQuestionSplitPrompt('image'),
+        generateQuestionSplitPrompt('image', input.wrongOnly),
         {},
         '请按系统规则找出图片中的每一道题及其位置，只输出 JSON。',
     );

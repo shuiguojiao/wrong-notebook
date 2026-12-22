@@ -44,7 +44,7 @@ interface ImageCropperProps {
     /** 与 onRegionsSelected 一起使用时是否提供多题框选，默认提供 */
     allowMulti?: boolean;
     /** 提供时显示「自动分题」模式：返回所框的试卷区域（相对坐标），由 AI 识别其中的每道题 */
-    onAutoSplit?: (region: ImageRegion) => void;
+    onAutoSplit?: (region: ImageRegion, wrongOnly: boolean) => void;
     /** 单题模式下提供「下一段在另一张」：返回这一段的区域，由调用方暂存后继续选下一张 */
     onAddPart?: (region: ImageRegion) => void;
     /** 已暂存的段数：大于 0 时本张是后续段，确认后与前面各段拼成一题 */
@@ -57,6 +57,7 @@ export function ImageCropper({ hint, onError, onRotate, busy = false, imageSrc, 
     // 始终保存百分比坐标，缩放改变图片显示尺寸后仍然准确
     const [crop, setCrop] = useState<Crop>();
     const imgRef = useRef<HTMLImageElement>(null);
+    const [wrongOnly, setWrongOnly] = useState(false);
     const [mode, setModeState] = useState<CropMode>("single");
     const [fitHeight, setFitHeight] = useState<number | null>(null);
     // 图片区已扣除工具栏和内边距，再给下边手柄预留 16px。
@@ -119,7 +120,7 @@ export function ImageCropper({ hint, onError, onRotate, busy = false, imageSrc, 
     const handleConfirm = async () => {
         const region = selectedRegion();
         if (mode === "auto" && onAutoSplit) {
-            onAutoSplit(region);
+            onAutoSplit(region, wrongOnly);
             return;
         }
         if (onRegionsSelected) {
@@ -191,11 +192,17 @@ export function ImageCropper({ hint, onError, onRotate, busy = false, imageSrc, 
                             ))}
                         </div>
                     )}
+                    {mode === "auto" && (
+                        <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                            <input className="size-5" type="checkbox" checked={wrongOnly} onChange={event => setWrongOnly(event.target.checked)} />
+                            {t.batchImport.wrongOnly}
+                        </label>
+                    )}
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                         <p className="text-sm text-muted-foreground">
                             {mode === "multi"
                                 ? `${t.batchImport.hint} ${t.batchImport.regionCount.replace("{count}", String(regions.length))}`
-                                : mode === "auto" ? t.batchImport.autoHint
+                                : mode === "auto" ? (wrongOnly ? t.batchImport.wrongHint : t.batchImport.autoHint)
                                 : partCount > 0 ? t.upload.parts.cropHint.replace("{n}", String(partCount + 1))
                                 : (hint || t.common.cropper?.hint || "💡 Drag to adjust crop area")}
                         </p>

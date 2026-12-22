@@ -2340,6 +2340,13 @@ export const zh = {
                 knowledgePlaceholder: "用逗号分隔多个知识点",
                 wrongAnswerPlaceholder: "可留空",
             },
+            teacherMarks: {
+                wrong: "老师批错",
+                partial: "半对或扣分",
+                correct: "老师批对",
+                unmarked: "未见批改标记",
+                uncertain: "批改标记不确定，请核对",
+            },
             flags: {
                 unclear: "部分文字看不清，请核对",
                 partial: "题目可能不完整",
@@ -2432,6 +2439,8 @@ export const zh = {
             singleMode: "单题裁剪",
             multiMode: "手工框选",
             autoMode: "自动分题",
+            wrongOnly: "仅导入老师批错的题目",
+            wrongHint: "预选打叉、扣分和半对的题。请保留批改痕迹，预览时可调整勾选。",
             autoHint: "可先框出试卷区域（默认整张图）。AI 自动找出每道题及其位置，确认后才逐题解析。",
             autoStart: "自动识别题目",
             hint: "在图片上拖动，为每道题画一个框；一个框对应一道题。",
