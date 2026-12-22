@@ -66,7 +66,7 @@ export function ReviewQuestion({ headerNotice, item, variant, index, total, rema
         .replace('{current}', String(index + 1)).replace('{total}', String(total));
     const title = remainingMinutes == null ? progress : `${progress} · ${t.student.reviewRemaining.replace('{minutes}', String(remainingMinutes))}`;
     const variantTools = wantsVariant && variant !== null && <div className="flex items-center gap-2">
-        <span className="rounded-full bg-secondary px-2 py-1 text-xs text-secondary-foreground">{t.review.variantBadge}</span>
+        <span className="rounded-full bg-secondary px-2 py-1 text-xs text-secondary-foreground">{item.coachRetest ? t.coach.retest : t.review.variantBadge}</span>
         {!state.submitted && <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-11" aria-label={t.review.variantMore} disabled={disabled || state.busy}>
                 <Ellipsis aria-hidden="true" />

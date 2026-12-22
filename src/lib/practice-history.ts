@@ -174,7 +174,7 @@ export async function getPracticeRecord(userId: string, id: string): Promise<Pra
         where: { id, ...historyWhere(userId, null) },
         select: {
             ...listSelect, figureSvg: true, originalImageUrl: true, answerText: true, analysis: true,
-            recognizedAnswer: true, gradeReason: true, notes: true,
+            recognizedAnswer: true, gradeReason: true, coachLog: true, notes: true,
             errorItem: { select: {
                 id: true, questionText: true, subject: { select: { name: true } }, figureSvg: true,
                 originalImageUrl: true, updatedAt: true, answerText: true, analysis: true,
@@ -202,7 +202,7 @@ export async function getPracticeRecord(userId: string, id: string): Promise<Pra
         answerText: original ? item?.answerText ?? record.answerText : record.answerText,
         analysis: original ? item?.analysis ?? record.analysis : record.analysis,
         userAnswer: record.wrongAnswerText, answerImageUrl: recordImage(record.answerImageUrl, true),
-        recognizedAnswer: record.recognizedAnswer, gradeReason: record.gradeReason, notes: record.notes,
+        recognizedAnswer: record.recognizedAnswer, gradeReason: record.gradeReason, coachLog: record.coachLog, notes: record.notes,
         errorItemId: record.errorItemId, exam: examInfo(record),
     };
 }

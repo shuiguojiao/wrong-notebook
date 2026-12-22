@@ -10,8 +10,9 @@ import { PRACTICE_RECORD_COUNT, masteryStatusOf } from "@/lib/mastery-status";
 import { prisma } from "@/lib/prisma";
 import { reviewQuestionPreview, reviewQuestionPreviewMarkdown } from '@/lib/question/review-preview';
 import { getReviewQueue } from "@/lib/review-due";
+import { canCoach, readCoachLog } from '@/lib/chinese-coach';
 import { reviewKind } from "@/lib/review-schedule";
-import { shouldUseVariant, VARIANT_START_STAGE } from "@/lib/review-variant";
+import { shouldUseVariant } from "@/lib/review-variant";
 import { isAIServiceConfigured } from "@/lib/ai";
 import { isAiQuotaAvailable } from "@/lib/ai-quota";
 
@@ -42,7 +43,7 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
         if (parsedQuery.data.format === 'ids' || parsedQuery.data.format === 'overview') {
             const snapshot = due;
             const checkVariants = parsedQuery.data.format === 'ids' && parsedQuery.data.mode !== 'brave'
-                && user.reviewVariantsEnabled && snapshot.some(({ plan }) => plan.stage >= VARIANT_START_STAGE);
+                && user.reviewVariantsEnabled && snapshot.length > 0;
             const questions = await prisma.errorItem.findMany({
                 where: { userId: user.id, id: { in: snapshot.map(({ id }) => id) } },
                 select: { id: true, questionText: true, ocrText: true, subjectId: true,
@@ -55,6 +56,25 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
                 reviewKind: reviewKind(item), reviewStage: stages.get(item.id) ?? 0, answerText: item.answerText,
                 aiReady: true, enabled: checkVariants,
             })).map(item => item.id) : []);
+            // 只在原调度已到期时插入换文复测。后续普通复习不抹掉待测状态，实际完成变式后结束。
+            const candidates = checkVariants ? questions.filter(q => canCoach(q) && q.answerText?.trim()).map(q => q.id) : [];
+            const pending = candidates.length ? await prisma.errorItem.findMany({
+                where: { userId: user.id, id: { in: candidates } },
+                select: { id: true, practiceRecords: {
+                    where: { userId: user.id, OR: [{ coachLog: { not: null } }, { source: 'variant_review' }] },
+                    orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true, coachLog: true },
+                } },
+            }) : [];
+            const retests = new Set<string>();
+            for (const { id, practiceRecords: [record] } of pending) {
+                if (!record || !readCoachLog(record.coachLog)) continue;
+                if (Date.now() - record.createdAt.getTime() < 48 * 3600_000) {
+                    variantIds.delete(id);
+                    continue;
+                }
+                retests.add(id);
+                variantIds.add(id);
+            }
             const variantsReady = variantIds.size > 0 && await isAiQuotaAvailable(user) && isAIServiceConfigured();
             const previews = new Map(questions.map(item => [item.id, {
                 questionPreview: reviewQuestionPreview(item.questionText || item.ocrText),
@@ -64,7 +84,7 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
             }]));
             return NextResponse.json({ ...budget, items: snapshot.map(({ id, plan, estimatedSec }) => ({
                 id, estimatedSec, nextReviewAt: plan.nextReviewAt, ...previews.get(id),
-                ...(variantsReady && variantIds.has(id) ? { useVariant: true } : {}),
+                ...(variantsReady && variantIds.has(id) ? { useVariant: true, ...(retests.has(id) ? { coachRetest: true } : {}) } : {}),
             })) });
         }
         const masteryThreshold = await getMasteryThreshold(user.id);

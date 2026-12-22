@@ -1,5 +1,11 @@
 # Practice and Exams
 
+## Chinese AI coach
+
+In daily review, an incorrect open-ended Chinese answer can be revised before revealing the reference. The optional coach asks one question, offers a hint and compares the revision with the independent attempt. Assess the first attempt only.
+
+First answers can be typed, handwritten or photographed. Check the transcription. Coaching uses the configured AI, with one grading request for guidance and one for comparison. On failure retry or compare directly. Saving the review stores the coaching log in practice history. With variants enabled and AI available, a new passage is requested on an eligible due review at least 48 hours after coaching. The schedule is unchanged. A failed generation falls back to the original.
+
 ## One more like this
 
 Open One more like this from a question's detail page and choose a difficulty; the AI generates a variant testing the same knowledge points. Generated questions are fill-in-the-blank or free-response, and the question text should not carry a question number, score or multiple-choice options.

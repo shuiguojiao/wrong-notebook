@@ -14,6 +14,7 @@ import { consumeAiQuota } from "@/lib/ai-quota";
 import { withRecoverableResponse } from "@/lib/recoverable-response";
 import { getPracticeVersion } from "@/lib/practice-version";
 import { createReviewVariantToken, MAX_VARIANT_TOKEN_LENGTH } from "@/lib/practice/review-variant-token";
+import { canCoach, readCoachLog } from '@/lib/chinese-coach';
 import { reviewVariantDifficulty } from "@/lib/review-variant";
 import { getErrorMessage } from "@/lib/error-message";
 
@@ -74,6 +75,18 @@ async function handlePostInner(req: Request, { user }: AuthenticatedContext) {
             tags = JSON.parse(errorItemWithSubject.knowledgePoints || "[]");
         } catch {
             tags = [];
+        }
+
+        if (variant && canCoach(errorItemWithSubject)) {
+            const latest = await prisma.practiceRecord.findFirst({
+                where: { errorItemId, userId: user.id, OR: [{ coachLog: { not: null } }, { source: 'variant_review' }] },
+                orderBy: { createdAt: 'desc' }, select: { coachLog: true },
+            });
+            const log = readCoachLog(latest?.coachLog);
+            if (log) {
+                const focus = { scope: '审题范围', evidence: '原文依据', reasoning: '情节推理', expression: '表达效果', meaning: '语境词义' };
+                tags = [...tags, '语文换文复测：另写完整陌生材料，独立考查' + focus[log.start.focus] + '，题面不提供提示'];
+            }
         }
 
         // 普通加练和变式复习各自防止重复生成。

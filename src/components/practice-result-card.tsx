@@ -27,6 +27,7 @@ interface PracticeResultCardProps {
     answerImage?: string;
     recognizedAnswer?: string;
     notes: string;
+    coachLog?: string;
     gradeReason: string | null;
     source?: 'practice' | 'review' | 'variant_review' | 'review_retry';
     variantToken?: string;
@@ -40,7 +41,7 @@ interface PracticeResultCardProps {
 }
 
 /** 原题复习或举一反三结束后，由用户确认结果并保存。 */
-export function PracticeResultCard({ errorItemId, suggested, question, difficulty, userAnswer, answerImage, recognizedAnswer, notes, gradeReason, source = 'practice', variantToken, durationSec, mistakeCause, mistakeLesson, onWrongChange, onSaved, onBusyChange, disabled = false }: PracticeResultCardProps) {
+export function PracticeResultCard({ errorItemId, suggested, question, difficulty, userAnswer, answerImage, recognizedAnswer, notes, gradeReason, coachLog, source = 'practice', variantToken, durationSec, mistakeCause, mistakeLesson, onWrongChange, onSaved, onBusyChange, disabled = false }: PracticeResultCardProps) {
     const { t } = useLanguage();
     const [result, setResult] = useState<PracticeResult | null>(suggested);
     const [saving, setSaving] = useState(false);
@@ -78,6 +79,7 @@ export function PracticeResultCard({ errorItemId, suggested, question, difficult
                 ...(answerImage ? { answerImage } : {}),
                 ...(recognizedAnswer ? { recognizedAnswer } : {}),
                 notes: notes || null,
+                ...(coachLog ? { coachLog } : {}),
                 gradeReason,
             });
             setSaved(true);

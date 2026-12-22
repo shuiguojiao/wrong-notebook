@@ -4,6 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { CircleHelp, Loader2 } from 'lucide-react';
+import { ChineseCoach } from '@/components/review/chinese-coach';
+import { canCoach } from '@/lib/chinese-coach';
+import type { CoachLog } from '@/lib/chinese-coach';
+import { getReviewChoice } from '@/lib/review-choice';
 import { Button } from '@/components/ui/button';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { PracticeResultCard } from '@/components/practice-result-card';
@@ -33,9 +37,18 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
     const { t, language } = useLanguage();
     const [selfAssessedWrong, setSelfAssessedWrong] = useState(false);
     const [showAnimation, setShowAnimation] = useState(false);
+    const [revealed, setRevealed] = useState(false);
+    const [coachLog, setCoachLog] = useState<CoachLog>();
     const { item, variant, graded, grading } = session;
     if (!item) return null;
     const result = graded?.correct == null ? null : graded.correct ? 'correct' : 'wrong';
+    const text = item.questionText || item.ocrText || '';
+    const first = [session.userAnswer, session.recognizedAnswer].filter(Boolean).join('\n');
+    if (!revealed && !retry && !variant && canCoach(item) && !getReviewChoice(text, item.questionType)
+        && text.trim() && item.answerText?.trim() && (grading || (result === 'wrong' && !graded?.unreadable && (!session.answerImage || session.recognizedAnswer?.trim()) && first.trim()))) {
+        return <ChineseCoach onStart={session.dismissSubmitUndo} id={id} first={first} question={text} grading={grading} disabled={disabled || !active}
+            onReveal={log => { setCoachLog(log); setRevealed(true); }} />;
+    }
     const wrong = result === 'wrong' || selfAssessedWrong;
     const emphasizeExplanation = !retry && wrong && (item.mistakeCause === 'concept' || item.mistakeCause === 'method');
     const animation = language === 'en' ? item.svgAnimationEn : item.svgAnimation;
@@ -64,6 +77,12 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
                 </PaperCard>}
             </section>
             {graded?.unreadable && <Button type="button" variant="outline" className="my-3 min-h-11" disabled={disabled || !active} onClick={session.retakePhoto}>{t.review.retakePhoto}</Button>}
+            {coachLog && <section className="space-y-2 border-b py-3">
+                <h3 className="font-semibold">{t.coach.revised}</h3>
+                <p className="whitespace-pre-wrap break-words">{coachLog.revision}</p>
+                <p>{coachLog.comparison.observation}</p>
+                <strong>{t.coach.confirm}</strong>
+            </section>}
             <AnswerCompare variant="plain" result={result} gradeReason={graded?.reason} rows={answerRows} />
             {session.recognizedAnswer && <details className="review-disclosure">
                 <summary>{t.handwriting.recognizedAnswer}</summary><MarkdownRenderer content={session.recognizedAnswer} />
@@ -88,6 +107,7 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
             suggested={result} mistakeCause={item.mistakeCause} mistakeLesson={item.mistakeLesson} onWrongChange={setSelfAssessedWrong}
             question={{ questionText: '', answerText: '', analysis: '' }} userAnswer={session.userAnswer}
             answerImage={session.answerImage} recognizedAnswer={session.recognizedAnswer}
+            coachLog={coachLog ? JSON.stringify(coachLog) : undefined}
             durationSec={session.durationSec} notes={session.notes} gradeReason={graded?.reason || null} onSaved={onSaved} onBusyChange={onBusyChange} />
     </div>;
 }

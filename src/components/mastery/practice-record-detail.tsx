@@ -5,6 +5,7 @@ import { RecognizedAnswer } from "@/components/handwriting/recognized-answer";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { SourceThumb } from "@/components/question/source-thumb";
 import { QuestionFigure } from "@/components/question-figure";
+import { CoachHistory } from "@/components/review/coach-history";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isReviewAttemptSource } from "@/lib/review-source";
 import type { PracticeHistoryRecord } from "@/types/api";
@@ -28,6 +29,7 @@ export function PracticeRecordDetail({ record }: PracticeRecordDetailProps) {
             )}
             {record.answerImageUrl && <SourceThumb src={record.answerImageUrl} alt={t.handwriting.answerImage} />}
             <RecognizedAnswer text={record.recognizedAnswer} />
+            <CoachHistory value={record.coachLog} />
             {record.notes && (
                 <div className="border-t pt-2">
                     <p className="mb-1 font-medium">{t.practice.yourNotes}</p>

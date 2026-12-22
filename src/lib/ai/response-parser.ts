@@ -16,6 +16,7 @@ import { extractJsonObject } from './schema';
  * - parseQuestionResponse：返回 ParsedQuestion，必需标签缺失时抛错
  * - splitKnowledgePoints：按中英文逗号或换行切分知识点
  */
+import { feedbackSchema } from '@/lib/chinese-coach';
 import { z } from 'zod';
 import type { QuestionIntegrityResult } from './integrity';
 import type { ParsedQuestion } from "./types";
@@ -192,4 +193,14 @@ export function parseQuestionStem(text: string, currentText: string) {
     } catch {
         throw new Error("AI_RESPONSE_ERROR: 补全题干结果格式无效");
     }
+}
+
+export function parseChineseCoach(text: string, reference: string, hasImages: boolean) {
+    const result = feedbackSchema.parse(extractJsonObject(text));
+    if (hasImages && !result.transcription && result.status !== 'unreadable') throw new Error('Missing transcription');
+    const answer = reference.trim();
+    if (answer.length >= 5 && [result.observation, result.question, result.hint].some(value => value.includes(answer))) {
+        throw new Error('Reference repeated in feedback');
+    }
+    return { ...result, transcription: hasImages ? result.transcription : '' };
 }

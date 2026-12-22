@@ -8,6 +8,7 @@ import { internalError, notFound, validationError } from "@/lib/api-errors";
 import { createLogger } from "@/lib/logger";
 import { PRACTICE_RESULTS, scheduleMasteryEvaluation } from "@/lib/mastery";
 import { MAX_FIGURE_SVG_LENGTH, sanitizeFigureSvg } from "@/lib/figure-svg";
+import { canCoach, storedCoachSchema } from "@/lib/chinese-coach";
 import { reviewPlanOf } from "@/lib/review-schedule";
 import { syncReviewState } from "@/lib/review-state";
 import { answerImageSchema } from "@/lib/handwriting/image";
@@ -38,6 +39,7 @@ const recordSchema = z.object({
     answerImage: answerImageSchema.nullable().optional(),
     recognizedAnswer: z.string().max(20000).nullable().optional(),
     notes: z.string().max(20000).nullable().optional(),
+    coachLog: storedCoachSchema.optional(),
     gradeReason: z.string().max(20000).nullable().optional(),
     source: practiceRecordSourceSchema.optional(),
     variantToken: z.string().min(1).max(MAX_VARIANT_TOKEN_LENGTH).optional(),
@@ -76,11 +78,12 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
         if (errorItemId) {
             const item = await prisma.errorItem.findUnique({
                 where: { id: errorItemId },
-                select: { userId: true, subject: { select: { name: true } } },
+                select: { userId: true, questionType: true, subject: { select: { name: true, subjectKey: true } } },
             });
             if (!item || item.userId !== userId) {
                 return notFound("Item not found");
             }
+            if (parsed.data.coachLog && (source !== 'review' || !canCoach(item))) return validationError("Invalid coach record");
             subject ??= item.subject?.name ?? null;
         }
 
@@ -109,6 +112,7 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
                         figureSvg: original ? null : figureSvg,
                         wrongAnswerText: parsed.data.userAnswer ?? null,
                         notes: parsed.data.notes ?? null,
+                        ...(source === 'review' && parsed.data.coachLog ? { coachLog: parsed.data.coachLog } : {}),
                         gradeReason: parsed.data.gradeReason ?? null,
                     } : {}),
                     ...(parsed.data.takenAt ? { createdAt: new Date(parsed.data.takenAt) } : {}),

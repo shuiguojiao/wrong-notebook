@@ -79,6 +79,10 @@ export class MiniMaxCodeProvider implements AIService {
         return this.run((p) => p.locateExamAnswers(...args));
     }
 
+    coachChinese(...args: Parameters<AIService['coachChinese']>) {
+        return this.run((p) => p.coachChinese(...args));
+    }
+
     gradeAnswer(...args: Parameters<AIService['gradeAnswer']>) {
         return this.run((p) => p.gradeAnswer(...args));
     }

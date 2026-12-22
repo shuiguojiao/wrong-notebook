@@ -186,7 +186,7 @@ export async function GET(req: Request) {
             problemReports: problemReports.map(report => backupReportSchema.parse(report)),
             reviewSchedules,
             rewardEntries,
-            practiceRecords: practiceRecords.map((record) => ({ ...record, durationSec: record.durationSec ?? null, confidence: record.confidence ?? null, answerImageUrl: record.answerImageUrl ?? null, recognizedAnswer: record.recognizedAnswer ?? null, notes: record.notes ?? null, gradeReason: record.gradeReason ?? null })),
+            practiceRecords: practiceRecords.map((record) => ({ ...record, durationSec: record.durationSec ?? null, confidence: record.confidence ?? null, answerImageUrl: record.answerImageUrl ?? null, recognizedAnswer: record.recognizedAnswer ?? null, coachLog: record.coachLog ?? null, notes: record.notes ?? null, gradeReason: record.gradeReason ?? null })),
             examPapers: examPapers.map((paper) => ({
                 ...paper,
                 questions: paper.questions.map((question) => ({

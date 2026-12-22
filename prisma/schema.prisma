@@ -293,6 +293,7 @@ model ReviewSchedule {
 }
 
 model PracticeRecord {
+  coachLog String? // 语文教练的追问、提示和改答，独立首答仍保存在原字段
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -2,6 +2,13 @@ import { AI_DAILY_LIMIT_MESSAGES, AI_MONTHLY_TOKEN_LIMIT_MESSAGES } from '@/lib/
 
 /** 英文界面文案（从 src/lib/translations.ts 拆分而来，纯移动，勿改文案） */
 export const en = {
+    coach: {
+        title: 'Chinese AI coach', offer: 'Try revising your answer before comparing.', start: 'Revise with coach', skip: 'Compare now', first: 'My first answer',
+        revised: 'My revision', submit: 'Compare attempts', pending: 'Reading your answer…', hint: 'Give me a hint', hinted: 'Hint used',
+        error: 'Feedback unavailable. Your draft is here. Retry or compare now.', finish: 'Compare and assess', again: 'Revise again', confirm: 'Assess your first answer. Your revision will be saved with this attempt.',
+        scope: 'Scope', evidence: 'Evidence', reasoning: 'Reasoning', expression: 'Expression', meaning: 'Meaning', waiting: 'Checking your first answer. You can compare now.',
+        retest: 'Chinese transfer check', noText: 'Check the transcription and retake if needed.', retry: 'Retry',
+    },
     rewards: {
         leaveBadge: "Leave ×{count}",
         leaveBadgeLabel: "You have {count} leave cards",

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     config: { aiDailyLimit: 0, aiMonthlyTokenLimit: 0 },
     configured: vi.fn(),
     generate: vi.fn(),
+    coach: vi.fn(),
     grade: vi.fn(),
     evaluate: vi.fn(),
     schedule: vi.fn(),
@@ -20,13 +21,14 @@ vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/config', () => ({ getAppTimeZone: () => 'Asia/Shanghai', getAppConfig: () => mocks.config }));
 vi.mock('@/lib/ai', () => ({
     isAIServiceConfigured: mocks.configured,
-    getAIService: () => ({ generateSimilarQuestion: mocks.generate, gradeAnswer: mocks.grade, evaluateMastery: mocks.evaluate }),
+    getAIService: () => ({ generateSimilarQuestion: mocks.generate, gradeAnswer: mocks.grade, coachChinese: mocks.coach, evaluateMastery: mocks.evaluate }),
 }));
 vi.mock('@/lib/mastery', async original => ({ ...(await original<typeof import('@/lib/mastery')>()), scheduleMasteryEvaluation: mocks.schedule }));
 
 import { GET as DUE } from '@/app/api/review/due/route';
 import { DELETE as UNDO } from '@/app/api/review/undo/route';
 import { GET as PRACTICE, POST as GENERATE } from '@/app/api/practice/generate/route';
+import { POST as COACH } from '@/app/api/review/coach/route';
 import { POST as GRADE } from '@/app/api/practice/grade/route';
 import { POST as SAVE } from '@/app/api/practice/record/route';
 import { PATCH as SETTINGS } from '@/app/api/user/route';
@@ -69,6 +71,40 @@ beforeEach(async () => {
 });
 
 describe('变式复习接口', () => {
+    it('语文教练按本人原题追问、只保存一次首答，48小时后到期换文', async () => {
+        const start = { focus: 'scope', status: 'revise', observation: '范围', hint: '看限定词', question: '几人？', transcription: '' };
+        mocks.coach.mockReset().mockResolvedValue(start);
+        expect((await COACH(post({ id: 'early', first: '一人' }))).status).toBe(400);
+        await db.subject.update({ where: { id: 'math' }, data: { name: '语文', subjectKey: 'chinese' } });
+        await db.user.create({ data: { id: 'other', email: 'other@example.com', password: 'test' } });
+        await db.errorItem.update({ where: { id: 'late' }, data: { userId: 'other' } });
+        expect((await COACH(post({ id: 'late', first: '一人' }))).status).toBe(404);
+        expect(mocks.coach).not.toHaveBeenCalled();
+        const first = await COACH(post({ id: 'early', first: '一人', reference: '伪造' }));
+        expect(await first.json()).toEqual(start);
+        expect(mocks.coach).toHaveBeenCalledWith(expect.objectContaining({ text: '原题题干', reference: '原题答案' }));
+        const comparison = { ...start, status: 'complete', question: '' };
+        mocks.coach.mockResolvedValue(comparison);
+        const revised = await COACH(post({ id: 'early', first: '一人', revision: '两人', focus: 'scope' }));
+        expect(await revised.json()).toEqual(comparison);
+        expect(await db.practiceRecord.count()).toBe(0);
+        const coachLog = JSON.stringify({ start, comparison, hinted: true, revision: '两人' });
+        const response = await SAVE(post({ errorItemId: 'early', source: 'review', result: 'wrong', userAnswer: '一人', coachLog }));
+        expect(response.status).toBe(200);
+        expect(await db.practiceRecord.findMany()).toMatchObject([{ wrongAnswerText: '一人', result: 'wrong', coachLog }]);
+        const past = new Date(Date.now() - 49 * 3600_000);
+        await db.errorItem.update({ where: { id: 'early' }, data: { nextReviewAt: past, reviewSyncedAt: new Date() } });
+        const item = async () => (await due()).items.find((v: { id: string }) => v.id === 'early');
+        expect((await item())?.coachRetest).toBeUndefined();
+        await db.practiceRecord.updateMany({ data: { createdAt: past } });
+        expect(await item()).toMatchObject({ coachRetest: true, useVariant: true });
+        await GENERATE(post({ mode: 'variant_review', errorItemId: 'early' }));
+        expect(mocks.generate.mock.calls.at(-1)?.[1].join('')).toContain('审题范围');
+        await db.practiceRecord.create({ data: { userId: 'u', errorItemId: 'early', source: 'variant_review', result: 'correct' } });
+        expect((await item())?.coachRetest).toBeUndefined();
+    });
+
+
     it('会话快照仅开启适合的题，概览和勇者入口仅安排原题，选题不扣额度', async () => {
         expect(await db.user.findUniqueOrThrow({ where: { id: 'u' } })).toMatchObject({ reviewVariantsEnabled: true });
         const queue = await due();

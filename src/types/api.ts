@@ -36,6 +36,7 @@ export interface ReviewSessionItem {
     questionPreview?: string | null;
     /** 保留完整公式的摘要；旧快照可能没有此字段。 */
     questionPreviewMarkdown?: string | null;
+    coachRetest?: boolean;
     useVariant?: boolean;
     mistakeLesson?: string | null;
     id: string;
@@ -481,6 +482,7 @@ export interface PracticeHistoryRecord {
     analysis?: string | null;
     wrongAnswerText?: string | null;
     notes?: string | null;
+    coachLog?: string | null;
     gradeReason?: string | null;
     mistakeAnalysis?: string | null;
     originalImageUrl?: string | null;
@@ -692,6 +694,7 @@ export interface PracticeRecordDetail extends Omit<PracticeHistoryListRecord, 'p
     userAnswer: string | null;
     answerImageUrl: string | null;
     recognizedAnswer: string | null;
+    coachLog?: string | null;
     gradeReason: string | null;
     notes: string | null;
 }

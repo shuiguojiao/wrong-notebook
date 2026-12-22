@@ -22,6 +22,10 @@ Settings icon tabs retain screen-reader names on phones. Questions without a ref
 
 
 The backend now supports leave cards, current-week goal rewards, non-repeating blind boxes (36 stickers in 3 sets), and weekly journals. `/api/rewards/fun-stickers` returns ownership; `/api/rewards/week?start=YYYY-MM-DD` returns a Monday-based journal, defaulting to the previous week. The streak stamp includes covered leave days; weekly goals count actual review days only. Leave replay starts on activation, and past weeks receive no goal rewards. Mystery-box envelopes, leave-card badges and notices, Fun stickers and weekly journal entry points are now available; the backup format is unchanged.
+## Chinese AI coach
+
+In daily review, an incorrect open-ended Chinese answer can be revised before revealing the reference. The optional coach asks one question, offers a hint and compares the revision with the independent attempt. Assess the first attempt only.
+
 
 ## UI terminology
 

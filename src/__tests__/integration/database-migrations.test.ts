@@ -119,7 +119,7 @@ describe('真实 Prisma 数据库迁移', () => {
                 VALUES ('source-record', 'source-user', 'source-item', 'wrong', 'review', '迁移前作答');
         `);
         const beforeItems = rows('ErrorItem');
-        const beforeRelated = relatedTables.map(table => rows(table).map(row => table === 'User' ? { ...row, ...rewardDefaults, ...variantDefaults, integritySurfaceLedger: null } : table === 'PracticeRecord' ? { ...row, examAttemptId: null } : row));
+        const beforeRelated = relatedTables.map(table => rows(table).map(row => table === 'User' ? { ...row, ...rewardDefaults, ...variantDefaults, integritySurfaceLedger: null } : table === 'PracticeRecord' ? { ...row, coachLog: null, examAttemptId: null } : row));
         closeDatabase();
         expect(deploy()).toContain(sourceMigration);
         openDatabase();
@@ -153,7 +153,7 @@ describe('真实 Prisma 数据库迁移', () => {
         closeDatabase();
         deploy();
         openDatabase();
-        expect(rows('PracticeRecord')).toEqual(previous.map(row => ({ ...row, examAttemptId: null })));
+        expect(rows('PracticeRecord')).toEqual(previous.map(row => ({ ...row, coachLog: null, examAttemptId: null })));
         database!.exec(`
             INSERT INTO "ExamAttempt" (id, userId, paperId, kind, updatedAt) VALUES ('attempt', 'user-1', 'exam', 'online', '2026-11-10');
             INSERT INTO "ExamAttemptAnswer" (id, attemptId, examQuestionId, updatedAt) VALUES ('answer', 'attempt', 'exam-question', '2026-11-10');
@@ -166,7 +166,7 @@ describe('真实 Prisma 数据库迁移', () => {
         database!.exec(`DELETE FROM "ExamPaper" WHERE id='exam'`);
         expect(rows('ExamAttempt')).toEqual([]);
         expect(rows('ExamAttemptAnswer')).toEqual([]);
-        expect(rows('PracticeRecord')).toEqual(previous.map(row => ({ ...row, examQuestionId: null, examAttemptId: null })));
+        expect(rows('PracticeRecord')).toEqual(previous.map(row => ({ ...row, examQuestionId: null, coachLog: null, examAttemptId: null })));
         expect(database!.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     }, 120000);
 
@@ -191,6 +191,7 @@ describe('真实 Prisma 数据库迁移', () => {
             .toEqual(expect.arrayContaining([
                 expect.objectContaining({ name: 'answerImageUrl', type: 'TEXT', notnull: 0, dflt_value: null }),
                 expect.objectContaining({ name: 'recognizedAnswer', type: 'TEXT', notnull: 0, dflt_value: null }),
+                expect.objectContaining({ name: 'coachLog', type: 'TEXT', notnull: 0, dflt_value: null }),
                 expect.objectContaining({ name: 'durationSec', type: 'INTEGER', notnull: 0, dflt_value: null }),
             ]));
         expect(database!.prepare('PRAGMA table_info("User")').all())
@@ -227,7 +228,7 @@ describe('真实 Prisma 数据库迁移', () => {
         openDatabase();
         expect(rows('User')).toEqual(beforeUsers.map(row => ({ ...row, ...rewardDefaults, ...variantDefaults, reviewDailyMinutes: 30, integritySurfaceLedger: null })));
         expect(rows('ErrorItem')).toEqual(beforeItems.map(row => ({ ...row, ...checkDefaults, ...mistakeCauseDefaults })));
-        expect(rows('PracticeRecord')).toEqual(beforeRecords.map(row => ({ ...row, durationSec: null, examAttemptId: null })));
+        expect(rows('PracticeRecord')).toEqual(beforeRecords.map(row => ({ ...row, durationSec: null, coachLog: null, examAttemptId: null })));
         expect(['ErrorItem', 'PracticeRecord'].map(table => database!.prepare(`PRAGMA foreign_key_list("${table}")`).all().filter(key => key.from !== 'examAttemptId').map(({ id: _id, ...key }) => key))).toEqual(foreignKeys.map(keys => keys.map(({ id: _id, ...key }) => key)));
         expect(database!.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
         expect(() => database!.exec('UPDATE "PracticeRecord" SET userId=\'missing-user\' WHERE id=\'minutes-record\''))
@@ -252,7 +253,7 @@ describe('真实 Prisma 数据库迁移', () => {
         const beforeItems = rows('ErrorItem').map((row) => ({ ...(row as LegacyRow), questionType: (row as LegacyRow).questionType ?? null }));
         const beforeRelated = relatedTables.map((table) => rows(table).map((row) => {
             // 新增的 AI 数据授权列：旧用户升级后为空，需重新授权
-            if (table === 'PracticeRecord') return { ...row, examAttemptId: null, notes: null, gradeReason: null, answerImageUrl: null, recognizedAnswer: null, confidence: null, durationSec: null };
+            if (table === 'PracticeRecord') return { ...row, coachLog: null, examAttemptId: null, notes: null, gradeReason: null, answerImageUrl: null, recognizedAnswer: null, confidence: null, durationSec: null };
             if (table === 'User') return { ...rewardDefaults, ...variantDefaults, reviewDailyMinutes: 30, integritySurfaceLedger: null, ...row, aiDataConsentAt: row.aiDataConsentAt ?? null,
                 reminderEnabled: row.reminderEnabled ?? 0, reminderChannel: row.reminderChannel ?? null,
                 reminderCredential: row.reminderCredential ?? null, reminderTime: row.reminderTime ?? '09:00',

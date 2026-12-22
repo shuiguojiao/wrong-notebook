@@ -1,3 +1,4 @@
+import { storedCoachSchema } from '@/lib/chinese-coach';
 import { mistakeCauseSchema, mistakeLessonSchema } from "@/lib/question/mistake-cause";
 import { z } from "zod";
 import { pageIssuesSchema, pageLocationsSchema } from '@/lib/exam/exam-photo-schema';
@@ -18,7 +19,7 @@ import type { BackupSpeech } from "@/lib/tts/speech-cache";
  */
 
 /** 当前备份文件版本号。图片仍使用 data URL；本机文件引用属于内部实现，不改变备份格式。 */
-export const BACKUP_VERSION = 23;
+export const BACKUP_VERSION = 24;
 
 /** 第 14 版：报告不携带原图，仅保存经过校验的快照 JSON。 */
 export const backupReportSchema = z.object({
@@ -304,6 +305,7 @@ export interface BackupPracticeRecord {
     wrongAnswerText?: string | null;
     /** version 12 起导出，旧版缺省 null */
     notes?: string | null;
+    coachLog?: string | null;
     gradeReason?: string | null;
     mistakeAnalysis?: string | null;
     originalImageUrl?: string | null;
@@ -542,6 +544,7 @@ const backupFileSchema = z.object({
     examAttempts: z.array(backupExamAttemptSchema).optional(),
     rewardEntries: z.array(backupRewardEntrySchema).optional(),
     practiceRecords: z.array(z.object({
+        coachLog: storedCoachSchema.nullable().optional(),
         examAttemptId: backupIdSchema.nullable().optional(),
         durationSec: z.number().int().min(0).max(2147483647).nullable().optional(),
         confidence: z.enum(['sure', 'unsure']).nullable().optional(),

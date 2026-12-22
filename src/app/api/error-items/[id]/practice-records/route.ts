@@ -41,6 +41,7 @@ export const GET = withUser(async (_req: Request, { user, params }: RouteContext
                         analysis: true,
                         wrongAnswerText: true,
                         notes: true,
+                        coachLog: true,
                         gradeReason: true,
                         mistakeAnalysis: true,
                         originalImageUrl: true,

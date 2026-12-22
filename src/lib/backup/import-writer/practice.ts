@@ -46,6 +46,7 @@ export async function importPracticeRecords(ctx: ImportContext): Promise<void> {
                     analysis: raw.analysis,
                     wrongAnswerText: raw.wrongAnswerText,
                     notes: typeof raw.notes === "string" ? raw.notes : null,
+                    coachLog: raw.coachLog ?? null,
                     gradeReason: typeof raw.gradeReason === "string" ? raw.gradeReason : null,
                     mistakeAnalysis: raw.mistakeAnalysis,
                     originalImageUrl: raw.originalImageUrl ? await storeImage(raw.originalImageUrl) : raw.originalImageUrl,

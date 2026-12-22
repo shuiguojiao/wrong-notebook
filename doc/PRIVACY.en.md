@@ -1,6 +1,6 @@
 # Privacy policy
 
-[简体中文](PRIVACY.md) · Updated: 2026-11-10
+[简体中文](PRIVACY.md) · Updated: 2026-12-22
 
 ## Scope and storage
 
@@ -19,6 +19,8 @@ Photo answers stay in memory for the current answer and are cleared on a questio
 Online exam text, editable strokes and cropped, compressed photos are stored per attempt and question in the device browser's IndexedDB and remain available after refresh or while offline. Successful submission clears that attempt's local drafts; local drafts are excluded from personal backups. Exam display images and up to four grading originals are uploaded and stored on the server. Grading sends them, the question, reference answer, explanation and typed answer to the configured AI provider under the same AI data consent. Confirming results deletes unreferenced grading originals and retains display images for review. Server images are included in full backups. Whole-page photo submission is separate work.
 
 ## Third-party services
+
+Choosing the Chinese coach sends question text, reference and first answer (including transcription) to the configured AI. Comparison also sends the revision and any attached revision images. On confirmation the instance saves the prompt, hint usage, revised text or transcription and feedback with the practice record and includes them in full backups.
 
 For exam photo submission, full-page photos are compressed locally, uploaded and stored on the server for location, cropping and later viewing, and sent to the configured AI provider. Confirmation clears temporary grading images while retaining full pages and the first answer crop for display. Deleting a paper or abandoning an attempt reclaims unreferenced photos. This differs from individual-question photo answers, whose original photos are neither uploaded nor stored.
 

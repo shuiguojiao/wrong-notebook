@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
+import { CoachHistory } from '@/components/review/coach-history';
 import { HistoryImages } from '@/components/history/history-images';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -34,6 +35,7 @@ export function HistoryDetail({ id }: HistoryDetailProps) {
             {record.recognizedAnswer && <details><summary className="min-h-11 cursor-pointer py-3 text-sm">{t.handwriting.recognizedAnswer}</summary><MarkdownRenderer content={record.recognizedAnswer} /></details>}
         </section>
         <details className="border-t"><summary className="min-h-11 cursor-pointer py-3 font-semibold">{t.student.referenceAnswer}</summary><MarkdownRenderer content={record.answerText} /><MarkdownRenderer content={record.analysis} /></details>
+        <CoachHistory value={record.coachLog} />
         {record.gradeReason && <section><h3 className="font-semibold">{t.history.gradeReason}</h3><MarkdownRenderer content={record.gradeReason} /></section>}
         <p className="text-sm">{t.history.confidence} · {record.confidence === 'sure' ? t.student.gotIt : record.confidence === 'unsure' ? t.student.notSureYet : t.history.notRecorded}</p>
         {record.errorItemId && <Button variant="outline" className="min-h-11" asChild><Link href={`/error-items/${encodeURIComponent(record.errorItemId)}`}>{t.history.openOriginal}</Link></Button>}

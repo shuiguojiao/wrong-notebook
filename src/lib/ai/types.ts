@@ -1,3 +1,4 @@
+import type { CoachInput, CoachFeedback } from '../chinese-coach';
 import type { QuestionStemInput, QuestionStemResult } from "./question-stem";
 import type { MistakeCauseInput, MistakeCauseResult } from "@/lib/question/mistake-cause-backfill";
 // Re-export the Zod-validated type from schema.ts
@@ -138,6 +139,8 @@ export interface AIService {
     /** 为已有的 SVG 动画补写语音讲解稿（画面不变），无有效讲解稿时返回 null；language 决定讲解的语言 */
     generateSvgNarration(questionText: string, answerText: string, analysis: string, svgAnimation: string, language?: 'zh' | 'en'): Promise<NarrationSegment[] | null>;
     evaluateMastery(input: MasteryEvaluationInput): Promise<MasteryEvaluationResult>;
+    /** 语文主观题首答追问或改答比较 */
+    coachChinese(input: CoachInput): Promise<CoachFeedback>;
     /** 对照标准答案判定学生答案是否正确 */
     gradeAnswer(input: AnswerGradingInput): Promise<AnswerGradingResult>;
     /** 从标签库中选知识点，并评定难度星级 */

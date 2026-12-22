@@ -59,7 +59,7 @@ export function ReviewPrompt({ item, submitted, original, stem, questionTools, r
     const cause = item.mistakeCause;
     const hint = cause === "reading" || cause === "calculation" || cause === "concept" ? t.mistakeCause.hints[cause] : null;
     const reminder = (mistakeLesson ?? item.mistakeLesson)?.trim();
-    const hintText = reminder ? t.mistakeCause.lessonReminder.replace("{lesson}", () => reminder) : hint;
+    const hintText = original && !submitted && original.subject?.subjectKey === "chinese" ? null : reminder ? t.mistakeCause.lessonReminder.replace("{lesson}", () => reminder) : hint;
     const retryReminder = retry && reminder ? t.review.retryReminder.replace('{lesson}', () => reminder) : null;
     const body = <>
         {retry && <div className="mb-3 space-y-2">

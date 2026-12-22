@@ -520,3 +520,46 @@ test('复习做错先弄懂：展开解析、补错因后确认', async ({ page 
     await page.getByRole('button', { name: '先收工', exact: true }).click();
     await expect(page.getByRole('heading', { name: '这一组做完啦', exact: true })).toBeVisible();
 });
+
+for (const width of [1180, 390]) {
+    test('语文教练隐藏解析、改答、自评保存首答 ' + width, async ({ page }, testInfo) => {
+        await login(page);
+        await page.setViewportSize({ width, height: 840 });
+        await mockReview(page);
+        await page.route('**/api/error-items/review-ui', route => route.fulfill({ json: {
+            id: 'review-ui', subject: { name: '语文', subjectKey: 'chinese' }, questionType: 'reading', originalImageUrl: '',
+            questionText: '松鼠猛地一缩，又从树后探出半个脑袋。请赏析“缩”和“探”的表达效果。',
+            answerText: '两个动作写出胆怯和好奇。', analysis: '赏析示范',
+        } }));
+        await page.route('**/api/practice/grade', route => route.fulfill({ json: { correct: false, reason: '不能先展示的判题依据' } }));
+        await page.route('**/api/review/coach', route => {
+            const revised = route.request().postDataJSON().revision;
+            return route.fulfill({ json: { focus: 'expression', status: revised ? 'complete' : 'revise',
+                observation: revised ? '补充了动作变化' : '你关注到了缩。', transcription: '',
+                question: revised ? '' : '为什么又探出头？', hint: '留意半个脑袋' } });
+        });
+        await page.goto('/review/session');
+        await page.getByRole('tab', { name: '打字', exact: true }).click();
+        await page.getByLabel('我的答案', { exact: true }).fill('它很害怕');
+        await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
+        await page.getByText('跟教练改一次').click();
+        await expect(page.getByText('不能先展示的判题依据')).toHaveCount(0);
+        await expect(page.getByText('两个动作写出胆怯和好奇。')).toHaveCount(0);
+        await page.getByText('给我一点提示').click();
+        await expect(page.getByText('留意半个脑袋')).toBeVisible();
+        await page.locator('.review-response textarea:visible').first().fill('先害怕又好奇');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await testInfo.attach('改答', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+        await page.getByText('对比两次作答').click();
+        await expect(page.getByText('补充了动作变化')).toBeVisible();
+        await page.getByText('看参考答案并自评').click();
+        await expect(page.getByText('两个动作写出胆怯和好奇。')).toBeVisible();
+        const understand = page.getByRole('region', { name: '弄懂一下' });
+        await understand.getByRole('button', { name: '审题出错', exact: true }).click();
+        const saved = page.waitForRequest('**/api/practice/record');
+        await understand.getByRole('button', { name: '明天再见', exact: true }).click();
+        const data = (await saved).postDataJSON();
+        expect(data).toMatchObject({ userAnswer: '它很害怕', result: 'wrong' });
+        expect(JSON.parse(data.coachLog)).toMatchObject({ revision: '先害怕又好奇', hinted: true });
+    });
+}
