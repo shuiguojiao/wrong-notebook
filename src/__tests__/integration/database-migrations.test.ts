@@ -102,7 +102,7 @@ afterEach(() => {
 
 const rewardDefaults = { weeklyGoalDays: 4, rewardsEnabled: 1 };
 const variantDefaults = { reviewVariantsEnabled: 1 };
-const mistakeCauseDefaults = { mistakeCause: null, mistakeLesson: null };
+const mistakeCauseDefaults = { coachStudy: null, mistakeCause: null, mistakeLesson: null };
 const checkDefaults = { checkStatus: null, checkIssues: null, checkedAt: null, checkVersion: null };
 const reviewDefaults = { reviewStage: 0, reviewWrongStreak: 0, nextReviewAt: null, reviewCompletedAt: null, reviewSyncedAt: null, reviewOverride: null, reviewOverrideAt: null };
 

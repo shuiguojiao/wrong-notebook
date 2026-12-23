@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { CoachStudy } from '@/components/review/coach-study';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { CircleHelp, Loader2 } from 'lucide-react';
@@ -91,6 +92,7 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
                 <strong>{t.coach.confirm}</strong>
             </section>}
             <AnswerCompare variant="plain" result={result} gradeReason={graded?.reason} rows={answerRows} />
+            {eligible && item.wrongAnswerText?.trim() && <CoachStudy key={item.id} id={item.id} />}
             {session.recognizedAnswer && <details className="review-disclosure">
                 <summary>{t.handwriting.recognizedAnswer}</summary><MarkdownRenderer content={session.recognizedAnswer} />
             </details>}

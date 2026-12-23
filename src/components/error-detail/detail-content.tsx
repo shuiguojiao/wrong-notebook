@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { CoachStudy } from '@/components/review/coach-study';
+import { canCoach } from '@/lib/chinese-coach';
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SourceThumb } from "@/components/question/source-thumb";
@@ -56,6 +58,7 @@ export function DetailContent(props: DetailContentProps) {
                 <div className="min-w-0 space-y-4">
                     <PaperCard className="[&>div:last-child]:space-y-6">
                         <QuestionCard item={item} />
+                        {canCoach(item) && item.answerText?.trim() && item.wrongAnswerText?.trim() && <CoachStudy key={item.id} id={item.id} />}
                         <AnswerCard item={item} />
                         <AnalysisTabs item={item} saveFields={saveFields} explainAction={
                             <ExplainDialog item={item} svgEnabled={props.svgEnabled} geogebraEnabled={props.geogebraEnabled} onUpdate={onUpdate} />

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { studyRequest, parseStudy } from './prompts/coach-study';
+import type { StudyInput } from '../coach-study';
 import type { CoachInput } from '../chinese-coach';
 import { chineseCoachRequest } from './prompts/chinese-coach';
 import { parseChineseCoach, parseCoachedGrade } from './response-parser';
@@ -280,6 +282,10 @@ export abstract class BaseAIProvider implements AIService {
         if (!image) throw new Error('Invalid exam image');
         const prompt = generateExamLocationRequest(input);
         return parseExamAnswers(await this.completeTracked({ task: 'grading', ...prompt, image }));
+    }
+
+    async studyChinese(input: StudyInput) {
+        return parseStudy(await this.completeTracked({ task: 'grading', ...studyRequest(input) }), input);
     }
 
     async coachChinese(input: CoachInput) {

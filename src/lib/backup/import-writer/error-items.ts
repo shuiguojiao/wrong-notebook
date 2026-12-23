@@ -165,6 +165,7 @@ export async function importErrorItems(ctx: ImportContext): Promise<void> {
                 mistakeAnalysis: raw.mistakeAnalysis,
                 mistakeStatus: raw.mistakeStatus,
                 mistakeCause: raw.mistakeCause ?? null,
+                coachStudy: raw.coachStudy ?? null,
                 mistakeLesson: raw.mistakeLesson ?? null,
                 knowledgePoints: raw.knowledgePoints,
                 source: raw.source,

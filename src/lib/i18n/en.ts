@@ -2,6 +2,32 @@ import { AI_DAILY_LIMIT_MESSAGES, AI_MONTHLY_TOKEN_LIMIT_MESSAGES } from '@/lib/
 
 /** 英文界面文案（从 src/lib/translations.ts 拆分而来，纯移动，勿改文案） */
 export const en = {
+    study: {
+        title: 'Chinese AI coach · Reflection and transfer',
+        original: 'Original response',
+        reflection: 'My reflection',
+        prompt: 'What did I miss? What will I check next time?',
+        diagnose: 'Analyze and generate',
+        accurate: 'Accurate reflection',
+        partial: 'Partly accurate',
+        off: 'Reconsider the cause',
+        uncertain: 'Insufficient evidence',
+        action: 'Next time',
+        start: 'Start independent test',
+        test: 'New passage',
+        independent: 'Answer independently. Your first submission is saved.',
+        submit: 'Submit answer',
+        met: 'Goal met',
+        partialResult: 'Partly met',
+        retry: 'Keep practicing',
+        wait: 'Not attempted',
+        again: 'Reflect again with a new task',
+        cancel: 'Back',
+        note: 'Last 10 rounds saved per item. Try again in two days. Tests do not affect the original grade.',
+        pending: 'Working…',
+        error: 'Unable to complete. Retry or reload saved records.',
+        refresh: 'Reload',
+    },
     coach: {
         excellent: 'Great answer', improve: 'Correct, with room to improve', rethink: 'Think again', neutral: 'Not assessed', reviseNow: 'Revise my answer',
         title: 'Chinese AI coach', offer: 'Try revising your answer before comparing.', start: 'Revise with coach', skip: 'Compare now', first: 'My first answer',

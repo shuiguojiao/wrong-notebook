@@ -2,6 +2,32 @@ import { AI_DAILY_LIMIT_MESSAGES, AI_MONTHLY_TOKEN_LIMIT_MESSAGES } from '@/lib/
 
 /** 中文界面文案（从 src/lib/translations.ts 拆分而来，纯移动，勿改文案） */
 export const zh = {
+    study: {
+        title: '语文 AI 教练 · 反思诊断与陌生题复测',
+        original: '我的原始错答',
+        reflection: '我的反思',
+        prompt: '我当时怎么想的？漏掉了什么？下次准备怎么检查？',
+        diagnose: '诊断反思并出题',
+        accurate: '反思准确',
+        partial: '部分说对了',
+        off: '需要重新定位错因',
+        uncertain: '证据不足，暂不判断',
+        action: '下次试试',
+        start: '开始独立复测',
+        test: '陌生题复测',
+        independent: '独立完成这道新题，提交后首答将保留。',
+        submit: '提交首答',
+        met: '本题已做到',
+        partialResult: '部分做到',
+        retry: '还需练习',
+        wait: '未作答',
+        again: '再写反思，换一道题',
+        cancel: '返回',
+        note: '每题保留最近 10 轮。建议隔两天再独立作答，复测不改变原题成绩。',
+        pending: '处理中，请稍候…',
+        error: '暂时无法完成，请重试或重新加载已保存记录。',
+        refresh: '重新加载',
+    },
     coach: {
         excellent: '答得很棒', improve: '答对了，还能更好', rethink: '再想一想', neutral: '暂不评价', reviseNow: '我想再改一次',
         title: '语文 AI 教练', offer: '先留住你的想法，试着自己再改一次。', start: '跟教练改一次', skip: '直接对照答案', first: '我的首答',

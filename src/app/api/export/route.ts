@@ -169,6 +169,7 @@ export async function GET(req: Request) {
             errorItems: errorItems.map((item) => ({
                 ...item,
                 mistakeCause: item.mistakeCause ?? null,
+                coachStudy: item.coachStudy ?? null,
                 mistakeLesson: item.mistakeLesson ?? null,
                 reviewStage: item.reviewStage,
                 reviewWrongStreak: item.reviewWrongStreak,

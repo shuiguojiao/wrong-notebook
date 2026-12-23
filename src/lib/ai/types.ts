@@ -142,6 +142,7 @@ export interface AIService {
     generateSvgNarration(questionText: string, answerText: string, analysis: string, svgAnimation: string, language?: 'zh' | 'en'): Promise<NarrationSegment[] | null>;
     evaluateMastery(input: MasteryEvaluationInput): Promise<MasteryEvaluationResult>;
     /** 语文主观题首答追问或改答比较 */
+    studyChinese(input: import('../coach-study').StudyInput): Promise<unknown>;
     coachChinese(input: CoachInput): Promise<CoachFeedback>;
     /** 对照标准答案判定学生答案是否正确 */
     gradeAnswer(input: AnswerGradingInput): Promise<AnswerGradingResult>;
