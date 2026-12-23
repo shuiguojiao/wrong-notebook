@@ -3,7 +3,8 @@ import "server-only";
 import type { MistakeCauseResult } from "@/lib/question/mistake-cause-backfill";
 import { normalizeMistakeCause } from "@/lib/question/mistake-cause";
 import { examPageLocationSchema } from '@/lib/exam/exam-photo-schema';
-import { extractJsonObject } from './schema';
+import type { AnswerGradingResult } from './types';
+import { parseAnswerGrading, extractJsonObject } from './schema';
 /**
  * 统一的 AI 回答解析工具
  *
@@ -203,4 +204,22 @@ export function parseChineseCoach(text: string, reference: string, hasImages: bo
         throw new Error('Reference repeated in feedback');
     }
     return { ...result, transcription: hasImages ? result.transcription : '' };
+}
+
+/** 点评异常时保留有效判题，不自动追加模型请求。 */
+export function parseCoachedGrade(text: string, reference: string, hasImages: boolean): AnswerGradingResult {
+    const grade = parseAnswerGrading(text);
+    const raw = extractJsonObject(text);
+    if (!raw || typeof raw !== 'object' || !('coach' in raw)) return grade;
+    try {
+        const coach = parseChineseCoach(JSON.stringify(raw.coach), reference, false);
+        if (grade.unreadable || coach.status === 'unreadable' || (hasImages && !grade.recognizedAnswer?.trim())) {
+            return { correct: null, unreadable: true, reason: grade.reason };
+        }
+        if (coach.status === 'missing') return { correct: null, reason: coach.observation, recognizedAnswer: grade.recognizedAnswer, coach };
+        if (grade.correct == null || (!grade.correct && coach.status === 'complete')) return grade;
+        return { ...grade, coach: coach.status === 'complete' ? { ...coach, question: '', hint: '' } : coach };
+    } catch {
+        return grade;
+    }
 }

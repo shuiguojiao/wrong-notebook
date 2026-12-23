@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { canAutoCoach } from '@/lib/chinese-coach';
 import { gradeAnswer } from "@/lib/practice/grade-answer";
 import { withUser } from "@/lib/api-handler";
 import type { AuthenticatedContext } from "@/lib/api-handler";
@@ -23,6 +24,7 @@ const gradeSchema = z.object({
     userAnswer: z.string().trim().max(5000).default(""),
     answerImage: answerImageSchema.optional(),
     answerImages: z.array(answerImageSchema).min(1).max(4).optional(),
+    retry: z.boolean().optional(),
     mode: z.enum(['original', 'practice', 'variant_review']).default('practice'),
     practiceVersion: z.string().regex(/^[a-f0-9]{64}$/).optional(),
     variantToken: z.string().min(1).max(MAX_VARIANT_TOKEN_LENGTH).optional(),
@@ -51,7 +53,7 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
 
         const item = await prisma.errorItem.findUnique({
             where: { id: errorItemId },
-            select: { userId: true, lastPractice: true, questionText: true, ocrText: true, answerText: true, analysis: true },
+            select: { userId: true, questionType: true, subject: { select: { name: true, subjectKey: true } }, lastPractice: true, questionText: true, ocrText: true, answerText: true, analysis: true },
         });
         if (!item || item.userId !== user.id) return notFound("Item not found");
         const original = parsed.data.mode === 'original';
@@ -77,6 +79,7 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
         if (limited) return limited;
 
         const result: PracticeGradeResponse = await gradeAnswer({
+            ...(original && !parsed.data.retry && canAutoCoach(item, practice.questionText) ? { chineseCoach: true } : {}),
             questionText: practice.questionText,
             answerText: practice.answerText,
             analysis: practice.analysis,

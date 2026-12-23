@@ -1,3 +1,4 @@
+import { getReviewChoice } from '@/lib/review-choice';
 import { z } from 'zod';
 import { normalizeQuestionType } from '@/lib/question/question-type';
 import { inferSubjectFromName } from '@/lib/tags/knowledge-tags';
@@ -5,6 +6,10 @@ import { inferSubjectFromName } from '@/lib/tags/knowledge-tags';
 export function canCoach(item: { subject?: { name: string; subjectKey?: string | null } | null; questionType?: string | null }) {
     const subject = item.subject?.subjectKey || inferSubjectFromName(item.subject?.name ?? null);
     return subject === 'chinese' && !['single_choice', 'multiple_choice', 'true_false', 'fill_blank', 'cloze'].includes(normalizeQuestionType(item.questionType) ?? '');
+}
+
+export function canAutoCoach(item: Parameters<typeof canCoach>[0], text: string) {
+    return canCoach(item) && !getReviewChoice(text, item.questionType);
 }
 
 export const focusAreas = ['scope', 'evidence', 'reasoning', 'expression', 'meaning'] as const;
@@ -31,9 +36,17 @@ export interface CoachInput {
 export const coachLogSchema = z.object({
     start: feedbackSchema,
     hinted: z.boolean(),
-    revision: z.string().trim().min(1).max(10002),
-    comparison: feedbackSchema,
-});
+    firstCorrect: z.boolean().nullable().optional(),
+    revision: z.string().trim().min(1).max(10002).optional(),
+    comparison: feedbackSchema.optional(),
+}).refine(v => (v.revision !== undefined) === (v.comparison !== undefined)
+    && (v.revision !== undefined || v.firstCorrect !== undefined));
+
+export function coachLevel(start: CoachFeedback, correct?: boolean | null) {
+    if (start.status === 'complete' && correct) return 'excellent';
+    if (start.status === 'revise' && correct != null) return correct ? 'improve' : 'rethink';
+    return 'neutral';
+}
 export type CoachLog = z.infer<typeof coachLogSchema>;
 
 export function readCoachLog(value?: string | null): CoachLog | null {

@@ -563,3 +563,42 @@ for (const width of [1180, 390]) {
         expect(JSON.parse(data.coachLog)).toMatchObject({ revision: '先害怕又好奇', hinted: true });
     });
 }
+
+for (const status of ['complete', 'revise']) {
+    test('语文判对自动点评，未改答也保存首答 ' + status, async ({ page }) => {
+        await login(page);
+        await page.setViewportSize({ width: status === 'complete' ? 1180 : 390, height: 820 });
+        await mockReview(page);
+        const answerText = '写出了小松鼠的好奇和胆怯';
+        const first = status === 'complete' ? answerText : '松鼠既好奇又胆怯';
+        await page.route('**/api/error-items/review-ui', route => route.fulfill({ json: {
+            id: 'review-ui', subject: { name: '语文', subjectKey: 'chinese' }, questionType: 'reading', originalImageUrl: '',
+            questionText: '松鼠从树后探出半个脑袋。赏析这句话。', answerText, analysis: '赏析示范',
+        } }));
+        const coach = { status, focus: 'expression', observation: '你读懂了松鼠的心理。', transcription: '',
+            question: status === 'complete' ? '' : '哪个词能看出来？', hint: '' };
+        let requests = 0;
+        await page.route('**/api/practice/grade', route => {
+            requests++;
+            return route.fulfill({ json: { correct: true, reason: '要点正确', coach } });
+        });
+        await page.route('**/api/review/coach', route => { requests++; return route.abort(); });
+        await page.goto('/review/session');
+        await page.getByRole('tab', { name: '打字', exact: true }).click();
+        await page.getByLabel('我的答案', { exact: true }).fill(first);
+        await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
+        await expect(page.getByText('你读懂了松鼠的心理。')).toBeVisible();
+        await expect(page.getByText(status === 'complete' ? '答得很棒' : '答对了，还能更好', { exact: true })).toBeVisible();
+        if (status === 'revise') {
+            await expect(page.getByText(answerText)).toHaveCount(0);
+            await expect(page.getByText('我想再改一次')).toBeVisible();
+            await page.getByText('直接对照答案').click();
+        }
+        const saved = page.waitForRequest('**/api/practice/record');
+        await page.getByRole('button', { name: '会了，下一题', exact: true }).click();
+        const data = (await saved).postDataJSON();
+        expect(data).toMatchObject({ userAnswer: first, result: 'correct' });
+        expect(JSON.parse(data.coachLog)).toEqual({ start: coach, firstCorrect: true, hinted: false });
+        expect(requests).toBe(1);
+    });
+}

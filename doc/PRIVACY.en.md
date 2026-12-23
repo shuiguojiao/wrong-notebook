@@ -20,7 +20,7 @@ Online exam text, editable strokes and cropped, compressed photos are stored per
 
 ## Third-party services
 
-Choosing the Chinese coach sends question text, reference and first answer (including transcription) to the configured AI. Comparison also sends the revision and any attached revision images. On confirmation the instance saves the prompt, hint usage, revised text or transcription and feedback with the practice record and includes them in full backups.
+Daily review automatically sends the original open-ended Chinese question, reference, analysis and first answer (including images and notes) to the configured AI for grading and coaching, even on exact text matches. Comparison also sends the revision and any attached revision images. Confirmation saves available feedback and the first verdict even without a revision. The instance saves the prompt, hint usage, revised text or transcription and feedback with the practice record and includes them in full backups.
 
 For exam photo submission, full-page photos are compressed locally, uploaded and stored on the server for location, cropping and later viewing, and sent to the configured AI provider. Confirmation clears temporary grading images while retaining full pages and the first answer crop for display. Deleting a paper or abandoning an attempt reclaims unreferenced photos. This differs from individual-question photo answers, whose original photos are neither uploaded nor stored.
 

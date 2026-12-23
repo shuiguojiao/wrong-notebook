@@ -3,6 +3,7 @@ import { AI_DAILY_LIMIT_MESSAGES, AI_MONTHLY_TOKEN_LIMIT_MESSAGES } from '@/lib/
 /** 英文界面文案（从 src/lib/translations.ts 拆分而来，纯移动，勿改文案） */
 export const en = {
     coach: {
+        excellent: 'Great answer', improve: 'Correct, with room to improve', rethink: 'Think again', neutral: 'Not assessed', reviseNow: 'Revise my answer',
         title: 'Chinese AI coach', offer: 'Try revising your answer before comparing.', start: 'Revise with coach', skip: 'Compare now', first: 'My first answer',
         revised: 'My revision', submit: 'Compare attempts', pending: 'Reading your answer…', hint: 'Give me a hint', hinted: 'Hint used',
         error: 'Feedback unavailable. Your draft is here. Retry or compare now.', finish: 'Compare and assess', again: 'Revise again', confirm: 'Assess your first answer. Your revision will be saved with this attempt.',

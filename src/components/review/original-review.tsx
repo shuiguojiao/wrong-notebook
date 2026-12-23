@@ -37,7 +37,7 @@ interface OriginalReviewProps {
 /** 卡片内原地切换作答与对照；提交撤回保留草稿，自评确认后才保存记录。 */
 export function OriginalReview({ id, questionTools, variant, retry = false, mistakeLesson, onSaved, onStateChange, revision = 0, disabled = false, active = true }: OriginalReviewProps) {
     const { t } = useLanguage();
-    const session = useOriginalReview(id, active, variant);
+    const session = useOriginalReview(id, active, variant, retry);
     const guard = useInkGuard();
     useReleaseFocusShell(active && !session.item && !!session.error);
     const [saving, setSaving] = useState(false);

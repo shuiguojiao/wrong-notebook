@@ -67,7 +67,7 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
             }) : [];
             const retests = new Set<string>();
             for (const { id, practiceRecords: [record] } of pending) {
-                if (!record || !readCoachLog(record.coachLog)) continue;
+                if (!record || readCoachLog(record.coachLog)?.start.status !== 'revise') continue;
                 if (Date.now() - record.createdAt.getTime() < 48 * 3600_000) {
                     variantIds.delete(id);
                     continue;

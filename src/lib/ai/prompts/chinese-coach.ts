@@ -1,5 +1,13 @@
 import type { CoachInput } from '@/lib/chinese-coach';
 
+export const coachGradingInstruction = `
+【语文主观题附加要求】
+同一次判题必须在上述 JSON 顶层增加 coach 对象，即使首答正确也要点评。格式如下
+"coach":{"focus":"scope|evidence|reasoning|expression|meaning","status":"complete|revise|missing|unreadable","observation":"一句具体反馈","question":"一句追问或空串","hint":"线索或空串","transcription":""}
+枚举只选一项。先独立判首答，再看能否改进。允许有依据的不同解读，不因措辞不同要求重写。只抓最重要的一点，依次可选审题范围、原文依据、推理、表达效果、词义。
+要点完整且充分，correct=true、complete，具体肯定做得好的地方，不挑毛病。核心正确但次要细节、引证或表达可加强，correct=true、revise，先肯定再指出一点。误读、遗漏关键要点或缺失题目明确要求的论证，correct=false、revise。
+只有 revise 提供引导思考的问题和一条线索。coach 在揭晓答案前展示，禁止给出参考答案、可照抄的结论或虚构分数。必要材料缺失或参考明显冲突用 missing，图片无法辨认用 unreadable，两者均 correct=null，说明原因，不猜。图片转写只放顶层 recognizedAnswer。点评语言与 reason 一致。`;
+
 export function chineseCoachRequest({ text, reference, first, revision, focus, language }: CoachInput) {
     const comparing = revision !== undefined;
     return {

@@ -46,6 +46,7 @@ export async function importPracticeRecords(ctx: ImportContext): Promise<void> {
                     analysis: raw.analysis,
                     wrongAnswerText: raw.wrongAnswerText,
                     notes: typeof raw.notes === "string" ? raw.notes : null,
+                    // 原样恢复首轮点评或完整改答，旧版缺省为空。
                     coachLog: raw.coachLog ?? null,
                     gradeReason: typeof raw.gradeReason === "string" ? raw.gradeReason : null,
                     mistakeAnalysis: raw.mistakeAnalysis,

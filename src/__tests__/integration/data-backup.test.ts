@@ -189,7 +189,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         });
         const backup = await exportBackup();
         const item = backup.errorItems.find((row: { id: string }) => row.id === 'item-1');
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(item).toMatchObject({ mistakeCause: 'calculation', mistakeLesson: '先验算符号' });
         if (mode === 'legacy') {
             backup.version = 21;
@@ -212,7 +212,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         const backup = await exportBackup();
         expect(backup.user.integritySurfaceLedger).toBe(ledger);
         await database.user.update({ where: { id: 'user-1' }, data: { integritySurfaceLedger: null } });
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(backup.sourcePages).toHaveLength(2);
         expect(backup.questionRegions).toHaveLength(3);
         expect(backup.sourcePages[0].imageUrl).toBe(image);
@@ -370,7 +370,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         });
         const before = await database.errorItem.findMany({ orderBy: { id: 'asc' } });
         const backup = await exportBackup();
-        expect(backup.version).toBe(24); expect(backup.practiceRecords[0].confidence).toBe('sure');
+        expect(backup.version).toBe(25); expect(backup.practiceRecords[0].confidence).toBe('sure');
         expect(backup.errorItems[0]).toMatchObject({ reviewStage: 2, reviewWrongStreak: 0, reviewOverride: 'restart', reviewSyncedAt: expect.any(String) });
         const recordId = backup.practiceRecords[0].id;
         // 调度字段是缓存，导入时必须按记录重算，不能照抄错误的到期时间。
@@ -390,7 +390,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         await database.user.update({ where: { id: 'user-1' }, data: { reviewDailyMinutes: 45 } });
         await database.practiceRecord.updateMany({ where: { errorItemId: 'item-1' }, data: { source: 'review', durationSec: 123 } });
         const backup = await exportBackup();
-        expect(backup.version).toBe(24); expect(backup.user.reviewDailyMinutes).toBe(45);
+        expect(backup.version).toBe(25); expect(backup.user.reviewDailyMinutes).toBe(45);
         expect(backup.practiceRecords.find((record: { errorItemId?: string | null }) => record.errorItemId === 'item-1')).toMatchObject({ durationSec: 123, source: 'review' });
         await clearUserData(); await importBackup(backup);
         expect((await database.user.findUniqueOrThrow({ where: { id: 'user-1' } })).reviewDailyMinutes).toBe(45);
@@ -402,12 +402,23 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         expect((await database.practiceRecord.findFirstOrThrow()).durationSec).toBeNull();
     });
 
+    it('第 25 版往返只有点评的正确首答', async () => {
+        const start = { focus: 'scope', status: 'revise', question: '依据是什么？', hint: '读题', observation: '方向正确', transcription: '' };
+        const coachLog = JSON.stringify({ start, hinted: false, firstCorrect: true });
+        await database.practiceRecord.create({ data: { id: 'first', userId: 'user-1', errorItemId: 'item-1', source: 'review', result: 'correct', coachLog } });
+        const backup = await exportBackup();
+        expect(backup.version).toBe(25);
+        await clearUserData(); await importBackup(backup);
+        expect(await database.practiceRecord.findUnique({ where: { id: 'first' } })).toMatchObject({ coachLog, result: 'correct' });
+    });
+
     it('第 24 版保留教练改答和独立首答，兼容旧版', async () => {
         const start = { focus: 'scope', status: 'revise', question: '限几人？', hint: '读题', observation: '漏掉范围', transcription: '' };
         const coachLog = JSON.stringify({ start, hinted: true, revision: '两人', comparison: { ...start, status: 'complete', question: '' } });
         await database.practiceRecord.create({ data: { id: 'coach', userId: 'user-1', errorItemId: 'item-1', source: 'review', wrongAnswerText: '三人', result: 'wrong', coachLog } });
         const backup = await exportBackup();
         expect(backup.practiceRecords).toContainEqual(expect.objectContaining({ coachLog }));
+        backup.version = 24;
         await clearUserData(); await importBackup(backup);
         expect(await database.practiceRecord.findUnique({ where: { id: 'coach' } })).toMatchObject({ coachLog, result: 'wrong', wrongAnswerText: '三人' });
         backup.version = 23;
@@ -422,7 +433,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
             durationSec: 87, confidence: 'sure', wrongAnswerText: 'x=4', gradeReason: '答案正确' };
         await database.practiceRecord.updateMany({ where: { errorItemId: 'item-1' }, data: snapshot });
         const backup = await exportBackup();
-        expect(backup).toMatchObject({ version: 24, user: { reviewVariantsEnabled: false } });
+        expect(backup).toMatchObject({ version: 25, user: { reviewVariantsEnabled: false } });
         expect(backup.practiceRecords).toContainEqual(expect.objectContaining(snapshot));
         await clearUserData();
         await database.user.update({ where: { id: 'user-1' }, data: { reviewVariantsEnabled: true } });
@@ -446,7 +457,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         await database.rewardEntry.create({ data: { userId: 'user-1', day: '2026-12-04', type: 'retry', points: 1,
             refKey: 'record:retry-record', meta: JSON.stringify({ rulesVersion: 1, errorItemId: 'item-1', source: 'review_retry' }) } });
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(backup.practiceRecords).toContainEqual(expect.objectContaining(snapshot));
         await clearUserData(); await importBackup(backup);
         expect(await database.practiceRecord.findUniqueOrThrow({ where: { id: 'retry-record' } })).toMatchObject({ ...snapshot, errorItemId: 'item-1' });
@@ -466,7 +477,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         const restored = await database.errorItem.findFirstOrThrow({ where: { questionText: '求解 x + 2 = 5' }, include: { subject: true, practiceRecords: true } });
         expect(restored.reviewStage).toBe(1); expect(restored.reviewWrongStreak).toBe(0); expect(restored.reviewSyncedAt).not.toBeNull();
         expect(restored).toMatchObject(rebuildReviewState(restored, restored.practiceRecords, [], getAppTimeZone()));
-        const exported = await exportBackup(); expect(exported.version).toBe(24);
+        const exported = await exportBackup(); expect(exported.version).toBe(25);
         expect(exported.practiceRecords[0].confidence).toBeNull();
     });
 
@@ -505,7 +516,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         await pruneImages(database, true);
         expect(await imageDataUrl(row.answerImageUrl!)).toBe(ANSWER_IMAGE);
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(backup.practiceRecords.find((record: { id: string }) => record.id === row.id)).toMatchObject({ answerImageUrl: ANSWER_IMAGE, recognizedAnswer: row.recognizedAnswer });
         expect(JSON.stringify(backup)).not.toContain('local-image:');
         await clearUserData();
@@ -544,7 +555,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         await database.problemReport.create({ data: { id: 'report-1', userId: 'user-1', errorItemId: 'item-1', category: 'analysis', description: '解析问题', snapshot, status: 'resolved', adminNote: '已处理', createdAt: new Date('2026-11-01T12:00:00Z'), updatedAt: new Date('2026-11-02T12:00:00Z') } });
         await database.problemReport.create({ data: { id: 'report-2', userId: 'user-1', errorItemId: null, category: 'figure', description: '原题已删除', snapshot, status: 'wontfix', adminNote: '保留说明' } });
         const backup = await exportBackup();
-        expect(backup.version).toBe(24); expect(backup.problemReports).toHaveLength(2);
+        expect(backup.version).toBe(25); expect(backup.problemReports).toHaveLength(2);
         backup.version = 14; // 明确验证旧版 ID 重映射，当前版本空库恢复保留稳定 ID。
         backup.problemReports[1].errorItemId = 'missing-item';
         await clearUserData();
@@ -599,7 +610,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
             p256dh: 'test-key', auth: 'test-auth', vapidKey: 'test-vapid-key', deliveryDay: '2026-11-05', deliveryStatus: 'accepted',
         } });
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(backup.user).toMatchObject({ reminderEnabled: false, reminderChannel: 'web_push', reminderCredential: null, reminderTime: '19:30' });
         expect(JSON.stringify(backup)).not.toContain(device.endpoint);
         expect(JSON.stringify(backup)).not.toContain(device.auth);
@@ -642,7 +653,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
             expect(response.status).toBe(200);
             expect(response.headers.get('X-Missing-Images')).toBe('4');
             const backup = await response.json();
-            expect(backup.version).toBe(24);
+            expect(backup.version).toBe(25);
             expect(backup.missingImages).toBe(4);
             expect(backup.errorItems).toEqual(expect.arrayContaining([
                 expect.objectContaining({ id: 'item-1', originalImageUrl: '', questionText: '求解 x + 2 = 5' }),
@@ -857,7 +868,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
 
     it('导出文件使用第 16 版格式，包含 tagSet 字段、空的 extensions 与试卷 mode', async () => {
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(backup.extensions).toEqual({});
         expect(backup.paperGroups).toContainEqual(expect.objectContaining({ id: 'group-b', key: 'b', name: 'B卷' }));
         expect(backup.systemTags).toBeDefined();
@@ -908,7 +919,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         expect(saved.reviewPlan).toEqual(JSON.parse(JSON.stringify(reviewPlanOf(rebuildReviewState({ ...item, subject: { name: '数学', subjectKey: 'math' } }, item.practiceRecords, [], getAppTimeZone())))));
         expect(await due()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: 'item-1' })]));
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(backup.practiceRecords[0].source).toBe('review');
         await clearUserData();
         await importBackup(backup);
@@ -1543,7 +1554,7 @@ describe('试卷作答备份第 18 版', () => {
             result: 'correct', isCorrect: true, durationSec: 123, answerImageUrl: image, wrongAnswerText: '2', recognizedAnswer: '二', gradeReason: '看不清', createdAt: new Date('2026-11-01T10:02:03Z'),
         } });
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(backup.examAttempts[0].answers[0].answerImageUrl).toBe(ANSWER_IMAGE);
         expect(JSON.parse(backup.examAttempts[0].pageImages)).toEqual([ANSWER_IMAGE]);
         expect(JSON.parse(backup.examAttempts[0].pageIssues)).toEqual([issue]);
@@ -1643,7 +1654,7 @@ describe('第 20 版奖励账本备份', () => {
             { id: 'legacy-set', userId: 'user-1', type: 'fun_set', day: '2026-11-12', refKey: 'set:stationery', points: 50 },
         ] });
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         await clearUserData();
         await importBackup(backup);
         expect((await getRewardSummary('user-1', now)).weekly.box).toMatchObject({ stickerId: 'history-terracotta', setCompleted: 'history' });
@@ -1670,7 +1681,7 @@ describe('第 20 版奖励账本备份', () => {
         const box = rewards.find(entry => entry.type === 'blindbox')!;
         expect(JSON.parse(box.meta!).stickerId).toBeTypeOf('string');
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         await clearUserData();
         await importBackup(backup);
         for (const reward of rewards) expect(await database.rewardEntry.findUniqueOrThrow({ where: { id: reward.id } })).toEqual(reward);
@@ -1716,7 +1727,7 @@ describe('第 20 版奖励账本备份', () => {
         await settleRewards('user-1', now);
         await database.rewardEntry.create({ data: { id: 'orphan-reward', userId: 'user-1', type: 'review', day: '2026-10-01', points: 1, refKey: 'record:deleted-record', meta: '{"rulesVersion":1}' } });
         const backup = await exportBackup();
-        expect(backup.version).toBe(24);
+        expect(backup.version).toBe(25);
         expect(backup.user).toMatchObject({ weeklyGoalDays: 5, rewardsEnabled: false });
         const total = backup.rewardEntries.reduce((sum: number, entry: { points: number }) => sum + entry.points, 0);
         await clearUserData();

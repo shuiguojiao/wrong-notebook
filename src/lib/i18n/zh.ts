@@ -3,6 +3,7 @@ import { AI_DAILY_LIMIT_MESSAGES, AI_MONTHLY_TOKEN_LIMIT_MESSAGES } from '@/lib/
 /** 中文界面文案（从 src/lib/translations.ts 拆分而来，纯移动，勿改文案） */
 export const zh = {
     coach: {
+        excellent: '答得很棒', improve: '答对了，还能更好', rethink: '再想一想', neutral: '暂不评价', reviseNow: '我想再改一次',
         title: '语文 AI 教练', offer: '先留住你的想法，试着自己再改一次。', start: '跟教练改一次', skip: '直接对照答案', first: '我的首答',
         revised: '我的改答', submit: '对比两次作答', pending: '教练正在读你的答案…', hint: '给我一点提示', hinted: '已看提示',
         error: '暂时无法点评，作答已保留。可以重试或直接对照答案。', finish: '看参考答案并自评', again: '重新改答', confirm: '请按独立首答自评，改答随本次记录一起保存。',

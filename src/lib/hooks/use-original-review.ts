@@ -5,6 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useSubmitUndo } from '@/lib/hooks/use-submit-undo';
 import { useReviewTimer } from '@/lib/hooks/use-review-timer';
 import { useHandwrittenAnswer } from '@/lib/hooks/use-handwritten-answer';
+import { canAutoCoach } from '@/lib/chinese-coach';
 import { matchAnswer } from '@/lib/answer-match';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-message';
@@ -15,9 +16,9 @@ import type { AppConfig, ErrorItem, PracticeGradeResponse } from '@/types/api';
 /**
  * 只加载当前错题；有变式时用本次生成的题面与答案。
  * 提交后立即进入对照界面，AI 判题在后台进行，结果返回后再更新建议，学生无需等待。
- * 纯文字作答且本地能确定与标准答案一致时直接判对，不调用 AI、不消耗配额。
+ * 除自动点评的语文原题外，纯文字作答且本地能确定与标准答案一致时直接判对，不调用 AI、不消耗配额。
  */
-export function useOriginalReview(id: string, active = true, variant?: GeneratedReviewVariant) {
+export function useOriginalReview(id: string, active = true, variant?: GeneratedReviewVariant, isRetry = false) {
     const { t, language } = useLanguage();
     const handwriting = useHandwrittenAnswer({ mode: 'handwriting' });
     const undo = useSubmitUndo();
@@ -74,7 +75,8 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
         setDurationSec(duration);
         const controller = undo.begin();
         setSubmitted(true);
-        if (!exported.images.length && matchAnswer(userAnswer, item.answerText ?? '', item.questionText || item.ocrText || '')) {
+        const autoCoach = !variant && !isRetry && canAutoCoach(item, item.questionText || item.ocrText || '');
+        if (!autoCoach && !exported.images.length && matchAnswer(userAnswer, item.answerText ?? '', item.questionText || item.ocrText || '')) {
             setLocalMatched(true);
             setGraded({ correct: true, reason: variant ? t.review.variantAnswerMatched : '' });
             return;
@@ -82,7 +84,7 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
         setGrading(true);
         try {
             const result = await apiClient.post<PracticeGradeResponse>('/api/practice/grade', {
-                ...(variant ? { mode: 'variant_review', variantToken: variant.variantToken } : { mode: 'original' }),
+                ...(variant ? { mode: 'variant_review', variantToken: variant.variantToken } : { mode: 'original', ...(isRetry ? { retry: true } : {}) }),
                 errorItemId: id, userAnswer, notes, language, ...(exported.images.length ? { answerImages: exported.images } : {}),
             }, { recoverable: true, timeout, signal: controller.signal });
             if (controller.signal.aborted) return;

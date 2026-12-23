@@ -67,6 +67,7 @@ export interface MasteryEvaluationInput {
 }
 
 export interface AnswerGradingInput {
+    chineseCoach?: boolean;
     questionText: string;
     answerText: string;
     analysis?: string | null;
@@ -77,6 +78,7 @@ export interface AnswerGradingInput {
 }
 
 export interface AnswerGradingResult {
+    coach?: CoachFeedback;
     correct: boolean | null;
     unreadable?: boolean;
     recognizedAnswer?: string;

@@ -57,8 +57,8 @@ describe('学生进度只读接口', () => {
         expect((await GET()).status).toBe(500);
     });
     it('R1a 数据模型与备份版本、格式基线保持一致', () => {
-        expect(BACKUP_VERSION).toBe(24);
+        expect(BACKUP_VERSION).toBe(25);
         expect(createHash('sha256').update(readFileSync('prisma/schema.prisma')).digest('hex')).toBe('76a9d7834e49d9e9e15102c465dc021386e3bc5c1473d1734ba7ca7a12005dd2');
-        expect(createHash('sha256').update(readFileSync('src/lib/backup/format.ts')).digest('hex')).toBe('ed5594c8473f3a26b6142806396dee7e5c94c992ab6f07059be3f2f6d6b301b2');
+        expect(createHash('sha256').update(readFileSync('src/lib/backup/format.ts')).digest('hex')).toBe('9beb5e1ef2a2e56017fb5be68063123f501e28dec0da09c90aa2a9493b0f0eda');
     });
 });

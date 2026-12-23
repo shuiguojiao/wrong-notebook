@@ -2,7 +2,7 @@ import "server-only";
 
 import type { CoachInput } from '../chinese-coach';
 import { chineseCoachRequest } from './prompts/chinese-coach';
-import { parseChineseCoach } from './response-parser';
+import { parseChineseCoach, parseCoachedGrade } from './response-parser';
 import type { QuestionStemInput, QuestionStemResult } from "./question-stem";
 import { generateQuestionStemRequest } from "./prompts/question-stem";
 import { parseQuestionStem } from "./response-parser";
@@ -306,7 +306,7 @@ export abstract class BaseAIProvider implements AIService {
         try {
             const text = await this.completeTracked({ task: 'grading', system: prompt.system, user: prompt.user, image, additionalImages });
             logger.debug({ rawResponse: text }, 'Grading AI raw response');
-            return parseAnswerGrading(text);
+            return input.chineseCoach ? parseCoachedGrade(text, input.answerText, !!image) : parseAnswerGrading(text);
         } catch (error) {
             logger.error({ error, stack: error instanceof Error ? error.stack : undefined }, 'Error during answer grading');
             this.handleBusinessError(error);

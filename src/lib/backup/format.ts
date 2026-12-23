@@ -19,7 +19,7 @@ import type { BackupSpeech } from "@/lib/tts/speech-cache";
  */
 
 /** 当前备份文件版本号。图片仍使用 data URL；本机文件引用属于内部实现，不改变备份格式。 */
-export const BACKUP_VERSION = 24;
+export const BACKUP_VERSION = 25;
 
 /** 第 14 版：报告不携带原图，仅保存经过校验的快照 JSON。 */
 export const backupReportSchema = z.object({
@@ -305,6 +305,7 @@ export interface BackupPracticeRecord {
     wrongAnswerText?: string | null;
     /** version 12 起导出，旧版缺省 null */
     notes?: string | null;
+    /** 第 25 版起可只保存首答判定与点评，仍读取第 24 版的完整改答。 */
     coachLog?: string | null;
     gradeReason?: string | null;
     mistakeAnalysis?: string | null;

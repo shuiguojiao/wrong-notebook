@@ -1,3 +1,4 @@
+import { coachGradingInstruction } from './prompts/chinese-coach';
 import { GRADE_SEMESTERS } from '../grade-options';
 import { embedNarration, getSvgAnimationDuration } from '../svg-animation';
 import {
@@ -93,7 +94,7 @@ export function generateGradingRequest(input: AnswerGradingInput): PromptRequest
     return createPromptRequest(generateGradingPrompt({
         questionText: ref('questionText'), answerText: ref('answerText'), analysis: ref('analysis'),
         userAnswer: ref('userAnswer'), language: input.language,
-    }), { questionText: input.questionText, answerText: input.answerText, analysis: input.analysis, userAnswer: input.userAnswer, language: input.language });
+    }) + (input.chineseCoach ? coachGradingInstruction : ''), { questionText: input.questionText, answerText: input.answerText, analysis: input.analysis, userAnswer: input.userAnswer, language: input.language });
 }
 
 export function generateMasteryRequest(input: MasteryEvaluationInput): PromptRequest {

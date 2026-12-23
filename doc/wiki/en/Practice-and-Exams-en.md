@@ -2,9 +2,9 @@
 
 ## Chinese AI coach
 
-In daily review, an incorrect open-ended Chinese answer can be revised before revealing the reference. The optional coach asks one question, offers a hint and compares the revision with the independent attempt. Assess the first attempt only.
+Daily review grades and coaches the first attempt at an original open-ended Chinese question in one AI request, even for exact text matches. A great answer can go straight to self-assessment. Correct answers with room to improve and incorrect answers get one guiding question, an optional hint and a chance to revise or skip. Assess the independent first attempt. Confirmation saves available feedback even without a revision. Insufficient material or illegible writing leaves the answer unassessed.
 
-First answers can be typed, handwritten or photographed. Check the transcription. Coaching uses the configured AI, with one grading request for guidance and one for comparison. On failure retry or compare directly. Saving the review stores the coaching log in practice history. With variants enabled and AI available, a new passage is requested on an eligible due review at least 48 hours after coaching. The schedule is unchanged. A failed generation falls back to the original.
+First answers can be typed, handwritten or photographed. Check the transcription. The initial assessment uses one grading request. Comparing a revision uses one more. If coaching fails, valid grades are kept. Saving the review stores the coaching log in practice history. With variants enabled and AI available, a new passage is requested on an eligible due review at least 48 hours after a suggestion to revise. The schedule is unchanged. A failed generation falls back to the original.
 
 ## One more like this
 

@@ -190,6 +190,25 @@ describe('原题复习判题', () => {
         mocks.gradeAnswer.mockResolvedValue({ correct: false, reason: '少一个负根' });
     });
 
+    it('语文阅读首答只请求一次并保留正确判定和追问', async () => {
+        const coach = { status: 'revise', focus: 'evidence', observation: '理解正确', question: '哪个词？', hint: '第二句', transcription: '' };
+        class MockProvider extends BaseAIProvider {
+            protected readonly providerName = 'Test';
+            complete = vi.fn<(request: CompletionRequest) => Promise<string>>()
+                .mockResolvedValue(JSON.stringify({ correct: true, reason: '方向正确', coach }));
+        }
+        const provider = new MockProvider();
+        mocks.errorItem.findUnique.mockResolvedValue({ userId: 'user-1', questionText: '结合诗句赏析', answerText: '人物的品格', subject: { name: '语文' }, questionType: 'reading' });
+        mocks.gradeAnswer.mockImplementationOnce(input => provider.gradeAnswer(input));
+        const response = await grade({ mode: 'original', errorItemId: 'item-1', userAnswer: '高洁' });
+        expect(await response.json()).toEqual({ correct: true, reason: '方向正确', coach });
+        expect(provider.complete).toHaveBeenCalledTimes(1);
+        expect(provider.complete.mock.calls[0][0].system).toContain('语文主观题');
+        expect(mocks.consumeAiQuota).toHaveBeenCalledTimes(1);
+        await grade({ mode: 'original', retry: true, errorItemId: 'item-1', userAnswer: '高洁' });
+        expect(mocks.gradeAnswer.mock.calls[1][0].chineseCoach).toBeUndefined();
+    });
+
     it('原题支持手写图片和文字同时判题', async () => {
         expect((await grade({ mode: 'original', errorItemId: 'item-1', userAnswer: '补充说明', answerImage: ANSWER_IMAGE })).status).toBe(200);
         expect(mocks.gradeAnswer).toHaveBeenCalledWith(expect.objectContaining({ answerImages: [ANSWER_IMAGE], userAnswer: '补充说明', questionText: '原题 x²=9' }));

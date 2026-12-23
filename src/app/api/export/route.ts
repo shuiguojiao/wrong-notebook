@@ -186,6 +186,7 @@ export async function GET(req: Request) {
             problemReports: problemReports.map(report => backupReportSchema.parse(report)),
             reviewSchedules,
             rewardEntries,
+            // 保留仅有首轮点评的记录，不能按是否改答过滤。
             practiceRecords: practiceRecords.map((record) => ({ ...record, durationSec: record.durationSec ?? null, confidence: record.confidence ?? null, answerImageUrl: record.answerImageUrl ?? null, recognizedAnswer: record.recognizedAnswer ?? null, coachLog: record.coachLog ?? null, notes: record.notes ?? null, gradeReason: record.gradeReason ?? null })),
             examPapers: examPapers.map((paper) => ({
                 ...paper,

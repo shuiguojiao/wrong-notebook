@@ -83,7 +83,7 @@ async function handlePostInner(req: Request, { user }: AuthenticatedContext) {
                 orderBy: { createdAt: 'desc' }, select: { coachLog: true },
             });
             const log = readCoachLog(latest?.coachLog);
-            if (log) {
+            if (log?.start.status === 'revise') {
                 const focus = { scope: '审题范围', evidence: '原文依据', reasoning: '情节推理', expression: '表达效果', meaning: '语境词义' };
                 tags = [...tags, '语文换文复测：另写完整陌生材料，独立考查' + focus[log.start.focus] + '，题面不提供提示'];
             }
