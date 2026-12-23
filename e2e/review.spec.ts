@@ -602,3 +602,53 @@ for (const status of ['complete', 'revise']) {
         expect(requests).toBe(1);
     });
 }
+
+test('陌生题复测从今天页进入，手写作答在批改失败后仍保留并可重批', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1194, height: 834 });
+    await login(page);
+    await page.route('**/api/review/due**', route => route.fulfill({ json: { dailyMinutes: 30, consumedMinutes: 0, remainingMinutes: 30, estimatedMinutes: 0, tomorrowMinutes: 0,
+        todayDurationSec: 0, todayReviewed: 0, backlogHint: false, dayKey: 'study-ui:2026-12-25', items: [],
+        studyRetests: [{ id: 'study-ui', ungraded: false, questionPreview: '谁不会给猪八戒点赞？' }] } }));
+    await page.route('**/api/error-items/study-ui', route => route.fulfill({ json: {
+        id: 'study-ui', questionType: 'reading', questionText: '谁不会给猪八戒点赞？', answerText: '沙僧', analysis: '', wrongAnswerText: '孙悟空',
+        originalImageUrl: '', tags: [], subject: { id: 'chinese', name: '语文', subjectKey: 'chinese' }, createdAt: '2026-12-23T00:00:00Z', updatedAt: '2026-12-23T00:00:00Z',
+    } }));
+    const row = { key: '7b1c1d1e-0000-4000-8000-000000000001', date: '2026-12-23T00:00:00.000Z', opensAt: '2026-12-25T00:00:00.000Z', reflection: '没看清题目',
+        verdict: 'partial', evidence: '理由写得具体', gap: '选了题目范围外的人', action: '圈出人选范围', task: '甲乙丙三位学生中，两位参加比赛，请选出两人并说明理由。' };
+    const attempt = { answer: '', date: '2026-12-25T01:00:00.000Z', hasImages: true };
+    const operations: { kind: string; images?: string[] }[] = [];
+    let saved = false;
+    await page.route('**/api/review/study', async route => {
+        const { operation } = route.request().postDataJSON();
+        operations.push(operation);
+        if (operation.kind === 'submit') { saved = true; await route.fulfill({ status: 500, json: { message: 'Coach unavailable' } }); return; }
+        const graded = { ...attempt, answer: '甲和乙，两人都跑得快', hasImages: false, result: 'met', evidence: '选满两人并说明理由', next: '继续圈画范围' };
+        await route.fulfill({ json: { original: '孙悟空', draft: row.reflection, history: [{ ...row, ...(operation.kind === 'grade' ? { attempt: graded } : saved ? { attempt } : {}) }] } });
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: '语文陌生题复测', exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('今天页.png') });
+    await page.getByRole('link', { name: /谁不会给猪八戒点赞/ }).click();
+    const panel = page.locator('#coach-study');
+    await panel.getByRole('button', { name: '开始独立复测' }).click();
+    const submit = panel.getByRole('button', { name: '提交首答' });
+    await expect(submit).toBeDisabled();
+    const canvas = panel.locator('canvas').first();
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + 60, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 160, box.y + 90, { steps: 6 });
+    await page.mouse.up();
+    await expect(submit).toBeEnabled();
+    await page.screenshot({ path: testInfo.outputPath('手写.png') });
+    await submit.click();
+    await expect(panel.getByText('已保存，待批改')).toBeVisible();
+    expect(operations.find(operation => operation.kind === 'submit')?.images).toHaveLength(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await panel.screenshot({ path: testInfo.outputPath('待批改-手机.png') });
+    await panel.getByRole('button', { name: '批改已保存的答案' }).click();
+    await expect(panel.getByText('本题已做到')).toBeVisible();
+    await expect(panel.getByText('甲和乙，两人都跑得快')).toBeVisible();
+});

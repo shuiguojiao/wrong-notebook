@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { reviewQuestionPreview, reviewQuestionPreviewMarkdown } from '@/lib/question/review-preview';
 import { getReviewQueue } from "@/lib/review-due";
 import { canCoach, readCoachLog } from '@/lib/chinese-coach';
+import { getDueStudyRetests } from '@/lib/coach-study-due';
 import { reviewKind } from "@/lib/review-schedule";
 import { shouldUseVariant } from "@/lib/review-variant";
 import { isAIServiceConfigured } from "@/lib/ai";
@@ -82,7 +83,8 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
                 subjectId: item.subjectId, subjectName: item.subject?.name ?? null,
                 ...(parsedQuery.data.format === 'overview' ? { mistakeLesson: item.mistakeLesson ?? null } : {}),
             }]));
-            return NextResponse.json({ ...budget, items: snapshot.map(({ id, plan, estimatedSec }) => ({
+            const studyRetests = parsedQuery.data.format === 'overview' ? { studyRetests: await getDueStudyRetests(user.id, subjectId) } : {};
+            return NextResponse.json({ ...budget, ...studyRetests, items: snapshot.map(({ id, plan, estimatedSec }) => ({
                 id, estimatedSec, nextReviewAt: plan.nextReviewAt, ...previews.get(id),
                 ...(variantsReady && variantIds.has(id) ? { useVariant: true, ...(retests.has(id) ? { coachRetest: true } : {}) } : {}),
             })) });
@@ -104,7 +106,8 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
             items: pageEntries.flatMap(({ id, plan }) => {
                 const found = itemById.get(id);
                 if (!found) return [];
-                const { _count, ...item } = found;
+                const { _count, coachStudy: _coachStudy, ...item } = found;
+                void _coachStudy; // 含评分要点和未开放的复测题，只由复测接口处理后下发。
                 return [{
                     ...item,
                     masteryStatus: masteryStatusOf(_count.practiceRecords, item.masteryProbability, masteryThreshold),

@@ -3,7 +3,7 @@ import "server-only";
 /**
  * 导入步骤：卷别分组（paperGroups）预导入与错题（error items）写入。
  */
-import { storeImage } from "@/lib/image-storage";
+import { mapDraftImages, storeImage } from "@/lib/image-storage";
 import { generateUniqueShortId, isShortId } from "@/lib/short-id/short-id";
 import { findDuplicateQuestion, recordDuplicateQuestion } from "@/lib/question/question-deduplication";
 import { getDefaultPaperLevelGroupId, ensureDefaultPaperGroups } from "@/lib/paper-level";
@@ -165,7 +165,7 @@ export async function importErrorItems(ctx: ImportContext): Promise<void> {
                 mistakeAnalysis: raw.mistakeAnalysis,
                 mistakeStatus: raw.mistakeStatus,
                 mistakeCause: raw.mistakeCause ?? null,
-                coachStudy: raw.coachStudy ?? null,
+                coachStudy: raw.coachStudy ? await mapDraftImages(raw.coachStudy, async image => image ? storeImage(image) : '') : null,
                 mistakeLesson: raw.mistakeLesson ?? null,
                 knowledgePoints: raw.knowledgePoints,
                 source: raw.source,

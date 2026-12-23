@@ -26,6 +26,12 @@ function sources(db: PrismaClient, referencedPagesOnly = false): ImageSource[] {
             write: (row, value) => db.errorItem.updateMany({ where: { id: row.id, originalImageUrl: row.value }, data: { originalImageUrl: value, updatedAt: row.updatedAt } }),
         },
         {
+            // 语文复测中尚未批改的手写原图。
+            draft: true,
+            read: async (cursor) => (await db.errorItem.findMany({ ...page(cursor), where: { coachStudy: { contains: '"image"' } }, select: { id: true, coachStudy: true, updatedAt: true } })).map((row) => ({ ...row, value: row.coachStudy || "" })),
+            write: (row, value) => db.errorItem.updateMany({ where: { id: row.id, coachStudy: row.value }, data: { coachStudy: value, updatedAt: row.updatedAt } }),
+        },
+        {
             read: async (cursor) => (await db.practiceRecord.findMany({ ...page(cursor), select: { id: true, originalImageUrl: true } })).map((row) => ({ id: row.id, value: row.originalImageUrl || "" })),
             write: (row, value) => db.practiceRecord.updateMany({ where: { id: row.id, originalImageUrl: row.value }, data: { originalImageUrl: value } }),
         },

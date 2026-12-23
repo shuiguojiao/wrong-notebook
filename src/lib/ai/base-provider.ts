@@ -284,16 +284,21 @@ export abstract class BaseAIProvider implements AIService {
         return parseExamAnswers(await this.completeTracked({ task: 'grading', ...prompt, image }));
     }
 
-    async studyChinese(input: StudyInput) {
-        return parseStudy(await this.completeTracked({ task: 'grading', ...studyRequest(input) }), input);
-    }
-
-    async coachChinese(input: CoachInput) {
-        const [image, ...additionalImages] = (input.images ?? []).map(value => {
+    private answerImages(images: string[] = []) {
+        return images.map(value => {
             const parsed = parseAnswerImage(value);
             if (!parsed) throw new Error('Invalid answer image');
             return parsed;
         });
+    }
+
+    async studyChinese(input: StudyInput) {
+        const [image, ...additionalImages] = this.answerImages('task' in input ? input.images : undefined);
+        return parseStudy(await this.completeTracked({ task: 'grading', ...studyRequest(input), image, additionalImages }), input);
+    }
+
+    async coachChinese(input: CoachInput) {
+        const [image, ...additionalImages] = this.answerImages(input.images);
         const text = await this.completeTracked({ task: 'grading', ...chineseCoachRequest(input), image, additionalImages });
         return parseChineseCoach(text, input.reference, !!image);
     }

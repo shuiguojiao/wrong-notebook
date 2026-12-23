@@ -1,6 +1,6 @@
 # Privacy policy
 
-[简体中文](PRIVACY.md) · Updated: 2026-12-22
+[简体中文](PRIVACY.md) · Updated: 2026-12-23
 
 ## Scope and storage
 
@@ -9,7 +9,7 @@ wrong-notebook is self-hostable study software. Desktop editions run the server 
 An instance stores account information, password hashes, question text and images, answers, practice and exam records, and preferences needed for its features. Databases, uploaded files, server logs and configuration are stored in that instance's data or configuration directories; see the [installer guide](INSTALL_PACKAGES.md) for platform paths. Browser diagnostic logs may include page URLs, browser identifiers, errors and operation context and are sent to the same instance's server. They are not automatically sent to the project maintainer's servers.
 
 
-Open reflection and transfer in Chinese question details or after original review. An original wrong answer and a reference are required. On submission AI receives the question, reference, original response, reflection and previous tasks. Independent grading sends only the new task and response. The last ten rounds per item are included in full backups and do not affect grades, review schedules or rewards.
+Open reflection and transfer in Chinese question details or after original review. An original wrong answer and a reference are required. On submission AI receives the question, reference, original response, reflection and previous tasks. New tasks open after 48 hours and then appear under Chinese transfer tasks on Today. Answers can be typed, handwritten or photographed. Each answer is saved on this instance before AI grades it; failed grading can be retried and illegible handwriting can be redone. Grading sends only the new task, the diagnosed gap, its grading points and the response, including handwriting or photos. Original images are kept until grading succeeds, after which only the transcription remains. The last ten rounds per item are included in full backups and do not affect grades, review schedules or rewards.
 
 Text and direct-entry drafts are stored per account and notebook in the current browser tab’s session storage and survive refresh. Clearing a draft, signing out or deleting the account clears the corresponding content. Drafts are not included in personal backups or automatically sent to AI. If session storage is unavailable, they only remain in the current page. Selected files and parsing summaries only remain in the current page; refresh requires selecting the file again.
 

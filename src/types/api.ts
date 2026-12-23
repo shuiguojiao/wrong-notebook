@@ -47,6 +47,8 @@ export interface ReviewQueueResponse {
     items: ReviewSessionItem[];
     /** 当天复习过的科目摘要，旧版响应可以缺省。 */
     reviewedSubjects?: { subjectId: string | null; subjectName?: string | null; count: number }[];
+    /** 已开放的语文陌生题复测，仅今天页概览返回。 */
+    studyRetests?: { id: string; ungraded: boolean; questionPreview?: string | null }[];
     dailyMinutes: number;
     consumedMinutes: number;
     remainingMinutes: number;

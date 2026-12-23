@@ -85,7 +85,10 @@ describe('GET /api/review/due', () => {
         expect(data.items).toHaveLength(7);
         expect(data.items[0]).toMatchObject({ subjectId: 'math', subjectName: '数学', questionPreview: '题干', questionPreviewMarkdown: '题干' });
         expect(data.items[0]).not.toHaveProperty('answerText');
-        expect(mocks.errorItem.findMany).toHaveBeenCalledTimes(2);
+        // 概览另查一次有复测记录的题，不逐题读取。
+        expect(mocks.errorItem.findMany).toHaveBeenCalledTimes(3);
+        expect(mocks.errorItem.findMany).toHaveBeenNthCalledWith(3, expect.objectContaining({ where: { userId: 'user-1', coachStudy: { not: null } } }));
+        expect(data.studyRetests).toEqual([]);
     });
 
     it.each(['overview', 'ids'])('%s 同时返回公式和旧纯文本预览，兼容 OCR 与空题干', async format => {
@@ -106,7 +109,7 @@ describe('GET /api/review/due', () => {
             { id: 'empty', questionPreviewMarkdown: null, questionPreview: null },
             { id: 'new', questionPreviewMarkdown: `OCR ${formula}`, questionPreview: 'OCR a_1^2/b+1' },
         ]);
-        expect(mocks.errorItem.findMany).toHaveBeenCalledTimes(2);
+        expect(mocks.errorItem.findMany).toHaveBeenCalledTimes(format === 'overview' ? 3 : 2);
     });
 
     it.each(['?format=bad', '?mode=bad', '?format=ids&subjectId='])('拒绝非法队列参数 %s', async query => {

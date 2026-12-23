@@ -6,6 +6,8 @@ Daily review grades and coaches the first attempt at an original open-ended Chin
 
 First answers can be typed, handwritten or photographed. Check the transcription. The initial assessment uses one grading request. Comparing a revision uses one more. If coaching fails, valid grades are kept. Saving the review stores the coaching log in practice history. With variants enabled and AI available, a new passage is requested on an eligible due review at least 48 hours after a suggestion to revise. The schedule is unchanged. A failed generation falls back to the original.
 
+For open-ended Chinese questions with an original wrong answer and a reference, open Reflection and transfer in the question details. Write a reflection; AI checks it and prepares a new task. New tasks open after 48 hours and then appear under Chinese transfer tasks on Today. Answers can be typed, handwritten or photographed. Each answer is saved on this instance before AI grades it; failed grading can be retried and illegible handwriting can be redone. Grading sends only the new task, the diagnosed gap, its grading points and the response, including handwriting or photos. Original images are kept until grading succeeds, after which only the transcription remains. The last ten rounds per item are included in full backups and do not affect grades, review schedules or rewards.
+
 ## One more like this
 
 Open One more like this from a question's detail page and choose a difficulty; the AI generates a variant testing the same knowledge points. Generated questions are fill-in-the-blank or free-response, and the question text should not carry a question number, score or multiple-choice options.

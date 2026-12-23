@@ -7,6 +7,7 @@ import { ReviewCompletedCard } from "@/components/review/review-completed-card";
 import { ReviewHomeCard } from "@/components/review/review-home-card";
 import { ReviewLessonCard } from "@/components/review/review-lesson-card";
 import { ReviewQuestionList } from "@/components/review/review-question-list";
+import { StudyRetestCard } from "@/components/review/study-retest-card";
 import { NetworkNotice } from "@/components/student/network-notice";
 import { StreakReward } from "@/components/student/progress-rewards";
 import { StudentSkeleton } from "@/components/student/student-skeleton";
@@ -74,6 +75,7 @@ export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboar
                 {data && <>
                     {data.items.length > 0 && <ReviewHomeCard items={data.items} reviewedSubjects={data.reviewedSubjects} />}
                     {!data.items.length && (data.todayReviewed > 0 ? <ReviewCompletedCard answeredCount={data.todayReviewed} dayKey={data.dayKey} durationSec={data.todayDurationSec} /> : <EmptyState variant="student" icon={CalendarCheck} title={t.review.empty} description={t.review.emptyHint} />)}
+                    <StudyRetestCard items={data.studyRetests ?? []} />
                     {!wideLayout && <ReviewLessonCard items={data.items} limit={2} />}
                     <p className="text-sm text-muted-foreground">{t.review.tomorrowMinutes.replace("{minutes}", String(Math.ceil(data.tomorrowMinutes)))}</p>
                 </>}
