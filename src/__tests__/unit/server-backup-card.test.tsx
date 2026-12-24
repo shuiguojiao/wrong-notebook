@@ -49,6 +49,19 @@ describe("管理员备份面板", () => {
         expect(container.querySelector('[role="alert"]')?.className).toContain("amber");
         expect(container.textContent).toContain("2026-11-04 08:00:00");
     });
+    it("附加文件未备份时列出名称，且不误报图片缺失", async () => {
+        overview.stale = false;
+        overview.status = { ...emptyStatus(), result: "partial", manifest: {
+            version: 1, createdAt: "2026-11-04T00:00:00Z", appVersion: "test", backupVersion: 1, database: { file: "database.sqlite", size: 1, sha256: "0".repeat(64) },
+            complete: true, missingImageReferences: [], corruptImageReferences: [], images: [], referencedImages: 0, missingImages: 0, corruptImages: 0, copiedImages: 0,
+            extras: ["config"], missingExtras: [".env"], durationMs: 1,
+        } };
+        await render();
+        const alerts = container.querySelectorAll('[role="alert"]');
+        expect(alerts).toHaveLength(1);
+        expect(alerts[0].textContent).toContain(".env");
+        expect(container.textContent).toContain(`${zh.serverBackup.extras}: 1`);
+    });
     it("不支持 SQLite 时显示 Node 版本要求", async () => {
         overview.status = { ...emptyStatus(), result: "failed", errorCode: "BACKUP_NODE_UNSUPPORTED" };
         await render();

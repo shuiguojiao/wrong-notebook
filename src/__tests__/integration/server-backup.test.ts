@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -148,6 +148,47 @@ async function run(expected = "success") {
         await run();
         expect(await listSnapshots(backups)).toHaveLength(2);
         await expect(stat(mirrorPath(backups, reference))).rejects.toMatchObject({ code: "ENOENT" });
+    });
+
+    it("附加文件与目录随每份快照保存当时的内容，同名不覆盖，链接复制实际内容", async () => {
+        const config = path.join(directory, "config");
+        await mkdir(path.join(config, "nested"), { recursive: true });
+        await writeFile(path.join(config, "app.json"), "v1");
+        await writeFile(path.join(config, "nested", "a.txt"), "a");
+        await writeFile(path.join(directory, ".env"), "KEY=1", { mode: 0o600 });
+        await mkdir(path.join(directory, "other"));
+        await writeFile(path.join(directory, "other", ".env"), "KEY=2");
+        await symlink(path.join(directory, ".env"), path.join(directory, "linked.env"));
+        vi.stubEnv("BACKUP_EXTRA_PATHS", [config, path.join(directory, ".env"), path.join(directory, "other", ".env"), path.join(directory, "linked.env"), config].join(path.delimiter));
+        const first = await run();
+        await writeFile(path.join(config, "app.json"), "v2");
+        const second = await run();
+        const read = (snapshot: string, ...file: string[]) => readFile(path.join(snapshot, "extras", ...file), "utf8");
+        expect((await readManifest(first)).extras).toEqual(["config", ".env", ".env-2", "linked.env"]);
+        expect(await read(first, "config", "app.json")).toBe("v1");
+        expect(await read(second, "config", "app.json")).toBe("v2");
+        expect(await read(first, "config", "nested", "a.txt")).toBe("a");
+        expect(await read(first, ".env")).toBe("KEY=1");
+        expect(await read(first, ".env-2")).toBe("KEY=2");
+        await rm(path.join(directory, ".env"));
+        expect(await read(first, "linked.env")).toBe("KEY=1");
+        expect(await verifyBackup(first)).toMatchObject({ ok: true, extras: 4, missingExtras: 0 });
+        await rm(path.join(first, "extras", ".env"));
+        expect(await verifyBackup(first)).toMatchObject({ ok: false, databaseValid: true, missingExtras: 1, errors: ["BACKUP_EXTRAS_MISSING"] });
+    });
+
+    it("附加路径缺失、为相对路径或包含备份目录时记为 partial，数据库照常备份且清单不含绝对路径", async () => {
+        vi.stubEnv("BACKUP_EXTRA_PATHS", [path.join(directory, "gone.json"), "relative.env", directory].join(path.delimiter));
+        const snapshot = await run("partial");
+        const manifest = await readManifest(snapshot);
+        expect(manifest).toMatchObject({ complete: true, extras: [], missingExtras: ["gone.json", "relative.env", path.basename(directory)] });
+        expect(await readFile(path.join(snapshot, "manifest.json"), "utf8")).not.toContain(directory);
+        expect(await verifyBackup(snapshot)).toMatchObject({ ok: false, databaseValid: true, imagesComplete: true, errors: ["MANIFEST_EXTRAS_INCOMPLETE"] });
+        expect((await readStatus(backups)).lastSuccessAt).toEqual(expect.any(String));
+    });
+
+    it("未设置附加路径时不生成 extras 目录", async () => {
+        expect((await readdir(await run())).sort()).toEqual(["database.sqlite", "manifest.json"]);
     });
 
     it("并发手动及定时触发只执行一次", async () => {

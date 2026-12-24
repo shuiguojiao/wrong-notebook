@@ -8,6 +8,7 @@ import { getAppVersion } from "../app-version";
 import { createLogger } from "../logger";
 import { prisma } from "../prisma";
 import { inspectDatabase } from "./database";
+import { copyExtras, extraPaths } from "./extras";
 import { atomicJson, backupOptions, databaseMetadata, errorCode, readStatus } from "./files";
 import { emptyStatus } from "./schema";
 import { listSnapshots, mirrorImages, pruneSnapshots } from "./snapshots";
@@ -40,18 +41,19 @@ async function performBackup(): Promise<BackupStatus> {
         await prisma.$executeRawUnsafe(`VACUUM INTO '${database.replace(/'/g, "''")}'`);
         const inspected = await inspectDatabase(database);
         const images = await mirrorImages(directory, inspected.images);
+        const extras = await copyExtras(temporary, extraPaths());
         status.manifest = {
             version: 1, createdAt: status.startedAt!, appVersion: getAppVersion(), backupVersion: BACKUP_VERSION,
             database: await databaseMetadata(database), images: inspected.images, referencedImages: inspected.images.length,
             complete: images.missingImages === 0 && images.corruptImages === 0,
-            ...images, durationMs: Date.now() - started,
+            ...images, ...extras, durationMs: Date.now() - started,
         };
         await atomicJson(path.join(temporary, "manifest.json"), status.manifest);
         // 数据库和清单作为一个目录原子发布，未发布快照不会进入保留列表。
         await rename(temporary, path.join(directory, name));
         temporary = "";
         await pruneSnapshots(directory, options.keep);
-        status = { ...status, result: status.manifest.complete ? "success" : "partial", finishedAt: new Date().toISOString() };
+        status = { ...status, result: status.manifest.complete && !extras.missingExtras.length ? "success" : "partial", finishedAt: new Date().toISOString() };
         const success = { ...status, lastSuccessAt: status.finishedAt, lastCompleteAt: status.manifest?.complete ? status.finishedAt : status.lastCompleteAt };
         await atomicJson(path.join(directory, "status.json"), success);
         status = success;

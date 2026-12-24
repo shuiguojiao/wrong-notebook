@@ -43,6 +43,9 @@ export function ServerBackupCard() {
         } finally { setBusy(false); }
     };
     const date = (value: string | null) => value ? formatDateTime(value, "yyyy-MM-dd HH:mm:ss", timeZone) : text.never;
+    const manifest = data?.status.manifest;
+    const missingExtras = manifest?.missingExtras ?? [];
+    const brokenImages = (manifest?.missingImages ?? 0) + (manifest?.corruptImages ?? 0);
     return (
         <Card>
             <CardHeader>
@@ -53,7 +56,8 @@ export function ServerBackupCard() {
                 {error && <p role="alert" className="text-destructive">{text.requestFailed}</p>}
                 {!data ? <Button onClick={refresh} variant="outline" className="min-h-11">{error ? t.admin.dashboard.retry : text.loading}</Button> : <>
                     {data.stale && <p role="alert" className="rounded-md border border-destructive p-3 font-medium text-destructive">{text.stale}</p>}
-                    {data.status.result === "partial" && <p role="alert" className="rounded-md border border-amber-500 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">{text.partialWarning.replace("{count}", String((data.status.manifest?.missingImages ?? 0) + (data.status.manifest?.corruptImages ?? 0)))}</p>}
+                    {data.status.result === "partial" && (brokenImages > 0 || !missingExtras.length) && <p role="alert" className="rounded-md border border-amber-500 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">{text.partialWarning.replace("{count}", String(brokenImages))}</p>}
+                    {missingExtras.length > 0 && <p role="alert" className="break-all rounded-md border border-amber-500 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">{text.extrasWarning.replace("{names}", missingExtras.join(", "))}</p>}
                     <dl className="grid gap-3 text-sm sm:grid-cols-2">
                         <div><dt className="text-muted-foreground">{text.lastSuccess}</dt><dd>{date(data.status.lastSuccessAt)}</dd></div>
                         <div><dt className="text-muted-foreground">{text.lastComplete}</dt><dd>{date(data.status.lastCompleteAt)}</dd></div>
@@ -64,7 +68,7 @@ export function ServerBackupCard() {
                         <div><dt className="text-muted-foreground">{text.started}</dt><dd>{date(data.status.startedAt)}</dd></div>
                         <div><dt className="text-muted-foreground">{text.finished}</dt><dd>{date(data.status.finishedAt)}</dd></div>
                     </dl>
-                    {data.status.manifest && <p className="text-sm text-muted-foreground">{text.images}: {data.status.manifest.referencedImages} · {text.missing}: {data.status.manifest.missingImages} · {text.corrupt}: {data.status.manifest.corruptImages} · {text.duration}: {(data.status.manifest.durationMs / 1000).toFixed(1)}s</p>}
+                    {data.status.manifest && <p className="text-sm text-muted-foreground">{text.images}: {data.status.manifest.referencedImages} · {text.missing}: {data.status.manifest.missingImages} · {text.corrupt}: {data.status.manifest.corruptImages} · {text.duration}: {(data.status.manifest.durationMs / 1000).toFixed(1)}s{data.status.manifest.extras?.length > 0 && ` · ${text.extras}: ${data.status.manifest.extras.length}`}</p>}
                     <p className="text-sm text-muted-foreground">{text.diskWarning}</p>
                     <Button onClick={run} disabled={busy || data.running || !data.enabled} className="min-h-11 w-full sm:w-auto">{busy || data.running ? text.running : text.run}</Button>
                     <details className="text-sm">

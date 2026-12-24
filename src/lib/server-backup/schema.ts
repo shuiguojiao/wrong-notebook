@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const EXTRAS_DIRECTORY = "extras";
+
 export const imageReferenceSchema = z.string().regex(/^local-image:[a-f0-9]{64}\.(jpg|png|webp|gif)$/);
 export const manifestSchema = z.object({
     version: z.literal(1),
@@ -15,6 +17,9 @@ export const manifestSchema = z.object({
     missingImages: z.number().int().nonnegative(),
     corruptImages: z.number().int().nonnegative(),
     copiedImages: z.number().int().nonnegative(),
+    // 附加文件（BACKUP_EXTRA_PATHS）在快照 extras/ 下的名称；旧清单没有这两项
+    extras: z.array(z.string()).default([]),
+    missingExtras: z.array(z.string()).default([]),
     durationMs: z.number().nonnegative(),
 }).transform((manifest) => ({
     ...manifest, complete: manifest.complete ?? (manifest.missingImages === 0 && manifest.corruptImages === 0),

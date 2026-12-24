@@ -466,6 +466,7 @@ The most common variables are below; see the collapsed table and [`.env.example`
 | `BACKUP_ENABLED` | Enable daily server-side SQLite + image backups from 03:00 in the app time zone, retrying at most hourly until success (including partial) that day (default `true`; `false` disables manual and scheduled backups) |
 | `BACKUP_KEEP` | Latest snapshots to retain (plus the latest complete snapshot if needed), default `7` (1–365) |
 | `BACKUP_DIR` | Defaults to `backups/` beside the database; **use another disk or a persistent NAS mount**, or regularly sync off-site |
+| `BACKUP_EXTRA_PATHS` | Configuration files or directories saved in every snapshot, as absolute paths separated by colons (semicolons on Windows); off by default. They often contain secrets and backups are not encrypted, so restrict access |
 | `AI_PROVIDER` | AI provider, `minimax` by default; see the full list for values |
 | `<PROVIDER>_API_KEY` | The provider's API key, e.g. `MINIMAX_API_KEY`, `QWEN_API_KEY`, `OPENAI_API_KEY` |
 | `TTS_MODE` | How animation narration is voiced, `browser` (browser voice) by default |
@@ -485,6 +486,7 @@ The most common variables are below; see the collapsed table and [`.env.example`
 | `BACKUP_ENABLED` | Automatic backups | `true` | `false` disables both scheduled and manual backups |
 | `BACKUP_KEEP` | Latest snapshots to retain (plus the latest complete snapshot if needed) | `7` | Integer from 1 to 365 |
 | `BACKUP_DIR` | Backup directory | `backups/` next to the database | Prefer another disk or persistent NAS mount; otherwise sync off-site regularly |
+| `BACKUP_EXTRA_PATHS` | Extra configuration files or directories to back up | empty | Absolute paths separated by colons (semicolons on Windows); often contain secrets, and backups are not encrypted |
 | `NEXTAUTH_SECRET` | Auth secret | None | Encrypts sessions; required in production. Generate with `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Public URL | None | The URL users visit, e.g. `http://your-domain:3000` |
 | `AUTH_TRUST_HOST` | Trust host header | `true` in the Docker image | When `true`, the URL is inferred from the request; suits Docker and reverse proxies |

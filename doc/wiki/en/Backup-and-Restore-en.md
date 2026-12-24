@@ -12,6 +12,7 @@ Enabled by default, checked from 03:00 in the application time zone each day. Fa
 - `BACKUP_ENABLED=true`: set `false` to disable both manual and automatic backups.
 - `BACKUP_KEEP=7`: retain the latest 7 snapshots (1–365); if none is complete, also retain the latest complete snapshot and its images.
 - `BACKUP_DIR`: defaults to `backups/` next to the database, `/app/data/backups` in Docker or `prisma/backups` from source. Custom locations must be persistent and writable by the service account.
+- `BACKUP_EXTRA_PATHS`: configuration files or directories saved in every snapshot, such as `/app/config:/app/.env`; absolute paths separated by colons (semicolons on Windows). Empty by default.
 
 **Backups on the same disk cannot protect against disk failure. Use another disk or a persistent NAS mount for `BACKUP_DIR`, or regularly sync the entire backup directory off-site.** Configure the corresponding container mount and permissions in Docker. Multiple service processes must not share a backup directory; locking is process-local.
 
@@ -19,7 +20,7 @@ Each `snapshot-*/` contains `database.sqlite` and `manifest.json`; snapshots sha
 
 Administrators can view the backup location, last result and snapshots on the admin dashboard and trigger a backup. A prominent warning appears after 48 hours without success.
 
-`status.json` stores the last result, last database success (including partial) and `lastCompleteAt` (null for older status files). Errors remain in memory if the directory itself is unwritable. Backups include all users, password hashes and sensitive database content, without encryption; restrict access. Server configuration, environment files and certificates still need separate backups. Never expose the backup directory as static files or run offline `images:prune` while a backup is running.
+`status.json` stores the last result, last database success (including partial) and `lastCompleteAt` (null for older status files). Errors remain in memory if the directory itself is unwritable. Backups include all users, password hashes and sensitive database content, without encryption; restrict access. Server configuration, environment files and certificates are excluded by default. Paths listed in `BACKUP_EXTRA_PATHS` are copied to `extras/` in each snapshot, also unencrypted. If one is missing, the database is still backed up, the result is `partial`, and the admin page lists the missing names. To restore, copy the files from `extras/` back by hand. Anything not listed still needs a separate backup. Never expose the backup directory as static files or run offline `images:prune` while a backup is running.
 
 
 

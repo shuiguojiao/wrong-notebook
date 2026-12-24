@@ -467,6 +467,7 @@ GeoGebra 的文字、不等式和标签参数按共用命令清单校验，重�
 | `BACKUP_ENABLED` | 每天应用时区 3 点起自动备份 SQLite 与图片，当天未成功（含 partial）则每小时最多重试一次，默认 `true`；`false` 同时关闭手动与定时备份 |
 | `BACKUP_KEEP` | 保留最近快照份数（必要时额外保留最新完整快照），默认 `7`（1–365） |
 | `BACKUP_DIR` | 默认数据库同级 `backups/`；**强烈建议放在另一块盘或 NAS 持久挂载点**，或定期异地同步 |
+| `BACKUP_EXTRA_PATHS` | 随每份快照备份的配置文件或目录，写绝对路径，用冒号分隔（Windows 用分号）；默认不备份。常含密钥且备份不加密，请限制目录权限 |
 | `AI_PROVIDER` | AI 提供商，默认 `minimax`，取值见完整列表 |
 | `<提供商>_API_KEY` | 对应提供商的 API Key，如 `MINIMAX_API_KEY`、`QWEN_API_KEY`、`OPENAI_API_KEY` |
 | `TTS_MODE` | 动画语音讲解的朗读方式，默认 `browser`（浏览器本地语音） |
@@ -486,6 +487,7 @@ GeoGebra 的文字、不等式和标签参数按共用命令清单校验，重�
 | `BACKUP_ENABLED` | 自动备份 | `true` | `false` 同时关闭定时和手动备份 |
 | `BACKUP_KEEP` | 保留最近快照数（必要时额外保留最新完整快照） | `7` | 1–365 的整数 |
 | `BACKUP_DIR` | 备份目录 | 数据库同级 `backups/` | 建议使用另一块盘或 NAS 持久挂载点，否则定期异地同步 |
+| `BACKUP_EXTRA_PATHS` | 附加备份的配置文件或目录 | 空 | 写绝对路径，用冒号分隔（Windows 用分号）；常含密钥且备份不加密 |
 | `NEXTAUTH_SECRET` | Auth 密钥 | 无 | 用于加密 Session，生产环境必须设置，可用 `openssl rand -base64 32` 生成 |
 | `NEXTAUTH_URL` | 访问地址 | 无 | 部署后的访问地址，如 `http://your-domain:3000` |
 | `AUTH_TRUST_HOST` | 信任主机头 | Docker 镜像中为 `true` | 为 `true` 时根据请求自动推断访问地址，适合 Docker/反向代理 |
