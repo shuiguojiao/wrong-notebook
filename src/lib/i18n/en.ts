@@ -790,6 +790,7 @@ export const en = {
             dontKnow: "I don't know",
             gaveUpTitle: "That’s okay, let’s work through it",
             jumpToCause: "Choose a reason",
+            draftRestored: "Your unfinished answer has been restored",
             writeProcess: "Show your working (optional)",
             rememberedTyping: "You typed in this subject last time, so typing is on",
             backToHandwriting: "Handwrite instead",

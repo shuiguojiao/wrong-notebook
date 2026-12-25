@@ -5,6 +5,8 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useSessionProgress } from '@/lib/hooks/use-session-progress';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-message';
+import { deleteReviewDraft, purgeReviewDrafts, readReviewDraft, reviewSessionKey, reviewVariantsKey, writeReviewDraft } from '@/lib/review-draft-store';
+import type { StoredReviewSession, StoredReviewVariants } from '@/lib/review-draft-store';
 import { completeReview, createReviewRetryQueue, createReviewSnapshot, getReviewProgress } from '@/lib/review-session';
 import type { ReviewOutcome } from '@/lib/review-session';
 import type { ReviewQueueResponse, ReviewSessionItem } from '@/types/api';
@@ -16,6 +18,8 @@ export function useReviewSession() {
     const [startedAt, setStartedAt] = useState<string>();
     const startLock = useRef(false);
     const [mode, setMode] = useState<'today' | 'extra' | 'brave'>('today');
+    const [subject, setSubject] = useState('');
+    const [savedVariants, setSavedVariants] = useState<StoredReviewVariants>();
     const [coversToday, setCoversToday] = useState(false);
     const [dayKey, setDayKey] = useState<string>();
     const [verified, setVerified] = useState<{ outcomes: ReviewOutcome[]; date: string } | null>(null);
@@ -44,9 +48,16 @@ export function useReviewSession() {
                     : Promise.resolve(null),
                 progressData.capture(),
             ]);
-            setStartedAt(started);
+            // 刷新、误关或系统回收页面后，接着做同一天同一入口没做完的那一组。
+            const dayKey = data.dayKey;
+            if (dayKey) void purgeReviewDrafts(dayKey);
+            const stored = dayKey ? await readReviewDraft<StoredReviewSession>(reviewSessionKey(dayKey)) : undefined;
+            const resumed = stored && stored.mode === mode && stored.subjectId === subjectId && stored.outcomes.length < stored.items.length ? stored : undefined;
+            setSavedVariants(resumed && dayKey ? await readReviewDraft<StoredReviewVariants>(reviewVariantsKey(dayKey)) : undefined);
+            setSubject(subjectId);
+            setStartedAt(resumed?.startedAt ?? started);
             setGeneration(value => value + 1);
-            const snapshot = createReviewSnapshot(data.items, mode);
+            const snapshot = resumed?.items ?? createReviewSnapshot(data.items, mode);
             setItems(snapshot);
             // 单科可能扣光全局额度，不能只看结束后的空队列就宣称其他科也已完成。
             const todayQueue = subjectId ? allToday : data;
@@ -56,7 +67,7 @@ export function useReviewSession() {
             setDayKey(data.dayKey);
             setVerified(null);
             setRemaining(null);
-            setOutcomes([]);
+            setOutcomes(resumed?.outcomes ?? []);
             setRetryPhase('pending');
             setRetryItems([]);
             setRetryOutcomes([]);
@@ -66,6 +77,16 @@ export function useReviewSession() {
             startLock.current = false;
             setLoading(false);
         }
+    }
+    useEffect(() => {
+        if (!dayKey || !items?.length) return;
+        const key = reviewSessionKey(dayKey);
+        if (outcomes.length < items.length) void writeReviewDraft(key, { mode, subjectId: subject, items, outcomes, startedAt });
+        else void deleteReviewDraft(key);
+    }, [dayKey, items, mode, outcomes, startedAt, subject]);
+    /** 主动返回时结束本组，下次按最新队列开始；意外离开则保留。 */
+    function forget() {
+        if (dayKey) void deleteReviewDraft(reviewSessionKey(dayKey));
     }
     // 整组结束后只核对一次全科剩余量；有跳过仍取数，但不能盖完成章。
     // 撤销、换组或跨日使旧核对结果失效。
@@ -114,5 +135,5 @@ export function useReviewSession() {
         retryActive: retryPhase === 'active' && !!retryProgress.current, retryCurrent: retryProgress.current,
         retryCompleted: retryProgress.completed, startRetry, completeRetry, finishRetry: () => setRetryPhase('done'),
         remainingToday: !loading && remaining?.outcomes === outcomes ? remaining.count : undefined,
-        startedAt, progress: progressData.progress, mode, completionDate: !loading && verified?.outcomes === outcomes ? verified.date : undefined, generation, undo, items, outcomes, loading, error, start, complete, ...getReviewProgress(items ?? [], outcomes) };
+        dayKey, savedVariants, forget, startedAt, progress: progressData.progress, mode, completionDate: !loading && verified?.outcomes === outcomes ? verified.date : undefined, generation, undo, items, outcomes, loading, error, start, complete, ...getReviewProgress(items ?? [], outcomes) };
 }

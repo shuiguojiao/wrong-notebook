@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { FocusCard } from '@/components/ui/focus-card';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { confirmDialog } from '@/lib/feedback';
+import { deleteReviewDraft, reviewAnswerKey } from '@/lib/review-draft-store';
 import { savedReviewOutcome } from '@/lib/review-session';
 import type { ReviewOutcome } from '@/lib/review-session';
 import type { GeneratedReviewVariant } from '@/lib/hooks/use-review-variants';
@@ -19,6 +20,8 @@ interface ReviewQuestionProps {
     item: ReviewSessionItem;
     headerNotice?: ReactNode;
     variant?: GeneratedReviewVariant | null;
+    /** 当天草稿的分区；再挑战不保存草稿。 */
+    dayKey?: string;
     index: number;
     total: number;
     remainingMinutes?: number;
@@ -32,7 +35,7 @@ interface ReviewQuestionProps {
     onStateChange: (state: ReviewQuestionState) => void;
 }
 
-export function ReviewQuestion({ headerNotice, item, variant, index, total, remainingMinutes, brave = false, retry = false, active, disabled, revision, onComplete, onClose, onStateChange }: ReviewQuestionProps) {
+export function ReviewQuestion({ headerNotice, item, variant, dayKey, index, total, remainingMinutes, brave = false, retry = false, active, disabled, revision, onComplete, onClose, onStateChange }: ReviewQuestionProps) {
     const { t } = useLanguage();
     const [state, setState] = useState<ReviewQuestionState>({ busy: false, submitted: false, dirty: false });
     const [error, setError] = useState(false);
@@ -40,6 +43,15 @@ export function ReviewQuestion({ headerNotice, item, variant, index, total, rema
     const wantsVariant = item.useVariant && !switchedToOriginal && !brave && !retry;
     const shownVariant = wantsVariant ? variant : undefined;
     const generating = wantsVariant && variant === undefined;
+    const draftKey = dayKey && !retry ? reviewAnswerKey(dayKey, item.id, !!shownVariant) : undefined;
+    // 清除后立即停止保存，避免还没触发的定时保存在离开页面前又写回；撤销结果后恢复保存。
+    const draftVersion = `${draftKey}:${revision}`;
+    const [discarded, setDiscarded] = useState<string>();
+    const discardDraft = () => {
+        if (!draftKey) return;
+        setDiscarded(draftVersion);
+        void deleteReviewDraft(draftKey);
+    };
     useEffect(() => { if (active) onStateChange(state); }, [active, state, onStateChange]);
     useEffect(() => {
         if (!active || !state.dirty) return;
@@ -49,16 +61,21 @@ export function ReviewQuestion({ headerNotice, item, variant, index, total, rema
     }, [active, state.dirty]);
     function onSaved(record: PracticeRecordResponse) {
         const outcome = savedReviewOutcome(item.id, record);
-        if (outcome) onComplete({ ...outcome, ...(retry ? { source: 'review_retry' } : {}) });
+        if (outcome) {
+            discardDraft();
+            onComplete({ ...outcome, ...(retry ? { source: 'review_retry' } : {}) });
+        }
         else setError(true);
     }
     async function leave(skip: boolean) {
         if (state.dirty && !await confirmDialog(t.review.discardAnswer, { destructive: true })) return;
+        discardDraft();
         if (skip) onComplete({ ...item, result: 'skipped' });
         else onClose();
     }
     async function switchToOriginal() {
         if (state.dirty && !await confirmDialog(t.review.discardAnswer, { destructive: true })) return;
+        discardDraft();
         setState({ busy: false, submitted: false, dirty: false });
         setSwitchedToOriginal(true);
     }
@@ -84,7 +101,7 @@ export function ReviewQuestion({ headerNotice, item, variant, index, total, rema
             onClick={() => void leave(true)}>{t.review.skip}</Button>}>
         {generating ? <>{variantTools}<p role="status" className="py-8 text-center">{t.common.loading}</p></> : <>
             {shownVariant === null && <p role="status" className="mb-3 text-sm text-muted-foreground">{t.review.variantFallback}</p>}
-            <OriginalReview retry={retry} mistakeLesson={item.mistakeLesson} key={shownVariant ? 'variant' : 'original'} active={active} id={item.id} questionTools={variantTools} variant={shownVariant ?? undefined}
+            <OriginalReview draftKey={discarded === draftVersion ? undefined : draftKey} retry={retry} mistakeLesson={item.mistakeLesson} key={shownVariant ? 'variant' : 'original'} active={active} id={item.id} questionTools={variantTools} variant={shownVariant ?? undefined}
                 onSaved={onSaved} onStateChange={setState} revision={revision} disabled={disabled} />
         </>}
         {error && <p role="alert" className="text-destructive">{t.review.planMissing}</p>}

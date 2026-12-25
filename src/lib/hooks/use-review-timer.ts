@@ -26,5 +26,7 @@ export function useReviewTimer(enabled: boolean, initialSeconds = 0) {
         return () => { stop(); document.removeEventListener('visibilitychange', visibility); };
     }, [enabled, resume, start, stop]);
     const elapsed = useCallback(() => Math.max(0, Math.round((clock.current.elapsed + (clock.current.started === null ? 0 : performance.now() - clock.current.started)) / 1000)), []);
-    return { pause, resume, elapsed };
+    /** 恢复草稿时接着之前的用时累计，须在计时开始前调用。 */
+    const restore = useCallback((seconds: number) => { clock.current.elapsed = Math.max(0, seconds) * 1000; }, []);
+    return { pause, resume, elapsed, restore };
 }

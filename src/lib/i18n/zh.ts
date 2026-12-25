@@ -790,6 +790,7 @@ export const zh = {
             dontKnow: "不会做",
             gaveUpTitle: "没关系，先看懂它",
             jumpToCause: "选错因，继续",
+            draftRestored: "已恢复上次没写完的答案",
             writeProcess: "写过程（可以不写）",
             rememberedTyping: "这门课上次用的打字，这次也先打字",
             backToHandwriting: "改回手写",

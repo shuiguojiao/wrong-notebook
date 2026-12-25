@@ -926,8 +926,8 @@
   left: 50%;
   transform: translateX(-50%);
 }
-/* 撤回提示与跳转按钮同时出现时错开。 */
-.review-answer-layout:has(.review-jump) .submit-undo-notice { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+/* 能撤回的几秒内只显示撤回，避免两个浮动按钮叠在答案上。 */
+.review-answer-layout:has(> .submit-undo-notice) .review-jump { display: none; }
 @media (max-width: 1023px) {
   /* 单列对照：题目摘要、对错与参考答案在前，试卷原图放到最后。 */
   .review-answer-layout[data-answering="false"] > .review-prompt { display: contents; }

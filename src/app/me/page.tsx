@@ -12,6 +12,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useUiStyle } from "@/contexts/UiStyleContext";
 import { clearEntryDrafts } from "@/lib/import/entry-draft-store";
+import { clearReviewDrafts } from "@/lib/review-draft-store";
 import { useRewards } from "@/lib/hooks/use-rewards";
 import { useUploadQueue } from "@/lib/hooks/use-upload-queue";
 import { usePageTitle } from "@/lib/page-title";
@@ -55,7 +56,7 @@ export default function MePage() {
         </section>}
         <Button variant="outline" className="min-h-12 w-full justify-start gap-3 text-destructive" disabled={loggingOut} onClick={async () => {
             setLoggingOut(true);
-            try { await queue.setUser(null); clearEntryDrafts(); await signOut({ callbackUrl: "/login" }); }
+            try { await queue.setUser(null); clearEntryDrafts(); await clearReviewDrafts(); await signOut({ callbackUrl: "/login" }); }
             finally { setLoggingOut(false); }
         }}><LogOut className="size-5" aria-hidden="true" />{t.app.logout}</Button>
         {tasksOpen && <TaskPanel open={tasksOpen} onOpenChange={setTasksOpen} />}

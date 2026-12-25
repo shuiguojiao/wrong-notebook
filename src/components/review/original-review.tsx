@@ -23,6 +23,8 @@ import type { PracticeRecordResponse } from '@/types/api';
 export interface ReviewQuestionState { busy: boolean; submitted: boolean; dirty: boolean }
 interface OriginalReviewProps {
     questionTools?: ReactNode;
+    /** 本题草稿的存储键；不传时不保存。 */
+    draftKey?: string;
     retry?: boolean;
     mistakeLesson?: string | null;
     id: string;
@@ -35,9 +37,9 @@ interface OriginalReviewProps {
 }
 
 /** 卡片内原地切换作答与对照；提交撤回保留草稿，自评确认后才保存记录。 */
-export function OriginalReview({ id, questionTools, variant, retry = false, mistakeLesson, onSaved, onStateChange, revision = 0, disabled = false, active = true }: OriginalReviewProps) {
+export function OriginalReview({ id, questionTools, variant, draftKey, retry = false, mistakeLesson, onSaved, onStateChange, revision = 0, disabled = false, active = true }: OriginalReviewProps) {
     const { t } = useLanguage();
-    const session = useOriginalReview(id, active, variant, retry);
+    const session = useOriginalReview(id, active, variant, retry, draftKey);
     const guard = useInkGuard();
     useReleaseFocusShell(active && !session.item && !!session.error);
     const [saving, setSaving] = useState(false);

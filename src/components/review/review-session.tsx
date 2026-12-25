@@ -17,6 +17,7 @@ import { useStatsData } from '@/lib/hooks/use-stats-data';
 import { useReviewSession } from '@/lib/hooks/use-review-session';
 import { useReviewVariants } from '@/lib/hooks/use-review-variants';
 import { usePageTitle } from '@/lib/page-title';
+import { reviewVariantsKey, writeReviewDraft } from '@/lib/review-draft-store';
 import type { ReviewOutcome } from '@/lib/review-session';
 import type { UserProfile } from '@/types/api';
 
@@ -28,7 +29,12 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
     const rewardsEnabled = !!preferences.data && preferences.data.rewardsEnabled !== false;
     usePageTitle(initialMode === 'brave' && rewardsEnabled ? t.rewards.braveSessionTitle : t.review.sessionTitle);
     const session = useReviewSession();
-    const variants = useReviewVariants(session.items, session.completed);
+    const variants = useReviewVariants(session.items, session.completed, session.savedVariants);
+    const { dayKey } = session;
+    useEffect(() => {
+        const ready = [...variants ?? []].flatMap(([id, variant]) => variant ? [[id, variant] as const] : []);
+        if (dayKey && ready.length) void writeReviewDraft(reviewVariantsKey(dayKey), Object.fromEntries(ready));
+    }, [dayKey, variants]);
     useReleaseFocusShell(session.items?.length === 0 || (!session.items && !!session.error));
     const router = useRouter();
     const started = useRef(false);
@@ -61,6 +67,7 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
     }
     const close = useCallback(() => {
         if (session.retryActive) { session.finishRetry(); return; }
+        session.forget();
         sessionStorage.setItem('review-completed', String(session.correct + session.wrong));
         router.push('/');
     }, [router, session]);
@@ -101,7 +108,7 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         {!session.retryStarted && session.items?.slice(0, session.completed + 1).map((item, index) => <div key={`${session.generation}:${item.id}`} data-review-question={item.id} hidden={session.current?.id !== item.id}>
             <ReviewQuestion item={item} index={index} total={session.total}
                 headerNotice={session.current?.id === item.id ? undoNotice : null}
-                variant={variants?.get(item.id)}
+                variant={variants?.get(item.id)} dayKey={dayKey}
                 brave={session.mode === 'brave' && rewardsEnabled}
                 remainingMinutes={remainingMinutes}
                 active={session.current?.id === item.id}

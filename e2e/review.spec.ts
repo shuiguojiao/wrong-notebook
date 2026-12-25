@@ -179,6 +179,63 @@ test('iPad 判错时在结果标题下显示第一处错误便签', async ({ pag
     await expect(page.locator('dl [data-kind]')).toHaveCount(3);
 });
 
+for (const [width, height] of [[1180, 820], [820, 1180], [390, 844]] as const) {
+    test(`${width}px 做错后参考答案不被错因面板挡住，可一键跳到错因`, async ({ page }) => {
+        await login(page);
+        await page.setViewportSize({ width, height });
+        await mockReview(page);
+        await page.route('**/api/practice/grade', route => route.fulfill({ json: { correct: false, reason: '计算结果错误', firstMistake: '第 1 步 1+1 应为 2' } }));
+        await page.goto('/review/session');
+        await page.getByRole('tab', { name: '打字', exact: true }).click();
+        await page.getByLabel('我的答案', { exact: true }).fill('1+1=3');
+        await page.getByRole('button', { name: '核对答案', exact: true }).filter({ visible: true }).click();
+        const reference = page.locator('dl [data-kind="standard"]');
+        // 参考答案中心点上最顶层的元素必须仍在参考答案内，既在屏幕内也没有被盖住。
+        await expect.poll(() => reference.evaluate(element => {
+            const box = element.getBoundingClientRect();
+            const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return !!top && element.contains(top);
+        })).toBe(true);
+        const jump = page.getByRole('button', { name: '选错因，继续', exact: true });
+        const cause = page.getByRole('button', { name: '审题出错', exact: true });
+        // 撤回提示消失后才显示跳转按钮。
+        await expect(page.getByRole('button', { name: '撤回，继续写', exact: true })).toHaveCount(0);
+        if (await jump.isVisible()) await jump.click();
+        await expect(cause).toBeInViewport({ ratio: 1 });
+        await cause.click();
+        await page.getByRole('button', { name: '明天再见', exact: true }).click();
+        await expect(page.getByText('刚才有 1 题没做对，趁热再试一次？')).toBeVisible();
+    });
+}
+
+test('写到一半刷新后恢复笔迹和文字，返回后清除', async ({ page }) => {
+    await login(page);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await mockReview(page);
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto('/review/session');
+    const paper = page.locator('[data-review-question]:visible canvas').first();
+    const box = (await paper.boundingBox())!;
+    await page.mouse.move(box.x + 60, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 160, box.y + 120, { steps: 8 });
+    await page.mouse.up();
+    await page.getByRole('tab', { name: '打字', exact: true }).click();
+    await page.getByLabel('我的答案', { exact: true }).fill('写到一半');
+    await expect(page.getByText('手写里也有内容')).toBeVisible();
+    await page.waitForTimeout(700);
+    await page.reload();
+    await expect(page.getByText('已恢复上次没写完的答案')).toBeVisible();
+    await expect(page.getByLabel('我的答案', { exact: true })).toHaveValue('写到一半');
+    await expect(page.getByText('手写里也有内容')).toBeVisible();
+    await page.getByRole('button', { name: '返回', exact: true }).click();
+    await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: '确认', exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto('/review/session');
+    await expect(page.getByRole('button', { name: '不会做', exact: true })).toBeVisible();
+    await expect(page.locator('.review-other-drafts')).toHaveCount(0);
+});
+
 test('保存失败停留判题页，可重新确认', async ({ page }) => {
     await login(page);
     await mockReview(page);

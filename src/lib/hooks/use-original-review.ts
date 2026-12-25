@@ -8,6 +8,10 @@ import { useHandwrittenAnswer } from '@/lib/hooks/use-handwritten-answer';
 import { canAutoCoach } from '@/lib/chinese-coach';
 import { matchAnswer } from '@/lib/answer-match';
 import { apiClient } from '@/lib/api-client';
+import { toast } from '@/lib/feedback';
+import { readReviewDraft } from '@/lib/review-draft-store';
+import type { ReviewAnswerDraft } from '@/lib/review-draft-store';
+import { useReviewAnswerDraft } from '@/lib/hooks/use-review-answer-draft';
 import { getApiErrorMessage } from '@/lib/error-message';
 import { readAnswerMode } from '@/lib/review-answer-mode';
 import type { GeneratedReviewVariant } from '@/lib/hooks/use-review-variants';
@@ -18,7 +22,7 @@ import type { AppConfig, ErrorItem, PracticeGradeResponse } from '@/types/api';
  * 提交后立即进入对照界面，AI 判题在后台进行，结果返回后再更新建议，学生无需等待。
  * 除自动点评的语文原题外，纯文字作答且本地能确定与标准答案一致时直接判对，不调用 AI、不消耗配额。
  */
-export function useOriginalReview(id: string, active = true, variant?: GeneratedReviewVariant, isRetry = false) {
+export function useOriginalReview(id: string, active = true, variant?: GeneratedReviewVariant, isRetry = false, draftKey?: string) {
     const { t, language } = useLanguage();
     const handwriting = useHandwrittenAnswer({ mode: 'handwriting' });
     const undo = useSubmitUndo();
@@ -43,21 +47,34 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
         originalImageUrl: '', needsCheck: false, svgAnimation: null, svgAnimationEn: null,
     } : originalItem;
     const timer = useReviewTimer(active && !!item && !submitted);
+    // 草稿保留到结果保存为止；提交后没确认就刷新，仍能回到提交前的作答。
+    const { markStored } = useReviewAnswerDraft(draftKey, active && !!item, {
+        question: item?.questionText || item?.ocrText || '', typedAnswer, choiceAnswer, notes,
+        ink: handwriting.ink, photos: handwriting.photos, mode: handwriting.answerMode,
+    }, timer.elapsed);
     const [timeout, setGradeTimeout] = useState(180000);
 
     useEffect(() => {
         let cancelled = false;
         apiClient.get<ErrorItem>(`/api/error-items/${encodeURIComponent(id)}`)
-            .then(value => {
+            .then(async value => {
+                const draft = draftKey ? await readReviewDraft<ReviewAnswerDraft>(draftKey) : undefined;
                 if (cancelled) return;
                 setItem(value); setError(null);
                 // 默认手写；学生在这门课上手动改成打字后，下次进来先打字。
                 const remembered = readAnswerMode(value.subjectId);
                 if (remembered) { handwriting.setAnswerMode(remembered); setModeRemembered(remembered === 'keyboard'); }
+                if (!draft || draft.question !== (variant?.questionText || value.questionText || value.ocrText || '')) return;
+                setUserAnswer(draft.typedAnswer); setChoiceAnswer(draft.choiceAnswer); setNotes(draft.notes);
+                handwriting.setInk(draft.ink); handwriting.setPhotos(draft.photos); handwriting.setAnswerMode(draft.mode);
+                setModeRemembered(false);
+                timer.restore(draft.elapsedSec);
+                markStored();
+                toast.info(t.review.draftRestored);
             })
             .catch(err => { if (!cancelled) setError(getApiErrorMessage(err) || t.review.loadFailed); });
         return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在换题或重试加载时恢复默认作答方式，不随作答方式变化重新请求。
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在换题或重试加载时恢复草稿与默认作答方式，不随作答方式变化重新请求。
     }, [id, retry, t.review.loadFailed]);
 
     useEffect(() => {
