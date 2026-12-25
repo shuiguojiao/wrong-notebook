@@ -4,6 +4,7 @@ import { test, expect, runState } from './support/fixtures';
 import { openSettings } from './support/flows';
 import { FIGURE } from './support/mock-ai.mjs';
 import { acceptConfirmDialog } from './helpers';
+import { BACKUP_VERSION } from '../src/lib/backup/format';
 
 test('[E2E-M07] 拒绝跨邮箱导入并在同邮箱空账号恢复备份', async ({ page, browser, scenario }) => {
     const secondBook = await scenario.db.subject.create({ data: { name: '第二套体系', userId: scenario.user.id, stage: 'junior_high', subjectKey: 'math', tagSet: 'e2e-secondary' } });
@@ -31,8 +32,7 @@ test('[E2E-M07] 拒绝跨邮箱导入并在同邮箱空账号恢复备份', asyn
     await download.saveAs(file);
     const contents = readFileSync(file, 'utf8');
     const backup = JSON.parse(contents) as { version: number; user: Record<string, unknown>; errorItems: unknown[]; extensions?: unknown };
-    // 与 src/lib/backup/format.ts 的 BACKUP_VERSION 保持一致
-    expect(backup.version).toBe(23);
+    expect(backup.version).toBe(BACKUP_VERSION);
     expect(backup.extensions).toEqual({});
     expect(backup.errorItems).toHaveLength(2);
     expect(backup.user).not.toHaveProperty('password');
