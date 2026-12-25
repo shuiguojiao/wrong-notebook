@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ReviewAssessmentButton } from '@/components/review/review-assessment-button';
 import { ReviewActionBar } from '@/components/review/review-action-bar';
+import { ReviewJumpButton } from '@/components/review/review-jump-button';
 import { ReviewUnderstand } from '@/components/review/review-understand';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { MISTAKE_CAUSES, normalizeMistakeCause } from '@/lib/question/mistake-cause';
@@ -72,8 +73,9 @@ export function ReviewResultActions({ suggested, mistakeCause, mistakeLesson, di
         return () => window.removeEventListener('keydown', onKeyDown);
     });
 
-    return <ReviewActionBar label={t.student.selfAssessment} busy={busy}
+    return <ReviewActionBar label={t.student.selfAssessment} busy={busy} inline={understanding}
         className="space-y-3 lg:landscape:border-0 lg:landscape:pb-0">
+        {understanding && <ReviewJumpButton />}
         {understanding ? <ReviewUnderstand cause={cause} lesson={lesson} previousLesson={mistakeLesson}
             disabled={disabled} onCauseChange={setCause} onLessonChange={setLesson} onSave={saveWrong}
             onBack={manualWrong ? () => { setManualWrong(false); onWrongChange?.(false); } : undefined} /> : <>

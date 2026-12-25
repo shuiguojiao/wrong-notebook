@@ -909,6 +909,34 @@
   .review-focus-layout .review-answer-action { position: static; background: transparent; padding: 0; }
 }
 
+/* 做错后错因面板跟在答案和解析后面，不再固定在底部挡住参考答案。 */
+.review-focus-layout .review-action-bar[data-inline] {
+  position: static;
+  padding: 1rem 0 0;
+  background: transparent;
+}
+.review-jump {
+  position: fixed;
+  z-index: 30;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* 撤回提示与跳转按钮同时出现时错开。 */
+.review-answer-layout:has(.review-jump) .submit-undo-notice { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 1023px) {
+  /* 单列对照：题目摘要、对错与参考答案在前，试卷原图放到最后。 */
+  .review-answer-layout[data-answering="false"] > .review-prompt { display: contents; }
+  .review-answer-layout[data-answering="false"] > .review-prompt > * { margin: 0; }
+  .review-answer-layout[data-answering="false"] > .review-prompt > * + * { order: 1; }
+}
+@media (min-width: 1024px) {
+  /* 整列一起滚动，正文不会被较高的错因面板压扁。 */
+  .review-answer-layout > .review-response:has(> .review-action-bar[data-inline]) { display: block; overflow-y: auto; }
+  .review-response:has(> .review-action-bar[data-inline]) > .review-feedback-body { overflow: visible; }
+  .review-jump { left: 75%; }
+}
+
 /* 导航沿用简洁语义色，手账仅替换当前项荧光与相机硬阴影。 */
 .student-nav-highlight { background: var(--accent); }
 @media screen {

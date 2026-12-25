@@ -553,6 +553,15 @@ describe('专注复习会话', () => {
         expect(container.textContent).toContain('撤销失败'); expect(button('撤销复习结果').disabled).toBe(false);
         await click('撤销复习结果'); expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题');
     });
+    it('没做对时错因面板排在答案和解析之后，不固定在底部；做对的确认栏仍固定', async () => {
+        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await grade();
+        const bar = () => container.querySelector('.review-action-bar')!;
+        expect(bar().hasAttribute('data-inline')).toBe(false);
+        await act(async () => root.render(<LanguageProvider><OriginalReview key="next" id="a" onSaved={vi.fn()} /></LanguageProvider>));
+        mocks.post.mockResolvedValueOnce({ correct: false, reason: '不对' }); await answer('错'); await click('核对答案');
+        expect(bar().hasAttribute('data-inline')).toBe(true);
+        expect(container.querySelector('dl')!.compareDocumentPosition(bar()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
     it('撤销提示约 5 秒消失', async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         await render(<ReviewSession initialSubjectId="" />); await grade(); await save();

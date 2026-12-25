@@ -10,10 +10,12 @@ interface ReviewActionBarProps {
     className?: string;
     label?: string;
     busy?: boolean;
+    /** 内容较高时跟在正文后面，不固定在屏幕底部，避免挡住要先看的答案。 */
+    inline?: boolean;
 }
 
 /** 提交和判题确认共用固定栏与高度测量，避免安全区或错误信息遮住正文。 */
-export function ReviewActionBar({ children, className, label, busy }: ReviewActionBarProps) {
+export function ReviewActionBar({ children, className, label, busy, inline }: ReviewActionBarProps) {
     const bar = useReviewActionBar();
     useLayoutEffect(() => {
         const element = bar.current;
@@ -44,7 +46,7 @@ export function ReviewActionBar({ children, className, label, busy }: ReviewActi
             window.removeEventListener('scroll', measure);
         };
     }, [bar]);
-    return <div ref={bar} aria-label={label} aria-busy={busy}
+    return <div ref={bar} aria-label={label} aria-busy={busy} data-inline={inline || undefined}
         className={cn('review-action-bar fixed bottom-0 z-30 bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:landscape:static lg:landscape:bg-transparent', className)}>
         {children}
     </div>;

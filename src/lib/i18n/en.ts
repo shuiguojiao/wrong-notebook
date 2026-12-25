@@ -787,6 +787,7 @@ export const en = {
             noAnalysis: "No detailed explanation available",
             questionCounter: "Question {current} / {total}",
             checkResponse: "Check answer",
+            jumpToCause: "Choose a reason",
             writeProcess: "Show your working (optional)",
             rememberedTyping: "You typed in this subject last time, so typing is on",
             backToHandwriting: "Handwrite instead",
