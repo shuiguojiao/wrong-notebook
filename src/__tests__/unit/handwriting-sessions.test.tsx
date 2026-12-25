@@ -257,7 +257,7 @@ describe('两类作答会话的手写提交', () => {
             ? <OriginalReview id="item-1" onSaved={vi.fn()} onStateChange={vi.fn()} />
             : <PracticeSession errorItemId="item-1" embedded />}</LanguageProvider>));
         if (mode === 'original') {
-            expect(container.querySelector('.review-answer-action button')?.textContent).toBe('核对答案');
+            expect(container.querySelector('.review-answer-action button:last-of-type')?.textContent).toBe('核对答案');
             expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('手写');
         } else {
             const top = container.querySelector('.answer-submit-top')!;

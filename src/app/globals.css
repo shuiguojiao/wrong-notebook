@@ -837,6 +837,9 @@
   .review-focus-layout .review-answer-action > button { width: 100%; }
   .review-focus-layout .review-answer-action {
     position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: .5rem;
     background: transparent;
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
@@ -849,6 +852,7 @@
     bottom: 0;
     display: flex;
     justify-content: flex-end;
+    gap: .75rem;
     padding: .5rem 0 0;
     background: var(--card);
   }

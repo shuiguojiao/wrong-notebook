@@ -20,11 +20,12 @@ interface ReviewResultActionsProps {
     disabled: boolean;
     busy: boolean;
     error: string | null;
+    canDispute?: boolean;
     onWrongChange?: (wrong: boolean) => void;
     onSave: (result: PracticeResult, confidence?: ReviewConfidence, cause?: MistakeCause | null, lesson?: string) => Promise<void>;
 }
 
-export function ReviewResultActions({ suggested, mistakeCause, mistakeLesson, disabled, busy, error, onWrongChange, onSave }: ReviewResultActionsProps) {
+export function ReviewResultActions({ suggested, mistakeCause, mistakeLesson, disabled, busy, error, canDispute = true, onWrongChange, onSave }: ReviewResultActionsProps) {
     const { t } = useLanguage();
     const [disputed, setDisputed] = useState(false);
     const [manualWrong, setManualWrong] = useState(false);
@@ -88,7 +89,7 @@ export function ReviewResultActions({ suggested, mistakeCause, mistakeLesson, di
                     onClick={() => choose(option)}>{option.label}</ReviewAssessmentButton>)}
             </div>
         </>}
-        {suggested === 'wrong' && !disputed && <Button variant="link" className="min-h-11" disabled={disabled}
+        {canDispute && suggested === 'wrong' && !disputed && <Button variant="link" className="min-h-11" disabled={disabled}
             onClick={() => { setDisputed(true); setManualWrong(false); onWrongChange?.(false); }}>{t.student.disputeGrade}</Button>}
         {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
     </ReviewActionBar>;

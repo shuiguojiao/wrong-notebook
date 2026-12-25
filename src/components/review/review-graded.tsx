@@ -39,7 +39,7 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
     const [showAnimation, setShowAnimation] = useState(false);
     const [revealed, setRevealed] = useState(false);
     const [coachLog, setCoachLog] = useState<CoachLog>();
-    const { item, variant, graded, grading } = session;
+    const { item, variant, graded, grading, gaveUp } = session;
     if (!item) return null;
     const result = graded?.correct == null ? null : graded.correct ? 'correct' : 'wrong';
     const text = item.questionText || item.ocrText || '';
@@ -47,7 +47,7 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
     const eligible = !retry && !variant && canAutoCoach(item, text) && text.trim() && item.answerText?.trim();
     const initial = eligible ? graded?.coach : undefined;
     const log = coachLog ?? (initial ? { start: initial, firstCorrect: graded?.correct ?? null, hinted: false } : undefined);
-    const canRevise = initial?.status === 'revise' || (!initial && result === 'wrong');
+    const canRevise = initial?.status === 'revise' || (!initial && !gaveUp && result === 'wrong');
     if (!revealed && eligible && (grading || (canRevise && !graded?.unreadable
         && (!session.answerImage || session.recognizedAnswer?.trim()) && first.trim()))) {
         return <ChineseCoach initial={initial} correct={graded?.correct ?? null} onStart={session.dismissSubmitUndo} id={id} first={first} question={text} grading={grading} disabled={disabled || !active}
@@ -56,10 +56,10 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
     const wrong = result === 'wrong' || selfAssessedWrong;
     const emphasizeExplanation = !retry && wrong && (item.mistakeCause === 'concept' || item.mistakeCause === 'method');
     const animation = language === 'en' ? item.svgAnimationEn : item.svgAnimation;
-    const answerRows: AnswerCompareRow[] = [{ kind: 'mine', content: session.userAnswer, image: session.answerImage }];
+    const answerRows: AnswerCompareRow[] = [{ kind: 'mine', content: session.userAnswer || (gaveUp && !session.answerImage ? t.review.dontKnow : ''), image: session.answerImage }];
     if (!variant) answerRows.push({ kind: 'previous', content: item.wrongAnswerText || t.review.noPreviousAnswer });
     answerRows.push({ kind: 'standard', content: item.answerText || t.review.noAnswer });
-    const explanation = <details open={!retry && wrong} className={emphasizeExplanation ? "mb-3 rounded-lg bg-primary/10 px-4" : "review-disclosure"}>
+    const explanation = <details open={wrong && (!retry || gaveUp)} className={emphasizeExplanation ? "mb-3 rounded-lg bg-primary/10 px-4" : "review-disclosure"}>
         <summary className={emphasizeExplanation ? "min-h-11 cursor-pointer py-3 font-semibold text-primary" : undefined}>
             {emphasizeExplanation ? t.mistakeCause.showAnalysis : t.practice.detailedAnalysis}
         </summary>
@@ -72,7 +72,7 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
                 <h2 className="flex items-center gap-2 text-lg font-medium">
                     {grading && <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                     {!grading && !result && <CircleHelp className="size-4 shrink-0" aria-hidden="true" />}
-                    {result ? result === 'correct' ? t.review.correct : t.student.closeTry : grading ? t.student.gradeChecking : t.student.gradeUnknown}
+                    {result ? result === 'correct' ? t.review.correct : gaveUp ? t.review.gaveUpTitle : t.student.closeTry : grading ? t.student.gradeChecking : t.student.gradeUnknown}
                 </h2>
                 {grading && <p className="mt-2 text-sm">{t.student.checkWhileWaiting}</p>}
                 {result === 'wrong' && graded?.firstMistake?.trim() && <PaperCard variant="note" className="mt-3 border-yellow-300 bg-yellow-100 text-yellow-950 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-100">
@@ -91,7 +91,7 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
                 <p>{coachLog.comparison.observation}</p>
                 <strong>{t.coach.confirm}</strong>
             </section>}
-            <AnswerCompare variant="plain" result={result} gradeReason={graded?.reason} rows={answerRows} />
+            <AnswerCompare variant="plain" result={gaveUp ? null : result} gradeReason={graded?.reason} rows={answerRows} />
             {eligible && item.wrongAnswerText?.trim() && <CoachStudy key={item.id} id={item.id} />}
             {session.recognizedAnswer && <details className="review-disclosure">
                 <summary>{t.handwriting.recognizedAnswer}</summary><MarkdownRenderer content={session.recognizedAnswer} />
@@ -117,6 +117,6 @@ export function ReviewGraded({ id, retry = false, session, revision, disabled, a
             question={{ questionText: '', answerText: '', analysis: '' }} userAnswer={session.userAnswer}
             answerImage={session.answerImage} recognizedAnswer={session.recognizedAnswer}
             coachLog={log ? JSON.stringify(log) : undefined}
-            durationSec={session.durationSec} notes={session.notes} gradeReason={graded?.reason || null} onSaved={onSaved} onBusyChange={onBusyChange} />
+            durationSec={session.durationSec} notes={session.notes} gradeReason={gaveUp ? t.review.dontKnow : graded?.reason || null} canDispute={!gaveUp} onSaved={onSaved} onBusyChange={onBusyChange} />
     </div>;
 }

@@ -49,7 +49,7 @@ export function OriginalReview({ id, questionTools, variant, retry = false, mist
     const answerError = emptyAnswer ? (choice ? t.review.chooseFirst : t.review.answerFirst) : null;
     // 后台判题不阻塞关闭和确认，只有处理作答图片和保存记录时算忙碌。
     const busy = session.exporting || session.photoBusy || saving;
-    const dirty = !!(session.userAnswer.trim() || session.notes.trim() || session.ink.strokes.length || session.photos.length);
+    const dirty = !!(session.userAnswer.trim() || session.notes.trim() || session.ink.strokes.length || session.photos.length || session.gaveUp);
     useEffect(() => { onStateChange?.({ busy, submitted: session.submitted, dirty }); }, [busy, session.submitted, dirty, onStateChange]);
     function submit() {
         if (!active || disabled || busy || session.submitted) return;
@@ -80,6 +80,13 @@ export function OriginalReview({ id, questionTools, variant, retry = false, mist
         {session.submitted ? <ReviewGraded retry={retry} id={id} session={session} revision={revision} active={active}
             disabled={disabled || saving} onSaved={onSaved} onBusyChange={value => { if (value) session.dismissSubmitUndo(); setSaving(value); }} /> : <MobileAnswerDrawer id={`review-answer-${id}`} error={answerError || session.exportError} footer={
             <ReviewActionBar className="review-answer-action">
+                <Button type="button" variant="outline" className="min-h-11 shrink-0" disabled={disabled || busy}
+                    onPointerDown={guard.onPointerDown} onClick={event => {
+                        guard.onClick(event);
+                        if (event.defaultPrevented || !active) return;
+                        setEmptyAnswer(false);
+                        void session.giveUp();
+                    }}>{t.review.dontKnow}</Button>
                 {submitButton()}
             </ReviewActionBar>}>
             <div className="flex min-h-0 flex-1 flex-col gap-3">

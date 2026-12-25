@@ -787,6 +787,8 @@ export const zh = {
             noAnalysis: "暂无详细解析",
             questionCounter: "第 {current} / {total} 题",
             checkResponse: "核对答案",
+            dontKnow: "不会做",
+            gaveUpTitle: "没关系，先看懂它",
             jumpToCause: "选错因，继续",
             writeProcess: "写过程（可以不写）",
             rememberedTyping: "这门课上次用的打字，这次也先打字",

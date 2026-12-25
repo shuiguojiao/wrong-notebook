@@ -35,6 +35,7 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
     const [graded, setGraded] = useState<PracticeGradeResponse | null>(null);
     const [gradeFailed, setGradeFailed] = useState(false);
     const [localMatched, setLocalMatched] = useState(false);
+    const [gaveUp, setGaveUp] = useState(false);
     const [durationSec, setDurationSec] = useState(0);
     const item = originalItem && variant ? {
         ...originalItem, questionText: variant.questionText, questionType: null, ocrText: '', answerText: variant.answerText, analysis: variant.analysis,
@@ -97,15 +98,27 @@ export function useOriginalReview(id: string, active = true, variant?: Generated
         }
     }
 
+    /** 不会做：不要求作答，也不调用 AI，直接看答案和解析，按没掌握确认；已写的内容照常保留。 */
+    async function giveUp() {
+        if (grading || handwriting.exporting || handwriting.photoBusy || submitted || !item) return;
+        const duration = timer.pause();
+        if (!await handwriting.prepareImage()) { timer.resume(); return; }
+        setDurationSec(duration);
+        undo.begin();
+        setGaveUp(true);
+        setGraded({ correct: false, reason: '' });
+        setSubmitted(true);
+    }
+
     function restoreAnswer(retake: boolean) {
         if (!undo.cancel(retake && !!graded?.unreadable)) return;
         setSubmitted(false); setGrading(false); setGraded(null);
-        setGradeFailed(false); setLocalMatched(false);
+        setGradeFailed(false); setLocalMatched(false); setGaveUp(false);
         handwriting.setRecognizedAnswer(undefined);
         if (retake) handwriting.setAnswerMode('photo');
         timer.resume();
     }
 
     return { retakePhoto: () => restoreAnswer(true), canUndoSubmit: undo.canUndo, undoSubmit: () => restoreAnswer(false), dismissSubmitUndo: undo.dismiss, item, originalItem, variant, error, retry: () => setRetry(value => value + 1), modeRemembered, userAnswer, typedAnswer, setUserAnswer, choiceAnswer, setChoiceAnswer, notes, setNotes,
-        ...handwriting, durationSec, grading, submitted, graded, localMatched, gradeFailed, submit };
+        ...handwriting, durationSec, grading, submitted, graded, localMatched, gradeFailed, gaveUp, submit, giveUp };
 }

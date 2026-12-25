@@ -34,6 +34,8 @@ interface PracticeResultCardProps {
     durationSec?: number;
     mistakeCause?: string | null;
     mistakeLesson?: string | null;
+    /** 学生自己选了“不会做”时，不再询问判题是否有误。 */
+    canDispute?: boolean;
     onWrongChange?: (wrong: boolean) => void;
     onSaved?: (record: PracticeRecordResponse) => void;
     onBusyChange?: (busy: boolean) => void;
@@ -41,7 +43,7 @@ interface PracticeResultCardProps {
 }
 
 /** 原题复习或举一反三结束后，由用户确认结果并保存。 */
-export function PracticeResultCard({ errorItemId, suggested, question, difficulty, userAnswer, answerImage, recognizedAnswer, notes, gradeReason, coachLog, source = 'practice', variantToken, durationSec, mistakeCause, mistakeLesson, onWrongChange, onSaved, onBusyChange, disabled = false }: PracticeResultCardProps) {
+export function PracticeResultCard({ errorItemId, suggested, question, difficulty, userAnswer, answerImage, recognizedAnswer, notes, gradeReason, coachLog, source = 'practice', variantToken, durationSec, mistakeCause, mistakeLesson, canDispute = true, onWrongChange, onSaved, onBusyChange, disabled = false }: PracticeResultCardProps) {
     const { t } = useLanguage();
     const [result, setResult] = useState<PracticeResult | null>(suggested);
     const [saving, setSaving] = useState(false);
@@ -101,7 +103,7 @@ export function PracticeResultCard({ errorItemId, suggested, question, difficult
 
     if (review) return <ReviewResultActions suggested={suggested} mistakeCause={mistakeCause}
         mistakeLesson={mistakeLesson} disabled={disabled || saving || saved} busy={saving}
-        error={error} onWrongChange={onWrongChange} onSave={handleSave} />;
+        error={error} canDispute={canDispute} onWrongChange={onWrongChange} onSave={handleSave} />;
 
     return (
         <Card className={saved ? "border-green-500" : "border-primary/40"}>

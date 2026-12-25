@@ -204,7 +204,7 @@ describe('专注复习会话', () => {
         expect(question.querySelector('[data-answering="true"]')).toBeTruthy();
         expect(question.querySelector('.review-prompt[data-paper="paper"]')?.textContent).toContain('原题题干');
         expect(question.querySelector('.review-response[data-paper="paper"]')).toBeTruthy();
-        expect(question.querySelectorAll('.review-answer-action button')).toHaveLength(1);
+        expect([...question.querySelectorAll('.review-answer-action button')].map(node => node.textContent)).toEqual(['不会做', '核对答案']);
         expect(question.querySelector('.answer-submit-top')).toBeNull();
         expect(question.querySelector('.review-answer-action button')?.classList.contains('min-h-11')).toBe(true);
         expect(question.querySelector('.review-answer-action')?.previousElementSibling?.classList.contains('review-answer-body')).toBe(true);
@@ -552,6 +552,31 @@ describe('专注复习会话', () => {
         await click('撤销复习结果'); expect(active().querySelector('h2')?.textContent).toBe('第 2 / 2 题');
         expect(container.textContent).toContain('撤销失败'); expect(button('撤销复习结果').disabled).toBe(false);
         await click('撤销复习结果'); expect(active().querySelector('h2')?.textContent).toBe('第 1 / 2 题');
+    });
+    it('不会做：不要求作答也不调用 AI，直接展开解析，选错因后按做错保存', async () => {
+        const onSaved = vi.fn();
+        await render(<OriginalReview id="a" onSaved={onSaved} />); await click('不会做');
+        expect(mocks.post).not.toHaveBeenCalled();
+        expect(container.querySelector('.review-feedback-body h2')?.textContent).toBe('没关系，先看懂它');
+        expect(container.querySelector('dl [data-kind="mine"]')?.textContent).toContain('不会做');
+        expect(container.querySelector('dl [data-kind="standard"]')?.textContent).toContain('标准答案');
+        expect([...container.querySelectorAll('details')].find(node => node.textContent?.includes('解析正文'))?.open).toBe(true);
+        expect(container.querySelector('[data-stamp]')).toBeNull();
+        expect(container.textContent).not.toContain('我觉得我是对的');
+        await click('方法不会');
+        mocks.post.mockResolvedValueOnce({ ...record, result: 'wrong' }); await click('明天再见');
+        expect(mocks.post).toHaveBeenCalledTimes(1);
+        expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ result: 'wrong', mistakeCause: 'method', userAnswer: null, gradeReason: '不会做' }));
+        expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+    it('不会做可以撤回，已写的内容还在，之后仍能正常核对', async () => {
+        await render(<OriginalReview id="a" onSaved={vi.fn()} />); await answer('写了一半'); await click('不会做');
+        expect(container.querySelector('dl [data-kind="mine"]')?.textContent).toContain('写了一半');
+        await click('撤回，继续写');
+        expect(container.querySelector<HTMLTextAreaElement>('textarea[id^="review-answer-"]')?.value).toBe('写了一半');
+        mocks.post.mockResolvedValueOnce({ correct: false, reason: '不对' }); await click('核对答案');
+        expect(container.querySelector('.review-feedback-body h2')?.textContent).toBe('差一点');
+        expect(button('我觉得我是对的')).toBeTruthy();
     });
     it('没做对时错因面板排在答案和解析之后，不固定在底部；做对的确认栏仍固定', async () => {
         await render(<OriginalReview id="a" onSaved={vi.fn()} />); await grade();
