@@ -749,6 +749,8 @@ export const zh = {
             todayElapsed: "本日用时 {minutes} 分 {seconds} 秒",
             extra: "再来 5 题",
             backlogHint: "有些题已经往后排了，想多做一点可以点“再来 5 题”。",
+            backlogCount: "还有 {count} 题在排队，每天会自动安排一些。",
+            backlogRetests: "还有 {count} 题在排队，其中 {retests} 题要重测，每天会自动安排一些。",
             dailyMinutes: "每天复习多少分钟",
             dailyMinutesHint: "默认 30 分钟，可设为 10–180 分钟（每次调整 5 分钟）。按各科用时估计安排题目，完成后可以再来 5 题。",
             variantsEnabled: "复习时用变式题",

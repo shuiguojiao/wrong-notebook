@@ -6,7 +6,7 @@ import { formatDateTime, getDayRange } from '@/lib/date-time';
 import { prisma } from '@/lib/prisma';
 import { reviewSeconds } from '@/lib/review-duration';
 import { getReviewEstimates } from '@/lib/review-estimates';
-import { extraReviewQueue, hasReviewBacklog, sortReviewQueue, takeReviewBudget } from '@/lib/review-queue';
+import { alternateRetests, extraReviewQueue, hasReviewBacklog, isRetest, sortReviewQueue, takeReviewBudget } from '@/lib/review-queue';
 import { backfillReviewStates, syncReviewStates } from '@/lib/review-state';
 import { reviewPlanOf } from '@/lib/review-schedule';
 import { REVIEW_SOURCES } from '@/lib/review-source';
@@ -38,12 +38,13 @@ export async function getReviewQueue(userId: string, subjectId?: string, mode: '
         const consumedSec = records.reduce((sum, record) => sum + reviewSeconds(record.errorItem?.subject, estimates), 0);
         const todayDurationSec = records.reduce((sum, record) => sum + (record.durationSec ?? 0), 0);
         const candidates = items.flatMap(item => item.nextReviewAt ? [{ ...item, nextReviewAt: item.nextReviewAt, estimatedSec: reviewSeconds(item.subject, estimates) }] : []);
-        const due = sortReviewQueue(candidates.filter(item => item.nextReviewAt < today.end), now, timeZone);
+        const due = alternateRetests(sortReviewQueue(candidates.filter(item => item.nextReviewAt < today.end), now, timeZone));
         const dailyMinutes = user.reviewDailyMinutes;
         const remainingSec = Math.max(0, dailyMinutes * 60 - consumedSec);
         const todayQueue = takeReviewBudget(due, remainingSec, records.length === 0);
         const todayIds = new Set(todayQueue.map(item => item.id));
-        const backlogSec = due.filter(item => !todayIds.has(item.id)).reduce((sum, item) => sum + item.estimatedSec, 0);
+        const backlog = due.filter(item => !todayIds.has(item.id));
+        const backlogSec = backlog.reduce((sum, item) => sum + item.estimatedSec, 0);
         const reviewedIds = new Set(records.flatMap(record => record.errorItemId ? [record.errorItemId] : []));
         const queue = mode === 'brave' ? items.map(item => ({ ...item, estimatedSec: reviewSeconds(item.subject, estimates) }))
             : mode === 'extra' ? extraReviewQueue(due.filter(item => !reviewedIds.has(item.id)),
@@ -69,6 +70,7 @@ export async function getReviewQueue(userId: string, subjectId?: string, mode: '
             estimatedMinutes: queue.reduce((sum, item) => sum + item.estimatedSec, 0) / 60,
             tomorrowMinutes: tomorrowSec / 60, todayDurationSec, todayReviewed: reviewedIds.size,
             backlogHint: hasReviewBacklog(backlogSec, dailyMinutes),
+            backlog: { count: backlog.length, retests: backlog.filter(isRetest).length },
         };
     };
     return transaction ? readQueue(transaction) : prisma.$transaction(readQueue);

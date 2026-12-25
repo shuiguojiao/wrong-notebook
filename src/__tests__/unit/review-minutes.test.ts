@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getDayRange } from '@/lib/date-time';
 import { defaultReviewSeconds, estimateReviewSeconds, reviewSeconds, reviewSubjectKey } from '@/lib/review-duration';
 import { selectReviewDate } from '@/lib/review-load';
-import { extraReviewQueue, hasReviewBacklog, sortReviewQueue, takeReviewBudget } from '@/lib/review-queue';
+import { alternateRetests, extraReviewQueue, hasReviewBacklog, sortReviewQueue, takeReviewBudget } from '@/lib/review-queue';
 import type { QueueItem } from '@/lib/review-queue';
 import { rebuildReviewState, reviewHash, reviewWindowDays } from '@/lib/review-schedule';
 
@@ -55,6 +55,24 @@ describe('分钟队列、积压及额外一组', () => {
             question('a', 'math', 240, 0, -1), question('e', 'english', 60, 0, -1), question('late', 'math', 240, 0, -4)];
         expect(sortReviewQueue(items, now, zone).map(q => q.id)).toEqual(['late', 'e', 'a', 'b', 'z']);
         expect(sortReviewQueue(items.reverse(), now, zone).map(q => q.id)).toEqual(['late', 'e', 'a', 'b', 'z']);
+    });
+    it('每科内重测题与没复习过的题交替，积压再多也不会一直排在后面', () => {
+        const items = [...Array.from({ length: 20 }, (_, index) => question(`n${String(index).padStart(2, '0')}`)),
+            question('r1', 'math', 240, 1, -3), question('r2', 'math', 240, 2, -1), { ...question('w', 'math', 240, 0, 0), reviewWrongStreak: 1 },
+            question('e1', 'english', 60), question('e2', 'english', 60, 1)];
+        const sorted = sortReviewQueue(items, now, zone);
+        const balanced = alternateRetests(sorted);
+        expect(balanced.filter(q => q.subjectId === 'math').slice(0, 8).map(q => q.id)).toEqual(['w', 'n00', 'r1', 'n01', 'r2', 'n02', 'n03', 'n04']);
+        expect(balanced.map(q => q.subjectId)).toEqual(sorted.map(q => q.subjectId));
+        expect(new Set(balanced)).toEqual(new Set(items));
+        expect(takeReviewBudget(balanced, 1000, true).map(q => q.id)).toEqual(['e2', 'w', 'e1', 'n00', 'r1']);
+        expect(extraReviewQueue(items, [], now, zone).some(q => q.reviewStage > 0)).toBe(true);
+    });
+    it('没有重测题或全是重测题时保持原优先级', () => {
+        const fresh = [question('a'), question('b')];
+        const retests = [question('c', 'math', 240, 1), question('d', 'math', 240, 2)];
+        expect(alternateRetests(fresh)).toEqual(fresh); expect(alternateRetests(retests)).toEqual(retests);
+        expect(alternateRetests([])).toEqual([]);
     });
     it('积压严格超过三天额度才提示', () => {
         expect(hasReviewBacklog(5400, 30)).toBe(false); expect(hasReviewBacklog(5401, 30)).toBe(true);

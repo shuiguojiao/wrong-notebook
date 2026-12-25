@@ -749,6 +749,8 @@ export const en = {
             todayElapsed: "Today: {minutes} min {seconds} sec",
             extra: "5 more questions",
             backlogHint: "Some questions have been scheduled for later. Tap “5 more questions” if you would like to do a little more.",
+            backlogCount: "{count} more questions are waiting. A few are scheduled automatically each day.",
+            backlogRetests: "{count} more questions are waiting, including {retests} to retest. A few are scheduled automatically each day.",
             dailyMinutes: "Daily review minutes",
             dailyMinutesHint: "Default: 30 minutes. Choose 10–180 minutes in steps of 5. Questions fit your estimated subject times; you can do up to 5 more questions after finishing.",
             variantsEnabled: "Use variants during review",

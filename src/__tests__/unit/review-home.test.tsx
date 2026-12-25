@@ -210,7 +210,17 @@ describe('今天页复习区域', () => {
         sessionStorage.setItem('review-completed', '3'); await render();
         expect(container.textContent).toContain('本次已完成 3 题'); expect(sessionStorage.getItem('review-completed')).toBeNull();
     });
-    it('积压提示按账户和应用日历日只展示一次，不显示积压数量', async () => {
+    it('没排进今天的题常驻显示数量和其中要重测的题数，没有积压时不显示', async () => {
+        queueOnce({ ...budget, items, backlog: { count: 40, retests: 12 } }); await render();
+        expect(container.textContent).toContain('还有 40 题在排队，其中 12 题要重测');
+        await act(async () => root.unmount()); root = createRoot(container);
+        queueOnce({ ...budget, items, backlog: { count: 3, retests: 0 } }); await render();
+        expect(container.textContent).toContain('还有 3 题在排队，每天会自动安排一些'); expect(container.textContent).not.toContain('重测');
+        await act(async () => root.unmount()); root = createRoot(container);
+        queueOnce({ ...budget, items, backlog: { count: 0, retests: 0 } }); await render();
+        expect(container.textContent).not.toContain('题在排队');
+    });
+    it('积压提示按账户和应用日历日只展示一次', async () => {
         queueOnce({ ...budget, items, backlogHint: true }); await render();
         expect(container.textContent).toContain('有些题已经往后排了');
         await act(async () => root.unmount()); root = createRoot(container);

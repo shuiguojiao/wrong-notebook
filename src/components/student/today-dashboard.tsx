@@ -78,6 +78,8 @@ export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboar
                     <StudyRetestCard items={data.studyRetests ?? []} />
                     {!wideLayout && <ReviewLessonCard items={data.items} limit={2} />}
                     <p className="text-sm text-muted-foreground">{t.review.tomorrowMinutes.replace("{minutes}", String(Math.ceil(data.tomorrowMinutes)))}</p>
+                    {!!data.backlog?.count && <p className="text-sm text-muted-foreground">{(data.backlog.retests ? t.review.backlogRetests : t.review.backlogCount)
+                        .replace("{count}", String(data.backlog.count)).replace("{retests}", String(data.backlog.retests))}</p>}
                 </>}
                 <TodayTaskStatus />
             </div>

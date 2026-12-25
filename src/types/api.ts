@@ -57,6 +57,8 @@ export interface ReviewQueueResponse {
     todayDurationSec: number;
     todayReviewed: number;
     backlogHint: boolean;
+    /** 已到期但没排进今天的题数，其中 retests 为复习过、要重测的；旧版响应可以缺省。 */
+    backlog?: { count: number; retests: number };
     dayKey: string;
 }
 
