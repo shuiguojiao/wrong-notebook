@@ -14,21 +14,24 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { apiClient } from '@/lib/api-client';
 import { confirmDialog } from '@/lib/feedback';
 import { useStatsData } from '@/lib/hooks/use-stats-data';
+import { useNextReviewLabel } from '@/lib/hooks/use-next-review-label';
 import { useReviewSession } from '@/lib/hooks/use-review-session';
 import { useReviewVariants } from '@/lib/hooks/use-review-variants';
 import { usePageTitle } from '@/lib/page-title';
 import { reviewVariantsKey, writeReviewDraft } from '@/lib/review-draft-store';
-import type { ReviewOutcome } from '@/lib/review-session';
+import type { ReviewMode, ReviewOutcome } from '@/lib/review-session';
 import type { UserProfile } from '@/types/api';
 
-interface ReviewSessionProps { initialSubjectId: string; initialMode?: 'today' | 'extra' | 'brave' }
+interface ReviewSessionProps { initialSubjectId: string; initialMode?: ReviewMode; itemId?: string }
 
-export function ReviewSession({ initialSubjectId, initialMode = 'today' }: ReviewSessionProps) {
+export function ReviewSession({ initialSubjectId, initialMode = 'today', itemId }: ReviewSessionProps) {
     const { t } = useLanguage();
+    const nextReviewLabel = useNextReviewLabel();
     const preferences = useStatsData<UserProfile>('/api/user');
     const rewardsEnabled = !!preferences.data && preferences.data.rewardsEnabled !== false;
     usePageTitle(initialMode === 'brave' && rewardsEnabled ? t.rewards.braveSessionTitle : t.review.sessionTitle);
     const session = useReviewSession();
+    const questionHref = initialMode === 'single' && itemId ? `/error-items/${encodeURIComponent(itemId)}` : undefined;
     const variants = useReviewVariants(session.items, session.completed, session.savedVariants);
     const { dayKey } = session;
     useEffect(() => {
@@ -50,8 +53,8 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         const query = new URLSearchParams(window.location.search);
         query.delete('autostart');
         router.replace(`/review/session${query.size ? `?${query}` : ''}`, { scroll: false });
-        void session.start(initialSubjectId, initialMode);
-    }, [router, session, initialSubjectId, initialMode]);
+        void session.start(initialSubjectId, initialMode, itemId);
+    }, [router, session, initialSubjectId, initialMode, itemId]);
     useEffect(() => {
         if (!notice || undoing) return;
         const timer = window.setTimeout(() => setNotice(null), 5000);
@@ -68,9 +71,10 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
     const close = useCallback(() => {
         if (session.retryActive) { session.finishRetry(); return; }
         session.forget();
+        if (questionHref) { router.push(questionHref); return; }
         sessionStorage.setItem('review-completed', String(session.correct + session.wrong));
         router.push('/');
-    }, [router, session]);
+    }, [router, session, questionHref]);
     const current = session.retryActive ? session.retryCurrent : session.current;
     async function undo() {
         if (!notice?.recordId || undoLock.current || (current && state.busy)) return;
@@ -87,8 +91,9 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         } catch { setUndoError(true); }
         finally { undoLock.current = false; setUndoing(false); }
     }
+    const nextOn = (value: string | null) => value ? ` · ${nextReviewLabel(value)}` : '';
     const undoNotice = notice ? <aside role="status" className="review-undo-notice review-undo-notice-top flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-lg">
-            <div><span>{notice.result === 'correct' ? t.review.recordedCorrect : t.review.recordedWrong}</span>
+            <div><span>{notice.result === 'correct' ? t.review.recordedCorrect : t.review.recordedWrong}{notice.source !== 'review_retry' && nextOn(notice.nextReviewAt)}</span>
                 <RewardFeedback entries={notice.rewards} result={notice.result} enabled={rewardsEnabled} /></div>
             <Button variant="link" aria-label={t.review.undoResult} className="min-h-11" disabled={undoing || (!!current && state.busy)} onClick={() => void undo()}>{t.review.undo}</Button>
             {undoError && <p role="alert" className="w-full text-sm text-destructive">{t.review.undoFailed}</p>}
@@ -99,11 +104,11 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         ? Math.ceil(remainingItems.reduce((sum, entry) => sum + (entry.estimatedSec ?? 0), 0) / 60) : undefined;
     return <div className="review-session-layout space-y-4">
         {!session.items && <div className="space-y-4 py-6">
-            {session.error ? <><p role="alert">{session.error}</p><Button onClick={() => session.start(initialSubjectId, initialMode)}>{t.review.retry}</Button></>
+            {session.error ? <><p role="alert">{session.error}</p><Button onClick={() => session.start(initialSubjectId, initialMode, itemId)}>{t.review.retry}</Button></>
                 : <p role="status">{t.common.loading}</p>}
-            <Button asChild variant="ghost"><Link href="/">{t.review.backHome}</Link></Button>
+            <Button asChild variant="ghost"><Link href={questionHref ?? '/'}>{questionHref ? t.review.backToQuestion : t.review.backHome}</Link></Button>
         </div>}
-        {session.items?.length === 0 && <div className="space-y-4 py-6"><p>{t.review.empty}</p><Button asChild><Link href="/">{initialMode === 'brave' ? t.history.backToToday : t.review.backHome}</Link></Button></div>}
+        {session.items?.length === 0 && <div className="space-y-4 py-6"><p>{questionHref ? t.review.itemReviewedToday : t.review.empty}</p><Button asChild><Link href={questionHref ?? '/'}>{questionHref ? t.review.backToQuestion : initialMode === 'brave' ? t.history.backToToday : t.review.backHome}</Link></Button></div>}
         {/* 已访问的题保持挂载，使撤销可恢复原判题界面；不加载尚未访问的题。 */}
         {!session.retryStarted && session.items?.slice(0, session.completed + 1).map((item, index) => <div key={`${session.generation}:${item.id}`} data-review-question={item.id} hidden={session.current?.id !== item.id}>
             <ReviewQuestion item={item} index={index} total={session.total}
@@ -124,7 +129,7 @@ export function ReviewSession({ initialSubjectId, initialMode = 'today' }: Revie
         {session.retryOffer && <ReviewRetryOffer items={session.retryQueue} disabled={undoing}
             onStart={() => { setNotice(null); session.startRetry(); }} onFinish={session.finishRetry} />}
         {session.error && !!session.items && <p role="alert">{session.error}</p>}
-        {!!session.items?.length && !session.current && !session.retryOffer && !session.retryActive && <ReviewSummary retryOutcomes={session.retryStarted ? session.retryOutcomes : undefined} startedAt={session.startedAt} rewardsEnabled={rewardsEnabled} progress={session.progress} mode={session.mode} completionDate={session.completionDate} remainingToday={session.remainingToday} onToday={() => { setNotice(null); setState({ busy: false, submitted: false, dirty: false }); void session.start('', 'today'); }} items={session.items} outcomes={session.outcomes} onExtra={() => { setNotice(null); setState({ busy: false, submitted: false, dirty: false }); void session.start(initialSubjectId, 'extra'); }} loading={session.loading} />}
+        {!!session.items?.length && !session.current && !session.retryOffer && !session.retryActive && <ReviewSummary questionHref={questionHref} retryOutcomes={session.retryStarted ? session.retryOutcomes : undefined} startedAt={session.startedAt} rewardsEnabled={rewardsEnabled} progress={session.progress} mode={session.mode} completionDate={session.completionDate} remainingToday={session.remainingToday} onToday={() => { setNotice(null); setState({ busy: false, submitted: false, dirty: false }); void session.start('', 'today'); }} items={session.items} outcomes={session.outcomes} onExtra={() => { setNotice(null); setState({ busy: false, submitted: false, dirty: false }); void session.start(initialSubjectId, 'extra'); }} loading={session.loading} />}
 
     </div>;
 }

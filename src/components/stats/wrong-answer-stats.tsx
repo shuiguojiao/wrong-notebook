@@ -62,9 +62,10 @@ export function WrongAnswerStats({ url, subjectId }: WrongAnswerStatsProps) {
 
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                 <StatCard
-                    title={t.wrongAnswerStats.totalErrors}
+                    title={data.range === 'all' ? t.wrongAnswerStats.totalErrors : t.wrongAnswerStats.rangeErrors}
                     value={data.totalErrors}
-                    description={t.wrongAnswerStats.totalErrorsDesc}
+                    description={data.range === 'all' || data.allErrors === undefined ? t.wrongAnswerStats.totalErrorsDesc
+                        : t.wrongAnswerStats.allErrorsDesc.replace('{count}', String(data.allErrors))}
                     icon={BookOpen}
                 />
                 <StatCard

@@ -9,7 +9,7 @@ import { apiClient } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/date-time';
 import { getApiErrorMessage } from '@/lib/error-message';
 
-export interface ReviewScheduleResponse { stage: number; totalRounds: number; nextReviewAt: string | null; completedAt: string | null }
+export interface ReviewScheduleResponse { stage: number; totalRounds: number; nextReviewAt: string | null; completedAt: string | null; reviewedToday?: boolean }
 interface ReviewSchedulePanelProps { id: string; revision: string; onChange?: (state: ReviewScheduleResponse) => void }
 
 /** 复习安排独立于 AI 掌握度；手动调整不新增作答记录。 */

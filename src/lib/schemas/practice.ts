@@ -21,11 +21,13 @@ export const generatePracticeQuerySchema = z.object({
 /** GET /api/review/due 查询参数 */
 export const reviewDueQuerySchema = z.object({
     format: z.enum(['ids', 'overview']).optional(),
-    mode: z.enum(['today', 'extra', 'brave']).optional(),
+    mode: z.enum(['today', 'extra', 'brave', 'single']).optional(),
+    /** mode 为 single 时必填 */
+    itemId: z.string().trim().min(1).optional(),
     subjectId: z.string().trim().min(1).optional(),
     page: z.coerce.number().int().min(1).optional(),
     pageSize: z.coerce.number().int().min(1).optional(),
-});
+}).refine(query => query.mode !== 'single' || !!query.itemId, { path: ['itemId'] });
 
 /** 复习错答的补充信息；错因只接受五种合法值。 */
 export const reviewMistakeFields = {

@@ -10,6 +10,7 @@ export function SubmitPanel({ open, busy, items, onOpenChange, onSelect, onSubmi
     const { t } = useLanguage();
     const unanswered = items.filter(item => !item.answered);
     const flagged = items.filter(item => item.flagged);
+    // 交卷不能撤回：还有空题时，把“再检查一下”作为主按钮。
     const allDone = !unanswered.length && !flagged.length;
     const numbers = (subset: QuestionNumberState[]) => <div className="flex flex-wrap gap-2">{subset.map(item => <Button key={item.id} className="min-h-11 min-w-11" variant="outline" disabled={busy} onClick={() => { onOpenChange(false); onSelect(items.indexOf(item)); }}>{item.number}</Button>)}</div>;
     return <Dialog open={open} onOpenChange={value => { if (!busy) onOpenChange(value); }}>
@@ -22,8 +23,8 @@ export function SubmitPanel({ open, busy, items, onOpenChange, onSelect, onSubmi
             </div>}
             {!allDone && <p className="text-sm text-muted-foreground">{t.examAnswering.irreversible}</p>}
             <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => onOpenChange(false)}>{t.examAnswering.checkAgain}</Button>
-                <Button className="min-h-11" disabled={busy} onClick={onSubmit}>{busy ? t.examAnswering.waitingSave : t.examAnswering.submit}</Button>
+                <Button variant={unanswered.length ? "default" : "outline"} className="min-h-11" disabled={busy} onClick={() => onOpenChange(false)}>{t.examAnswering.checkAgain}</Button>
+                <Button variant={unanswered.length ? "outline" : "default"} className="min-h-11" disabled={busy} onClick={onSubmit}>{busy ? t.examAnswering.waitingSave : t.examAnswering.submit}</Button>
             </div>
         </DialogContent>
     </Dialog>;

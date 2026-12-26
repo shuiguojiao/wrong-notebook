@@ -50,9 +50,9 @@ interface SettingsTabProps {
 
 function SettingsTab({ value, icon, label }: SettingsTabProps) {
     return (
-        <TabsTrigger value={value} aria-label={label} className="px-2 sm:px-3">
+        <TabsTrigger value={value} aria-label={label} className="min-h-11 flex-col gap-1 px-1 text-xs sm:min-h-0 sm:flex-row sm:gap-0 sm:px-3 sm:text-sm">
             {icon}
-            <span className="hidden sm:inline">{label}</span>
+            <span className="max-w-full truncate">{label}</span>
         </TabsTrigger>
     );
 }

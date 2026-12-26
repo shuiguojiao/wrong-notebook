@@ -177,6 +177,7 @@ export default function ExamDetailPage() {
                 <ExamDetailQuestions
                     paperId={paper.id}
                     paperMode={paper.mode}
+                    beforeAttempt={!paper.attempts?.some(attempt => attempt.status === 'done')}
                     groupByType={paper.groupByType}
                     questions={paper.questions}
                     onRegenerated={load}

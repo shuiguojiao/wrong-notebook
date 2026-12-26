@@ -99,7 +99,8 @@ describe('按来源回看', () => {
         const preview = container.querySelector('.katex')!.closest('div')!;
         expect(preview.className).toContain('relative');
         expect(preview.className).toContain('overflow-hidden');
-        expect(preview.className).toContain('max-h-6');
+        // 行高随分式和根号增高，不再限高裁切
+        expect(preview.className).not.toContain('max-h-');
         // 省略号只截文字，KaTeX 上标会残留在行尾，预览不能用 truncate
         expect(preview.className).not.toContain('truncate');
         expect(preview.className).toContain('whitespace-nowrap');

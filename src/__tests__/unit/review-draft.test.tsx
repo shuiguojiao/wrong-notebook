@@ -68,7 +68,7 @@ describe('复习草稿与进度恢复', () => {
         expect(field().value).toBe('写到一半'); expect(mocks.toast).toHaveBeenCalledTimes(1);
     });
     it('做完一题后刷新，回到同一组的下一题；队列已变也不重新开始', async () => {
-        await open(); await click('不会做'); await click('方法不会'); await click('明天再见'); await settle();
+        await open(); await click('不会做'); await click('方法不会'); await click('下次再见'); await settle();
         expect(active().dataset.reviewQuestion).toBe('b'); await type('第二题');
         queue = [queue[2], queue[1]]; await reload();
         expect(active().dataset.reviewQuestion).toBe('b'); expect(field().value).toBe('第二题');

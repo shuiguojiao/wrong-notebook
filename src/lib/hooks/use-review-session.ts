@@ -8,7 +8,7 @@ import { getApiErrorMessage } from '@/lib/error-message';
 import { deleteReviewDraft, purgeReviewDrafts, readReviewDraft, reviewSessionKey, reviewVariantsKey, writeReviewDraft } from '@/lib/review-draft-store';
 import type { StoredReviewSession, StoredReviewVariants } from '@/lib/review-draft-store';
 import { completeReview, createReviewRetryQueue, createReviewSnapshot, getReviewProgress } from '@/lib/review-session';
-import type { ReviewOutcome } from '@/lib/review-session';
+import type { ReviewMode, ReviewOutcome } from '@/lib/review-session';
 import type { ReviewQueueResponse, ReviewSessionItem } from '@/types/api';
 
 /** 开始时只请求一次快照，保存及跳过都仅推进这份固定队列。 */
@@ -17,7 +17,7 @@ export function useReviewSession() {
     const [items, setItems] = useState<ReviewSessionItem[] | null>(null);
     const [startedAt, setStartedAt] = useState<string>();
     const startLock = useRef(false);
-    const [mode, setMode] = useState<'today' | 'extra' | 'brave'>('today');
+    const [mode, setMode] = useState<ReviewMode>('today');
     const [subject, setSubject] = useState('');
     const [savedVariants, setSavedVariants] = useState<StoredReviewVariants>();
     const [coversToday, setCoversToday] = useState(false);
@@ -32,7 +32,7 @@ export function useReviewSession() {
     const progressData = useSessionProgress(outcomes, !!items?.length && outcomes.length === items.length);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    async function start(subjectId: string, mode: 'today' | 'extra' | 'brave' = 'today') {
+    async function start(subjectId: string, mode: ReviewMode = 'today', itemId?: string) {
         if (startLock.current) return;
         startLock.current = true;
         const started = new Date().toISOString();
@@ -41,6 +41,7 @@ export function useReviewSession() {
         try {
             const query = new URLSearchParams({ format: 'ids', mode });
             if (subjectId) query.set('subjectId', subjectId);
+            if (itemId) query.set('itemId', itemId);
             const [data, allToday] = await Promise.all([
                 apiClient.get<Pick<ReviewQueueResponse, 'items'> & Partial<ReviewQueueResponse>>(`/api/review/due?${query}`),
                 subjectId && mode === 'today'
@@ -51,7 +52,7 @@ export function useReviewSession() {
             // 刷新、误关或系统回收页面后，接着做同一天同一入口没做完的那一组。
             const dayKey = data.dayKey;
             if (dayKey) void purgeReviewDrafts(dayKey);
-            const stored = dayKey ? await readReviewDraft<StoredReviewSession>(reviewSessionKey(dayKey)) : undefined;
+            const stored = dayKey && mode !== 'single' ? await readReviewDraft<StoredReviewSession>(reviewSessionKey(dayKey)) : undefined;
             const resumed = stored && stored.mode === mode && stored.subjectId === subjectId && stored.outcomes.length < stored.items.length ? stored : undefined;
             setSavedVariants(resumed && dayKey ? await readReviewDraft<StoredReviewVariants>(reviewVariantsKey(dayKey)) : undefined);
             setSubject(subjectId);
@@ -79,14 +80,15 @@ export function useReviewSession() {
         }
     }
     useEffect(() => {
-        if (!dayKey || !items?.length) return;
+        // 单题复习不占用这份存档，今天没做完的那一组仍可接着做。
+        if (mode === 'single' || !dayKey || !items?.length) return;
         const key = reviewSessionKey(dayKey);
         if (outcomes.length < items.length) void writeReviewDraft(key, { mode, subjectId: subject, items, outcomes, startedAt });
         else void deleteReviewDraft(key);
     }, [dayKey, items, mode, outcomes, startedAt, subject]);
     /** 主动返回时结束本组，下次按最新队列开始；意外离开则保留。 */
     function forget() {
-        if (dayKey) void deleteReviewDraft(reviewSessionKey(dayKey));
+        if (dayKey && mode !== 'single') void deleteReviewDraft(reviewSessionKey(dayKey));
     }
     // 整组结束后只核对一次全科剩余量；有跳过仍取数，但不能盖完成章。
     // 撤销、换组或跨日使旧核对结果失效。

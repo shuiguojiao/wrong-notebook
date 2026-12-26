@@ -59,6 +59,7 @@ export function WrongAnswerCharts({ data, onCausesUpdated }: WrongAnswerChartsPr
                                 dy={10}
                             />
                             <YAxis
+                                allowDecimals={false}
                                 stroke={CHART_AXIS_COLOR}
                                 fontSize={12}
                                 tickLine={false}

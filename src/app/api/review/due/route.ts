@@ -28,6 +28,7 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
         pageSize: searchParams.get("pageSize") ?? undefined,
         format: searchParams.get("format") ?? undefined,
         mode: searchParams.get("mode") ?? undefined,
+        itemId: searchParams.get("itemId") ?? undefined,
     });
     if (!parsedQuery.success) {
         return badRequest("Invalid query parameters");
@@ -38,12 +39,13 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
 
     try {
         // 今日单科入口从全局额度快照筛选，和今天页、错题本封面保持一致。
-        const { entries, ...budget } = await getReviewQueue(user.id, parsedQuery.data.mode === 'extra' ? subjectId : undefined, parsedQuery.data.mode);
+        const { entries, ...budget } = await getReviewQueue(user.id, parsedQuery.data.mode === 'extra' ? subjectId : undefined, parsedQuery.data.mode,
+            undefined, undefined, undefined, parsedQuery.data.itemId);
         const due = subjectId ? entries.filter(entry => entry.subjectId === subjectId) : entries;
         budget.estimatedMinutes = due.reduce((sum, entry) => sum + entry.estimatedSec, 0) / 60;
         if (parsedQuery.data.format === 'ids' || parsedQuery.data.format === 'overview') {
             const snapshot = due;
-            const checkVariants = parsedQuery.data.format === 'ids' && parsedQuery.data.mode !== 'brave'
+            const checkVariants = parsedQuery.data.format === 'ids' && parsedQuery.data.mode !== 'brave' && parsedQuery.data.mode !== 'single'
                 && user.reviewVariantsEnabled && snapshot.length > 0;
             const questions = await prisma.errorItem.findMany({
                 where: { userId: user.id, id: { in: snapshot.map(({ id }) => id) } },
@@ -83,7 +85,10 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
                 subjectId: item.subjectId, subjectName: item.subject?.name ?? null,
                 ...(parsedQuery.data.format === 'overview' ? { mistakeLesson: item.mistakeLesson ?? null } : {}),
             }]));
-            const studyRetests = parsedQuery.data.format === 'overview' ? { studyRetests: await getDueStudyRetests(user.id, subjectId) } : {};
+            const studyRetests = parsedQuery.data.format === 'overview' ? {
+                studyRetests: await getDueStudyRetests(user.id, subjectId),
+                hasQuestions: snapshot.length > 0 || !!await prisma.errorItem.findFirst({ where: { userId: user.id }, select: { id: true } }),
+            } : {};
             return NextResponse.json({ ...budget, ...studyRetests, items: snapshot.map(({ id, plan, estimatedSec }) => ({
                 id, estimatedSec, nextReviewAt: plan.nextReviewAt, ...previews.get(id),
                 ...(variantsReady && variantIds.has(id) ? { useVariant: true, ...(retests.has(id) ? { coachRetest: true } : {}) } : {}),

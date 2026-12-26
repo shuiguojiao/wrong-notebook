@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { CalendarCheck } from "lucide-react";
+import Link from "next/link";
+import { CalendarCheck, Camera } from "lucide-react";
 import { HomeHero } from "@/components/home-hero";
 import { ReviewCompletedCard } from "@/components/review/review-completed-card";
 import { ReviewHomeCard } from "@/components/review/review-home-card";
@@ -14,6 +15,7 @@ import { StudentSkeleton } from "@/components/student/student-skeleton";
 import { WeekHarvest } from "@/components/student/week-harvest";
 import { TodayEntry } from "@/components/student/today-entry";
 import { TodayTaskStatus } from "@/components/student/today-task-status";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useRewards } from "@/lib/hooks/use-rewards";
@@ -64,9 +66,11 @@ export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboar
     const wideLayout = useSyncExternalStore(subscribeLayout, layoutSnapshot, serverSnapshot);
     const questionsOpen = openOverride ?? (wide && !wideLayout);
     const target = notebooks.find(notebook => notebook.id === notebookId);
+    // 还没录过题时，连续天数和明日用时都没有意义，只引导录第一道。
+    const newcomer = data?.hasQuestions === false;
     return <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8">
         <div className="space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-            <HomeHero data={data} loading={status === "loading"} streak={rewards && <StreakReward data={rewards} summary={!beans.loading && !beans.error ? beans.data : null} />} />
+            <HomeHero data={data} loading={status === "loading"} streak={rewards && !newcomer && <StreakReward data={rewards} summary={!beans.loading && !beans.error ? beans.data : null} />} />
             {status === "loading" && <StudentSkeleton variant="block" className="h-60" />}
             {status === "error" && <NetworkNotice onRetry={retry} />}
             {completed > 0 && <p role="status" className="text-sm text-muted-foreground">{t.review.progressKept.replace("{count}", String(completed))}</p>}
@@ -74,10 +78,12 @@ export function TodayDashboard({ notebookId, photoEntry = false }: TodayDashboar
             <div className="space-y-3">
                 {data && <>
                     {data.items.length > 0 && <ReviewHomeCard items={data.items} reviewedSubjects={data.reviewedSubjects} />}
-                    {!data.items.length && (data.todayReviewed > 0 ? <ReviewCompletedCard answeredCount={data.todayReviewed} dayKey={data.dayKey} durationSec={data.todayDurationSec} /> : <EmptyState variant="student" icon={CalendarCheck} title={t.review.empty} description={t.review.emptyHint} />)}
+                    {!data.items.length && (data.todayReviewed > 0 ? <ReviewCompletedCard answeredCount={data.todayReviewed} dayKey={data.dayKey} durationSec={data.todayDurationSec} /> : newcomer ? <EmptyState variant="student" icon={Camera} title={t.student.firstQuestionTitle} description={t.student.firstQuestionHint}
+                        action={<Button asChild className="min-h-12"><Link href="/?entry=photo#question-entry" onClick={() => window.dispatchEvent(new Event("focus-photo-entry"))}>{t.student.firstQuestionAction}</Link></Button>} />
+                        : <EmptyState variant="student" icon={CalendarCheck} title={t.review.empty} description={t.review.emptyHint} />)}
                     <StudyRetestCard items={data.studyRetests ?? []} />
                     {!wideLayout && <ReviewLessonCard items={data.items} limit={2} />}
-                    <p className="text-sm text-muted-foreground">{t.review.tomorrowMinutes.replace("{minutes}", String(Math.ceil(data.tomorrowMinutes)))}</p>
+                    {data.tomorrowMinutes > 0 && <p className="text-sm text-muted-foreground">{t.review.tomorrowMinutes.replace("{minutes}", String(Math.ceil(data.tomorrowMinutes)))}</p>}
                     {!!data.backlog?.count && <p className="text-sm text-muted-foreground">{(data.backlog.retests ? t.review.backlogRetests : t.review.backlogCount)
                         .replace("{count}", String(data.backlog.count)).replace("{retests}", String(data.backlog.retests))}</p>}
                 </>}

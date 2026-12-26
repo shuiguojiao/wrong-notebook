@@ -12,7 +12,7 @@ import { StatCard } from "./stat-card";
 import { ChartTooltip } from "./chart-tooltip";
 import { SubjectPieChart } from "./subject-pie-chart";
 import { StatsEmpty, StatsError } from "./stats-state";
-import { COLORS, DIFFICULTY_COLORS, CHART_GRID_COLOR, CHART_AXIS_COLOR } from "./chart-colors";
+import { CHART_GRID_COLOR, CHART_AXIS_COLOR, CHART_MASTERED_COLOR, CHART_WRONG_COLOR } from "./chart-colors";
 
 interface PracticeStatsProps {
     url: string;
@@ -49,14 +49,12 @@ export function PracticeStats({ url }: PracticeStatsProps) {
         );
     }
 
-    // Helper to translate difficulty
-    const getDifficultyLabel = (key: string) => {
-        const labels: Record<string, string | undefined> = t.practice?.difficulty ?? {};
-        return labels[key] || key;
-    };
-
-    // Get unique difficulties for the bar chart
-    const difficulties = stats.difficultyStats.map(d => d.name);
+    // 复习记录不带难度，按对错分色才能看出变化；没有出现过的结果不占图例。
+    const series = ([
+        { key: 'correct', name: t.stats.trendCorrect, color: CHART_MASTERED_COLOR },
+        { key: 'wrong', name: t.stats.trendWrong, color: CHART_WRONG_COLOR },
+        { key: 'notAttempted', name: t.stats.trendNotAttempted, color: CHART_AXIS_COLOR },
+    ] as const).filter(({ key }) => stats.activityStats.some(point => point[key] > 0));
 
     const trendTitle = stats.granularity === 'day'
         ? (t.stats?.dailyTrend || "Daily Trend")
@@ -69,7 +67,7 @@ export function PracticeStats({ url }: PracticeStatsProps) {
             {/* Overview Cards */}
             <div className="grid gap-4 md:grid-cols-3">
                 <StatCard
-                    title={t.stats?.totalPractices || "Total Practiced"}
+                    title={stats.range === "all" ? t.stats.totalPractices : t.stats.rangePractices}
                     value={stats.overallStats.total}
                     icon={BookOpen}
                 />
@@ -125,14 +123,14 @@ export function PracticeStats({ url }: PracticeStatsProps) {
                                     iconSize={8}
                                     wrapperStyle={{ paddingTop: '20px' }}
                                 />
-                                {difficulties.map((diff, index) => (
+                                {series.map(({ key, name, color }, index) => (
                                     <Bar
-                                        key={diff}
-                                        dataKey={diff}
-                                        name={getDifficultyLabel(diff)}
+                                        key={key}
+                                        dataKey={key}
+                                        name={name}
                                         stackId="a"
-                                        fill={DIFFICULTY_COLORS[diff] || COLORS[index % COLORS.length]}
-                                        radius={index === difficulties.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+                                        fill={color}
+                                        radius={index === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
                                         barSize={32}
                                     />
                                 ))}

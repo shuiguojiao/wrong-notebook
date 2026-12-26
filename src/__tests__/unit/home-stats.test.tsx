@@ -46,7 +46,7 @@ describe("今天首页", () => {
         expect(mocks.progress).toHaveBeenCalledWith('/api/student-progress');
         const header = container.querySelector('header')!;
         expect(header.className).toContain('flex');
-        expect(header.querySelector('[data-stamp="streak"]')?.getAttribute('aria-label')).toBe('连续 3 天');
+        expect(header.querySelector('[data-stamp="streak"]')?.getAttribute('aria-label')).toBe('连续复习 3 天');
         expect(header.querySelector('[title]')?.getAttribute('title')).toBe('今天复习后继续');
         expect(header.querySelector('[data-paper]')).toBeNull();
         expect(container.querySelector('section[aria-label="这周新收获"]')).toBeNull();
@@ -64,6 +64,16 @@ describe("今天首页", () => {
         expect(weekly.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(entry.closest('.lg\\:row-start-3')).not.toBeNull();
     });
+    it("还没录过题时只引导录第一道，不显示连续天数和明日用时", async () => {
+        mocks.progress.mockReturnValue({ data: { stickers: [], earned: 0, leaveDays: [], weeklyNew: [], streak: 0, reviewedToday: false, day: '2026-11-10', items: {} }, loading: false, error: false });
+        mocks.get.mockImplementation(async (url: string) => url === '/api/notebooks' ? [] : { ...overview, items: [], estimatedMinutes: 0, tomorrowMinutes: 0, hasQuestions: false });
+        await render();
+        expect(container.querySelector('h1')?.textContent).toBe('你好，小林');
+        expect([...container.querySelectorAll('a')].find(link => link.textContent === '录第一道错题')?.getAttribute('href')).toBe('/?entry=photo#question-entry');
+        expect(container.querySelector('[data-stamp="streak"]')).toBeNull();
+        expect(container.textContent).not.toContain('明天约');
+        expect(container.textContent).not.toContain('今天没有需要复习的错题');
+    });
     it("进度加载隐藏奖励，失败可重试且不阻挡开始复习", async () => {
         mocks.progress.mockReturnValue({ data: null, loading: true, error: false });
         await render();
@@ -74,7 +84,7 @@ describe("今天首页", () => {
         await render();
         expect(container.querySelector('[role="alert"]')?.textContent).toContain('网络开小差');
         expect(container.querySelector('a[href="/review/session?autostart=1"]')).not.toBeNull();
-        expect(container.textContent).not.toContain('连续 0 天');
+        expect(container.textContent).not.toContain('连续复习');
         await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === '重新加载')!.click());
         expect(reload).toHaveBeenCalledOnce();
     });

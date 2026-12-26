@@ -37,6 +37,7 @@ export function DetailContent(props: DetailContentProps) {
     const { item, educationStage, saveFields, onUpdate, reload, onDeleted } = props;
     const { t } = useLanguage();
     const [editing, setEditing] = useState(false);
+    const [reviewedToday, setReviewedToday] = useState(false);
     const tags = getItemTags(item);
     const source = sourceCaption(item.source);
     const caption = source ? t.detail.sourceLabel.replace("{source}", source) : undefined;
@@ -71,9 +72,12 @@ export function DetailContent(props: DetailContentProps) {
                         <h2 className="mb-4 text-lg font-semibold">{t.detail.sourcePhoto}</h2>
                         {item.originalImageUrl ? <SourceThumb errorItemId={item.id} previewPage src={item.originalImageUrl} alt={t.detail.originalProblem} caption={caption} /> : <p className="text-[13px] text-muted-foreground">{caption}</p>}
                     </PaperCard>}
-                    <ReviewSummary id={item.id} revision={`${item.subjectId}:${item.questionType}:${item.mistakeCause}`} />
+                    <ReviewSummary id={item.id} revision={`${item.subjectId}:${item.questionType}:${item.mistakeCause}`} onReviewedToday={setReviewedToday} />
                     <DetailActionBar desktopInline>
-                        <Button asChild className="min-h-12 w-full"><Link href={`/practice?id=${item.id}`}>{t.student.trySimilar}</Link></Button>
+                        <div className="flex gap-3 lg:flex-col">
+                            {!reviewedToday && <Button asChild className="min-h-12 min-w-0 flex-1 lg:flex-none"><Link href={`/review/session?${new URLSearchParams({ mode: 'single', itemId: item.id })}`}>{t.student.reviewNow}</Link></Button>}
+                            <Button asChild variant={reviewedToday ? 'default' : 'outline'} className="min-h-12 min-w-0 flex-1 lg:flex-none"><Link href={`/practice?id=${item.id}`}>{t.student.trySimilar}</Link></Button>
+                        </div>
                     </DetailActionBar>
                 </aside>
             </div>}

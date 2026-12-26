@@ -3,10 +3,13 @@ import type { PracticeRecordResponse, ReviewSessionItem } from '@/types/api';
 
 export type ReviewOutcome = ReviewSessionItem & { result: 'correct' | 'wrong' | 'skipped'; source?: string; recordId?: string; durationSec?: number; rewards?: PracticeRecordResponse['rewards']; masteryBefore?: MasteryStatus; masteryAfter?: MasteryStatus };
 
+/** single 为从题目详情发起的单题复习，不读写当天那一组的进度。 */
+export type ReviewMode = 'today' | 'extra' | 'brave' | 'single';
+
 export const REVIEW_CHUNK_SIZE = 10;
 
 /** 固定顺序并去重，完成记录不得改变本次会话的队列。 */
-export function createReviewSnapshot(items: ReviewSessionItem[], mode: 'today' | 'extra' | 'brave' = 'today'): ReviewSessionItem[] {
+export function createReviewSnapshot(items: ReviewSessionItem[], mode: ReviewMode = 'today'): ReviewSessionItem[] {
     const unique = [...new Map(items.map(item => [item.id, item])).values()];
     const chunk = mode === 'brave' ? unique : unique.slice(0, mode === 'extra' ? 5 : REVIEW_CHUNK_SIZE);
     return chunk.map(item => ({ ...item }));
@@ -46,7 +49,7 @@ export function getReviewSummary(outcomes: ReviewOutcome[]) {
 }
 
 /** 只有完整结束的普通复习组提供再挑战，按原队列顺序重做错题。 */
-export function createReviewRetryQueue(items: ReviewSessionItem[], outcomes: ReviewOutcome[], mode: 'today' | 'extra' | 'brave'): ReviewSessionItem[] {
+export function createReviewRetryQueue(items: ReviewSessionItem[], outcomes: ReviewOutcome[], mode: ReviewMode): ReviewSessionItem[] {
     if (mode === 'brave' || !items.length || outcomes.length !== items.length) return [];
     return items.flatMap(item => {
         const wrong = outcomes.find(outcome => outcome.id === item.id && outcome.result === 'wrong');

@@ -38,7 +38,7 @@ export function HomeHero({ data, loading = true, streak }: HomeHeroProps) {
                 {data ? <h1 className="text-balance font-title text-3xl leading-snug sm:text-4xl">
                     {data.items.length ? chunked
                         ? <>{t.student.chunkGreeting.replace("{name}", name)}<Highlighter>{t.student.firstChunk.replace("{count}", String(REVIEW_CHUNK_SIZE))}</Highlighter></>
-                        : <>{before}<Highlighter>{Math.ceil(data.estimatedMinutes)}{t.student.minuteUnit}</Highlighter>{after}</> : t.student.noReviewToday}
+                        : <>{before}<Highlighter>{Math.ceil(data.estimatedMinutes)}{t.student.minuteUnit}</Highlighter>{after}</> : data.hasQuestions === false ? t.student.welcome.replace("{name}", name) : t.student.noReviewToday}
                 </h1> : loading ? <StudentSkeleton variant="block" className="max-w-md" /> : <h1 className="text-3xl">{t.nav.home}</h1>}
             </div>
             {chunked && data && <p className="text-sm text-muted-foreground">{t.student.todayTotal.replace("{count}", String(data.items.length)).replace("{minutes}", String(Math.ceil(data.estimatedMinutes)))}</p>}

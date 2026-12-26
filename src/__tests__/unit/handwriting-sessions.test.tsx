@@ -232,7 +232,7 @@ describe('两类作答会话的手写提交', () => {
         expect(container.textContent).toContain('没做对');
         expect(container.textContent).toContain('还不太熟');
         expect(container.textContent).toContain('会了');
-        expect(container.textContent).not.toContain('明天再见');
+        expect(container.textContent).not.toContain('下次再见');
         await act(async () => root.render(<LanguageProvider><PracticeFeedback isSubmitted grading={false}
             isCorrect={practice.isCorrect} gradeFailed={practice.gradeFailed} gradeReason={practice.gradeReason}
             notes="" canSubmit onSubmit={vi.fn()} onReveal={vi.fn()} /></LanguageProvider>));
@@ -309,14 +309,14 @@ describe('两类作答会话的手写提交', () => {
         expect(container.querySelector('[data-kind="mine"] img')?.getAttribute('src')).toBe(displayImage);
         mocks.post.mockResolvedValueOnce({ id: 'record-1' });
         await click('方法不会');
-        await click('明天再见');
+        await click('下次再见');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ answerImage: displayImage }));
     });
     it('确认结果时将图片、识别文本和键盘内容一起提交 record', async () => {
         mocks.post.mockResolvedValue({ id: 'record-1' });
         await act(async () => root.render(<LanguageProvider><PracticeResultCard errorItemId="item-1" source="review" suggested="wrong"
             question={generated} mistakeCause="method" difficulty="" userAnswer="补充文字" notes="" gradeReason="第二步有误" answerImage={ANSWER_IMAGE} recognizedAnswer="x=3" /></LanguageProvider>));
-        await click('明天再见');
+        await click('下次再见');
         expect(mocks.post).toHaveBeenCalledWith('/api/practice/record', expect.objectContaining({ source: 'review', userAnswer: '补充文字', answerImage: ANSWER_IMAGE, recognizedAnswer: 'x=3' }));
     });
     it('复习对照保留手写缩略图，识别文本默认折叠且不替换用户原答案', async () => {

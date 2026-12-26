@@ -39,6 +39,15 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
 
 describe('收工会话核对与统计', () => {
+    it('单题复习带上题目，做错仍可再挑战，不核对今天剩余题数', async () => {
+        mocks.get.mockResolvedValue({ items: items.slice(0, 1), dayKey });
+        await act(async () => session.start('', 'single', 'a'));
+        expect(mocks.get.mock.calls.map(([url]) => url)).toEqual(['/api/review/due?format=ids&mode=single&itemId=a']);
+        await finish([{ ...items[0], result: 'wrong' }]);
+        expect(mocks.get).toHaveBeenCalledTimes(1);
+        expect(session.retryOffer).toBe(true);
+        expect(session.remainingToday).toBeUndefined();
+    });
     it.each(['', 'math'])('今日 %s 会话只取前十题，复用一次小结核对；下一组重新取数', async subjectId => {
         const many = Array.from({ length: 28 }, (_, index) => ({ id: String(index), nextReviewAt: null }));
         let queue = many;

@@ -60,6 +60,8 @@ export interface ReviewQueueResponse {
     /** 已到期但没排进今天的题数，其中 retests 为复习过、要重测的；旧版响应可以缺省。 */
     backlog?: { count: number; retests: number };
     dayKey: string;
+    /** 是否录过错题，仅今天页概览返回；旧版响应可以缺省。 */
+    hasQuestions?: boolean;
 }
 
 export interface PracticeRecordResponse {
@@ -312,6 +314,8 @@ export interface AppConfig extends VendorConfigs {
 export type StatsRange = '7d' | '30d' | '6m' | 'all';
 
 export interface AnalyticsData {
+    /** 不受时间范围影响的错题总数；旧版响应可以缺省。 */
+    allErrors?: number;
     totalErrors: number;
     newCount: number;
     reviewingCount: number;
@@ -333,8 +337,7 @@ export interface AnalyticsData {
 
 export interface PracticeStatsData {
     subjectStats: { name: string; value: number }[];
-    activityStats: { date: string; total: number; correct: number;[key: string]: number | string }[];
-    difficultyStats: { name: string; value: number }[];
+    activityStats: { date: string; total: number; correct: number; wrong: number; notAttempted: number }[];
     overallStats: { total: number; correct: number; attempted: number; rate: string };
     activeDays: number;
     range: StatsRange;

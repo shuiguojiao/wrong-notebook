@@ -310,10 +310,6 @@ describe('/api/stats', () => {
             expect(response.status).toBe(200);
 
             // 所有查询都应包含排除 duplicate_import 的条件
-            expect(mocks.mockPrismaPracticeRecord.groupBy).toHaveBeenCalledTimes(1);
-            for (const call of mocks.mockPrismaPracticeRecord.groupBy.mock.calls) {
-                expect(call[0].where.source).toEqual({ not: 'duplicate_import' });
-            }
             expect(mocks.mockPrismaPracticeRecord.findMany).toHaveBeenCalledTimes(2);
             for (const call of mocks.mockPrismaPracticeRecord.findMany.mock.calls) {
                 expect(call[0].where.source).toEqual({ not: 'duplicate_import' });
@@ -332,13 +328,6 @@ describe('/api/stats', () => {
 
         it('应该返回练习统计数据', async () => {
             mocks.mockPrismaPracticeRecord.findFirst.mockResolvedValue(null);
-            // groupBy 现在仅按 difficulty 调用一次
-            mocks.mockPrismaPracticeRecord.groupBy.mockResolvedValueOnce([
-                { difficulty: 'easy', _count: { id: 3 } },
-                { difficulty: 'medium', _count: { id: 7 } },
-                { difficulty: 'hard', _count: { id: 5 } },
-            ]);
-
             // findMany 第一次：学科分布；第二次：活动统计
             mocks.mockPrismaPracticeRecord.findMany
                 .mockResolvedValueOnce([
@@ -362,7 +351,8 @@ describe('/api/stats', () => {
             expect(response.status).toBe(200);
             expect(data.subjectStats).toBeDefined();
             expect(data.activityStats).toBeDefined();
-            expect(data.difficultyStats).toBeDefined();
+            // 趋势按对错分组，不再按难度
+            expect(data.activityStats.at(-1)).toMatchObject({ total: 2, correct: 1, wrong: 1, notAttempted: 0 });
             expect(data.overallStats).toBeDefined();
             expect(data.activeDays).toBeDefined();
         });
@@ -589,8 +579,8 @@ describe('/api/stats', () => {
         });
 
         it('应该处理数据库错误', async () => {
-            // 非 all 范围下不会查询最早记录，让 groupBy 失败触发 500
-            mocks.mockPrismaPracticeRecord.groupBy.mockRejectedValue(
+            // 非 all 范围下不会查询最早记录，让 count 失败触发 500
+            mocks.mockPrismaPracticeRecord.count.mockRejectedValue(
                 new Error('Database connection failed')
             );
 

@@ -67,7 +67,7 @@ export const GET = withUser(async (req: Request, { user }: AuthenticatedContext)
             ...(rangeInfo.start ? { createdAt: { gte: rangeInfo.start } } : {}),
         };
 
-        const [totalErrors, newCount, reviewingCount, masteredCount, subjectGroups, rangeItems, masteredItems, mistakeStatusGroups, errorTypeGroups, difficultyStarsGroups, difficultyStarsMasteredGroups, mistakeCauseGroups] = await Promise.all([
+        const [totalErrors, newCount, reviewingCount, masteredCount, subjectGroups, rangeItems, masteredItems, mistakeStatusGroups, errorTypeGroups, difficultyStarsGroups, difficultyStarsMasteredGroups, mistakeCauseGroups, allErrors] = await Promise.all([
             prisma.errorItem.count({ where: scopedWhere }),
             prisma.errorItem.count({
                 where: { AND: [scopedWhere, masteryStatusWhere('new', masteryThreshold)] }
@@ -123,6 +123,8 @@ export const GET = withUser(async (req: Request, { user }: AuthenticatedContext)
                 where: { ...scopedWhere, OR: [masteryStatusWhere('new', masteryThreshold), masteryStatusWhere('reviewing', masteryThreshold)] },
                 _count: { id: true },
             }),
+            // 不受时间范围影响的总数，避免把范围内新增误读成累计
+            prisma.errorItem.count({ where: baseWhere }),
         ]);
         const causes = [...MISTAKE_CAUSES, 'unclassified'] as const;
         const countsByCause = new Map(causes.map(cause => [cause, 0]));
@@ -227,6 +229,7 @@ export const GET = withUser(async (req: Request, { user }: AuthenticatedContext)
         });
 
         return NextResponse.json({
+            allErrors,
             totalErrors,
             newCount,
             reviewingCount,

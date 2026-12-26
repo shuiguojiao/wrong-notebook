@@ -4,12 +4,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-    errorItem: { findMany: vi.fn() }, backfill: vi.fn(),
+    errorItem: { findMany: vi.fn(), findFirst: vi.fn() }, practiceRecord: { findMany: vi.fn() }, backfill: vi.fn(),
     session: { user: { id: 'user-1', email: 'user@example.com' }, expires: '2099-01-01' } as { user: { id: string; email: string }; expires: string } | null,
 }));
 
 vi.mock('@/lib/prisma', () => {
-    const db = { errorItem: mocks.errorItem, practiceRecord: { findMany: vi.fn(async () => []) },
+    const db = { errorItem: mocks.errorItem, practiceRecord: mocks.practiceRecord,
         user: { findUnique: vi.fn(async () => ({ id: 'user-1', masteryThreshold: 50 })), findUniqueOrThrow: vi.fn(async () => ({ reviewDailyMinutes: 30 })) } };
     return { prisma: { ...db, $transaction: (fn: (tx: typeof db) => unknown) => fn(db) } };
 });
@@ -34,6 +34,8 @@ describe('GET /api/review/due', () => {
         // 北京时间 2026-10-20 12:00
         vi.setSystemTime(new Date('2026-10-20T04:00:00Z'));
         mocks.session = { user: { id: 'user-1', email: 'user@example.com' }, expires: '2099-01-01' };
+        mocks.practiceRecord.findMany.mockResolvedValue([]);
+        mocks.errorItem.findFirst.mockResolvedValue(null);
         mocks.errorItem.findMany.mockImplementation(async (args: { where: { id?: { in: string[] } } }) => {
             if (!args.where.id) return candidates;
             return args.where.id.in.map((id) => ({ id, questionText: '**题干** $x^2$', ocrText: 'OCR', masteryProbability: null, subjectId: 'math', subject: { name: '数学' }, tags: [], _count: { practiceRecords: id === 'new' ? 0 : 1 } }));
@@ -55,6 +57,25 @@ describe('GET /api/review/due', () => {
         expect(data.items[0]).toMatchObject({ reviewStage: 0, masteryStatus: 'reviewing', nextReviewAt: '2026-09-10T16:00:00.000Z' });
         expect(data.items[1]).toMatchObject({ reviewStage: 0, masteryStatus: 'new' });
         expect(mocks.errorItem.findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({ where: { userId: 'user-1', reviewCompletedAt: null, nextReviewAt: { lt: new Date('2026-10-23T16:00:00Z') } } }));
+    });
+
+    it('单题复习不限到期日，只取自己的这道题；今天复习过就不再返回，避免间隔连跳', async () => {
+        mocks.errorItem.findMany.mockImplementation(async (args: { where: { id?: string | { in: string[] } } }) => typeof args.where.id === 'string'
+            ? [{ ...candidates[0], id: args.where.id, reviewCompletedAt: new Date('2026-10-01'), nextReviewAt: null }]
+            : args.where.id!.in.map(id => ({ id, questionText: '题干', subjectId: 'math', subject: { name: '数学' } })));
+        const first = await (await get('?format=ids&mode=single&itemId=q1')).json();
+        expect(first.items).toMatchObject([{ id: 'q1', nextReviewAt: null }]);
+        expect(mocks.errorItem.findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({ where: { userId: 'user-1', id: 'q1' } }));
+        mocks.practiceRecord.findMany.mockResolvedValue([{ errorItemId: 'q1', durationSec: 10, errorItem: { subjectId: 'math', subject: { name: '数学', subjectKey: 'math' } } }]);
+        expect((await (await get('?format=ids&mode=single&itemId=q1')).json()).items).toEqual([]);
+        expect((await get('?format=ids&mode=single')).status).toBe(400);
+    });
+
+    it('概览标明是否录过错题', async () => {
+        mocks.errorItem.findMany.mockResolvedValue([]);
+        expect((await (await get('?format=overview')).json()).hasQuestions).toBe(false);
+        mocks.errorItem.findFirst.mockResolvedValue({ id: 'later' });
+        expect((await (await get('?format=overview')).json()).hasQuestions).toBe(true);
     });
 
     it('按错题本筛选并分页', async () => {

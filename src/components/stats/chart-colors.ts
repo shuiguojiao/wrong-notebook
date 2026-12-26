@@ -28,12 +28,5 @@ export const COLORS: string[] = [
 export const CHART_ADDED_COLOR = 'var(--chart-1)';
 export const CHART_MASTERED_COLOR = 'var(--success)';
 
-
-/** 难度配色（语义固定，深色模式下仍可辨识） */
-export const DIFFICULTY_COLORS: Record<string, string> = {
-    'easy': 'var(--success)',
-    'medium': 'var(--warning)',
-    'hard': 'oklch(0.7 0.17 55)',
-    'harder': 'oklch(0.65 0.2 25)',
-    'Unknown': 'var(--muted-foreground)',
-};
+/** 做题趋势：做错系列用提醒色，与“差一点”印章一致 */
+export const CHART_WRONG_COLOR = 'var(--warning)';

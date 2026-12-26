@@ -164,14 +164,14 @@ describe("进步印章", () => {
     it.each([2, 42, 365])("连续 %s 天的数字独立显示，保留完整的读屏名称", async days => {
         await render(<ProgressStamp variant="streak" days={days} className="student-today-streak" />);
         const stamp = container.querySelector('[data-stamp="streak"]')!;
-        expect(stamp.getAttribute('aria-label')).toBe(`连续 ${days} 天`);
+        expect(stamp.getAttribute('aria-label')).toBe(`连续复习 ${days} 天`);
         expect([...stamp.querySelectorAll('.student-streak-content > span')].map(line => line.textContent)).toEqual(['连续', String(days), '天']);
         expect(stamp.querySelector('.student-streak-number')?.closest('[aria-hidden="true"]')).not.toBeNull();
     });
     it("三种结果都有可访问名称，彩色边框与墨色文字分离", async () => {
         await render(<><ProgressStamp variant="streak" days={7} /><ProgressStamp variant="correct" /><ProgressStamp variant="almost" /></>);
         const stamps = [...container.querySelectorAll<HTMLElement>('[role="img"]')];
-        expect(stamps.map(stamp => stamp.getAttribute("aria-label"))).toEqual(["连续 7 天", "做对了", "差一点"]);
+        expect(stamps.map(stamp => stamp.getAttribute("aria-label"))).toEqual(["连续复习 7 天", "做对了", "差一点"]);
         expect(stamps[1].textContent).toBe("✓");
         expect(stamps.every(stamp => getComputedStyle(stamp).color === "var(--nb-ink)")).toBe(true);
         expect(stamps.every(stamp => stamp.querySelector('[aria-hidden="true"]'))).toBe(true);
@@ -297,7 +297,7 @@ it("英文反馈、占位与操作名称与中文语义一致", async () => {
     expect(container.textContent).toContain("Axis3 questions to masterPractice this ›");
     expect(container.querySelector('a[aria-label^="Practice this:"]')?.getAttribute('aria-label')).toBe('Practice this: Axis, 3 questions to master');
     expect(container.textContent).toContain("TermsEarnedValuesImproving");
-    expect([...container.querySelectorAll('[role="img"]')].map(stamp => stamp.getAttribute("aria-label"))).toEqual(["5-day streak", "Got it right", "Almost there"]);
+    expect([...container.querySelectorAll('[role="img"]')].map(stamp => stamp.getAttribute("aria-label"))).toEqual(["5-day review streak", "Got it right", "Almost there"]);
     expect(container.querySelector('[role="status"]')?.getAttribute("aria-label")).toBe("Loading...");
     expect(container.querySelector('[role="alert"]')?.textContent).toBe("The network is taking a little break. Try again in a moment.");
     expect(container.querySelector("button")?.textContent).toBe("Reload");

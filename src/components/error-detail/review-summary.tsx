@@ -14,10 +14,10 @@ import type { ReviewScheduleResponse } from "./review-schedule-panel";
 import type { MasteryStatus } from "@/lib/mastery-status";
 import type { PracticeHistoryResponse } from "@/types/api";
 
-interface ReviewSummaryProps { id: string; revision: string }
+interface ReviewSummaryProps { id: string; revision: string; onReviewedToday?: (reviewed: boolean) => void }
 
 /** 摘要独立加载，展开后沿用原有复习调整与练习记录的完整交互。 */
-export function ReviewSummary({ id, revision }: ReviewSummaryProps) {
+export function ReviewSummary({ id, revision, onReviewedToday }: ReviewSummaryProps) {
     const { t } = useLanguage();
     const { timeZone } = useTimeZone();
     const [state, setState] = useState<ReviewScheduleResponse | null>(null);
@@ -31,13 +31,13 @@ export function ReviewSummary({ id, revision }: ReviewSummaryProps) {
         let cancelled = false;
         const version = ++readVersion.current;
         apiClient.get<ReviewScheduleResponse>(`/api/error-items/${encodeURIComponent(id)}/review`)
-            .then(value => { if (!cancelled && version === readVersion.current) { setState(value); setFailed(false); } })
+            .then(value => { if (!cancelled && version === readVersion.current) { setState(value); setFailed(false); onReviewedToday?.(!!value.reviewedToday); } })
             .catch(() => { if (!cancelled && version === readVersion.current) setFailed(true); });
         apiClient.get<PracticeHistoryResponse>(`/api/error-items/${id}/practice-records`)
             .then(value => { if (!cancelled) setStatus(value.masteryStatus); })
             .catch(() => undefined);
         return () => { cancelled = true; };
-    }, [id, revision, recordsRevision]);
+    }, [id, revision, recordsRevision, onReviewedToday]);
     const round = state?.completedAt ? t.review.scheduleComplete : state ? t.detail.reviewRound.replace('{round}', String(state.stage + 1)).replace('{total}', String(state.totalRounds)) : failed ? t.review.scheduleFailed : t.common.loading;
     return <Dialog>
         <DialogTrigger asChild>

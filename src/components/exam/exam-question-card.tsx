@@ -21,6 +21,8 @@ import type { ExamMode, ExamQuestionDetail } from "@/types/api";
 interface ExamQuestionCardProps {
     paperId: string;
     paperMode?: ExamMode;
+    /** 整卷还没做完过，答案入口提醒先作答 */
+    beforeAttempt?: boolean;
     question: ExamQuestionDetail;
     /** 显示题号；缺省用卷内 order。按题型分大题时为全卷连续编号 */
     displayNumber?: number;
@@ -41,6 +43,7 @@ interface ExamQuestionCardProps {
 export function ExamQuestionCard({
     paperId,
     paperMode,
+    beforeAttempt = false,
     question,
     displayNumber,
     onRegenerated,
@@ -135,11 +138,12 @@ export function ExamQuestionCard({
                         )}
                         <button
                             type="button"
-                            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                            aria-expanded={showAnswer}
+                            className="flex min-h-11 items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                             onClick={() => setShowAnswer(!showAnswer)}
                         >
                             {showAnswer ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                            {t.exam.showAnswer}
+                            {beforeAttempt && !showAnswer ? t.exam.showAnswerLater : t.exam.showAnswer}
                         </button>
                         {showAnswer && (
                             <div className="space-y-2 rounded-md bg-muted/40 p-3">

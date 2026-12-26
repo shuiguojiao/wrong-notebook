@@ -203,7 +203,7 @@ for (const [width, height] of [[1180, 820], [820, 1180], [390, 844]] as const) {
         if (await jump.isVisible()) await jump.click();
         await expect(cause).toBeInViewport({ ratio: 1 });
         await cause.click();
-        await page.getByRole('button', { name: '明天再见', exact: true }).click();
+        await page.getByRole('button', { name: '下次再见', exact: true }).click();
         await expect(page.getByText('刚才有 1 题没做对，趁热再试一次？')).toBeVisible();
     });
 }
@@ -567,11 +567,11 @@ test('复习做错先弄懂：展开解析、补错因后确认', async ({ page 
     const understand = current.getByRole('region', { name: '弄懂一下' });
     await expect(understand).toBeVisible();
     await expect(understand.getByText('先选一个错因', { exact: true })).toBeVisible();
-    await expect(understand.getByRole('button', { name: '明天再见', exact: true })).toBeDisabled();
+    await expect(understand.getByRole('button', { name: '下次再见', exact: true })).toBeDisabled();
     await understand.getByRole('button', { name: '审题出错', exact: true }).click();
     await understand.getByLabel('下次注意什么？（选填）', { exact: true }).fill('先圈出条件');
     const saved = page.waitForRequest(request => request.url().endsWith('/api/practice/record') && request.method() === 'POST');
-    await understand.getByRole('button', { name: '明天再见', exact: true }).click();
+    await understand.getByRole('button', { name: '下次再见', exact: true }).click();
     expect((await saved).postDataJSON()).toMatchObject({ source: 'review', result: 'wrong', mistakeCause: 'reading', mistakeLesson: '先圈出条件' });
     await expect(page.getByRole('heading', { name: '刚才有 1 题没做对，趁热再试一次？', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '先收工', exact: true }).click();
@@ -614,7 +614,7 @@ for (const width of [1180, 390]) {
         const understand = page.getByRole('region', { name: '弄懂一下' });
         await understand.getByRole('button', { name: '审题出错', exact: true }).click();
         const saved = page.waitForRequest('**/api/practice/record');
-        await understand.getByRole('button', { name: '明天再见', exact: true }).click();
+        await understand.getByRole('button', { name: '下次再见', exact: true }).click();
         const data = (await saved).postDataJSON();
         expect(data).toMatchObject({ userAnswer: '它很害怕', result: 'wrong' });
         expect(JSON.parse(data.coachLog)).toMatchObject({ revision: '先害怕又好奇', hinted: true });

@@ -2,8 +2,11 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withUser } from '@/lib/api-handler';
 import { notFound, validationError } from '@/lib/api-errors';
+import { getAppTimeZone } from '@/lib/config';
+import { getDayRange } from '@/lib/date-time';
 import { prisma } from '@/lib/prisma';
 import { REVIEW_INTERVALS, reviewKind, reviewPlanOf } from '@/lib/review-schedule';
+import { REVIEW_SOURCES } from '@/lib/review-source';
 import { syncReviewState } from '@/lib/review-state';
 import type { AuthenticatedContext } from '@/lib/api-handler';
 
@@ -19,7 +22,11 @@ async function readOrAdjust(req: Request, { user, params }: AuthenticatedContext
         if (!item) return notFound('未找到错题');
         if (parsed?.success) await db.errorItem.update({ where: { id }, data: { reviewOverride: parsed.data.action, reviewOverrideAt: new Date() } });
         const state = parsed?.success || !item.reviewSyncedAt ? await syncReviewState(db, id) : item;
-        return NextResponse.json({ ...reviewPlanOf(state), totalRounds: REVIEW_INTERVALS[reviewKind(item)].length });
+        const today = getDayRange(new Date(), getAppTimeZone());
+        const reviewedToday = !!await db.practiceRecord.findFirst({
+            where: { userId: user.id, errorItemId: id, source: { in: [...REVIEW_SOURCES] }, createdAt: { gte: today.start, lt: today.end } }, select: { id: true },
+        });
+        return NextResponse.json({ ...reviewPlanOf(state), reviewedToday, totalRounds: REVIEW_INTERVALS[reviewKind(item)].length });
     });
 }
 

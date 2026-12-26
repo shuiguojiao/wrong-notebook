@@ -10,6 +10,8 @@ import type { FigureAlign } from "@/lib/figure-scale";
 interface ExamDetailQuestionsProps {
     paperId: string;
     paperMode: ExamMode;
+    /** 整卷还没做完过，答案入口提醒先作答 */
+    beforeAttempt: boolean;
     /** 是否按题型分大题显示 */
     groupByType: boolean;
     questions: ExamQuestionDetail[];
@@ -45,6 +47,7 @@ function SectionHeader({ section }: { section: ExamSection<ExamQuestionDetail> }
 function GroupedQuestions({
     paperId,
     paperMode,
+    beforeAttempt,
     sections,
     onRegenerated,
     uniformPreview,
@@ -59,6 +62,7 @@ function GroupedQuestions({
             key={item.question.id}
             paperId={paperId}
             paperMode={paperMode}
+            beforeAttempt={beforeAttempt}
             question={item.question}
             displayNumber={item.displayNumber}
             onRegenerated={onRegenerated}
@@ -85,6 +89,7 @@ function GroupedQuestions({
 export function ExamDetailQuestions({
     paperId,
     paperMode,
+    beforeAttempt,
     groupByType,
     questions,
     onRegenerated,
@@ -104,6 +109,7 @@ export function ExamDetailQuestions({
                 <GroupedQuestions
                     paperId={paperId}
                     paperMode={paperMode}
+                    beforeAttempt={beforeAttempt}
                     sections={sections}
                     onRegenerated={onRegenerated}
                     uniformPreview={uniformPreview}
@@ -117,6 +123,7 @@ export function ExamDetailQuestions({
                         key={question.id}
                         paperId={paperId}
                         paperMode={paperMode}
+                        beforeAttempt={beforeAttempt}
                         question={question}
                         onRegenerated={onRegenerated}
                         previewFigureScale={uniformPreview.scale}

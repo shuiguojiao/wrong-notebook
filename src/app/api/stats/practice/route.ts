@@ -70,7 +70,7 @@ export const GET = withUser(async (req: Request, { user }: AuthenticatedContext)
         };
 
         // CORRECT/ATTEMPTED 自身含 OR，必须用 AND 组合，避免相互覆盖
-        const [subjectRecords, rangeRecords, difficultyGroups, totalRecords, correctRecords, attemptedRecords] = await Promise.all([
+        const [subjectRecords, rangeRecords, totalRecords, correctRecords, attemptedRecords] = await Promise.all([
             // 学科分布：优先取关联错题当前的学科名（学科改名后与错题统计一致），回退到记录里的快照
             prisma.practiceRecord.findMany({
                 where: scopedWhere,
@@ -84,14 +84,8 @@ export const GET = withUser(async (req: Request, { user }: AuthenticatedContext)
                 select: {
                     createdAt: true,
                     result: true,
-                    isCorrect: true,
-                    difficulty: true
+                    isCorrect: true
                 }
-            }),
-            prisma.practiceRecord.groupBy({
-                by: ['difficulty'],
-                where: scopedWhere,
-                _count: { id: true }
             }),
             prisma.practiceRecord.count({ where: scopedWhere }),
             prisma.practiceRecord.count({ where: { AND: [scopedWhere, CORRECT_CONDITION] } }),
@@ -110,19 +104,13 @@ export const GET = withUser(async (req: Request, { user }: AuthenticatedContext)
             const bucketRecords = rangeRecords.filter(
                 r => r.createdAt >= bucket.start && r.createdAt < bucket.end
             );
-            const stats: { date: string; total: number; correct: number;[key: string]: number | string } = {
-                date: bucket.label,
-                total: bucketRecords.length,
-                correct: 0,
-            };
+            const stats = { date: bucket.label, total: bucketRecords.length, correct: 0, wrong: 0, notAttempted: 0 };
             for (const record of bucketRecords) {
-                const isCorrect = record.result === 'correct' || (record.result === null && record.isCorrect === true);
-                if (isCorrect) {
-                    stats.correct++;
-                }
-                const difficulty = record.difficulty || 'Unknown';
-                const current = typeof stats[difficulty] === 'number' ? stats[difficulty] as number : 0;
-                stats[difficulty] = current + 1;
+                // result 为 null 的旧记录按 isCorrect 判断，与上方汇总口径一致。
+                const result = record.result ?? (record.isCorrect === null ? null : record.isCorrect ? 'correct' : 'wrong');
+                if (result === 'correct') stats.correct++;
+                else if (result === 'wrong') stats.wrong++;
+                else stats.notAttempted++;
             }
             return stats;
         });
@@ -138,7 +126,6 @@ export const GET = withUser(async (req: Request, { user }: AuthenticatedContext)
         return NextResponse.json({
             subjectStats,
             activityStats: chartData,
-            difficultyStats: difficultyGroups.map(s => ({ name: s.difficulty || 'Unknown', value: s._count.id })),
             overallStats: {
                 total: totalRecords,
                 correct: correctRecords,

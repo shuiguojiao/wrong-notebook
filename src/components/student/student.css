@@ -123,6 +123,11 @@
     --student-sticker-shadow: 0 3px 0 var(--nb-border);
   }
 
+  /* 收集册的贴纸有多行文字，胶囊圆角会切到首尾两行。 */
+  :root[data-ui="notebook"] .student-sticker.rounded-xl {
+    border-radius: var(--nb-radius-card);
+  }
+
   :root[data-ui="notebook"] .student-sticker[data-subject="english"] {
     --student-sticker-background: var(--nb-english);
     --student-sticker-ink: var(--nb-english-ink);

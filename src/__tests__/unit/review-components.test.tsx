@@ -83,7 +83,7 @@ describe('专注复习会话', () => {
         if (language === 'zh') {
             await click('计算粗心');
             mocks.post.mockResolvedValueOnce(record);
-            await click('明天再见');
+            await click('下次再见');
             const payload = mocks.post.mock.calls.find(([url]) => url === '/api/practice/record')?.[1];
             expect(payload).toMatchObject({ gradeReason: '移项符号有误，导致结果错误' });
             expect(payload).not.toHaveProperty('firstMistake');
@@ -167,7 +167,7 @@ describe('专注复习会话', () => {
         });
         mocks.post.mockResolvedValueOnce({ ...record, result: 'wrong' });
         await click('审题出错');
-        await click('明天再见');
+        await click('下次再见');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({
             errorItemId: 'a', source: 'variant_review', variantToken: variant.variantToken, result: 'wrong',
             userAnswer: '本次作答', gradeReason: '少写了一步', mistakeLesson: '先检查条件', mistakeCause: 'reading',
@@ -242,7 +242,7 @@ describe('专注复习会话', () => {
     });
     it.each([
         { correct: true, labels: ['还不太熟', '会了，下一题'] },
-        { correct: false, labels: ['概念不清', '方法不会', '审题出错', '计算粗心', '记忆遗漏', '明天再见', '我觉得我是对的'] },
+        { correct: false, labels: ['概念不清', '方法不会', '审题出错', '计算粗心', '记忆遗漏', '下次再见', '我觉得我是对的'] },
         { correct: null, labels: ['没做对', '还不太熟', '会了'] },
     ])('长材料对照时，自评与可滚动正文分离且顺序保持不变（判题 $correct）', async ({ correct, labels }) => {
         vi.stubGlobal('innerWidth', 1180);
@@ -472,7 +472,7 @@ describe('专注复习会话', () => {
     it('AI 判错时突出错误确认，人工可改选不太确定', async () => {
         await render(<ReviewSession initialSubjectId="" />);
         mocks.post.mockResolvedValueOnce({ correct: false, reason: '缺少条件' }); await answer('答案'); await click('核对答案');
-        expect(button('明天再见').className).toContain('bg-primary');
+        expect(button('下次再见').className).toContain('bg-primary');
         await click('我觉得我是对的');
         expect(mocks.post).toHaveBeenCalledTimes(1);
         expect(active().textContent).toContain('标准答案');
@@ -564,7 +564,7 @@ describe('专注复习会话', () => {
         expect(container.querySelector('[data-stamp]')).toBeNull();
         expect(container.textContent).not.toContain('我觉得我是对的');
         await click('方法不会');
-        mocks.post.mockResolvedValueOnce({ ...record, result: 'wrong' }); await click('明天再见');
+        mocks.post.mockResolvedValueOnce({ ...record, result: 'wrong' }); await click('下次再见');
         expect(mocks.post).toHaveBeenCalledTimes(1);
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ result: 'wrong', mistakeCause: 'method', userAnswer: null, gradeReason: '不会做' }));
         expect(onSaved).toHaveBeenCalledTimes(1);
@@ -627,7 +627,7 @@ describe('专注复习会话', () => {
         await render(<OriginalReview id="a" onSaved={onSaved} />); await answer('先确认'); await click('核对答案');
         mocks.post.mockResolvedValueOnce(record); await click('没做对');
         expect(mocks.post.mock.calls.filter(([url]) => url === '/api/practice/record')).toHaveLength(0);
-        await click('方法不会'); await click('明天再见');
+        await click('方法不会'); await click('下次再见');
         expect(mocks.post).toHaveBeenLastCalledWith('/api/practice/record', expect.objectContaining({ result: 'wrong', userAnswer: '先确认', gradeReason: null }));
         expect(onSaved).toHaveBeenCalledWith(record);
     });
@@ -642,7 +642,7 @@ describe('专注复习会话', () => {
         expect(container.querySelector('h2')?.textContent).toBe('试卷原图');
         expect(container.querySelector('[data-stamp=almost]')).toBeTruthy();
         expect(container.querySelector('.lucide-x')).toBeNull();
-        expect(button('明天再见').disabled).toBe(true);
+        expect(button('下次再见').disabled).toBe(true);
         expect(button('我觉得我是对的').disabled).toBe(true);
         await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' })));
         expect(mocks.post.mock.calls.filter(([url]) => url === '/api/practice/record')).toHaveLength(1);
@@ -705,7 +705,7 @@ describe('专注复习会话', () => {
         ];
         await render(<ReviewSummary items={outcomes} outcomes={outcomes} />);
         expect([...container.querySelectorAll('dl dd')].map(element => element.textContent)).toEqual(['1', '1', '1']);
-        expect([...container.querySelectorAll('dl dt')].map(element => element.textContent)).toEqual(['这次做对', '明天再见', '彻底掌握']);
+        expect([...container.querySelectorAll('dl dt')].map(element => element.textContent)).toEqual(['这次做对', '下次再见', '彻底掌握']);
         expect([...container.querySelectorAll('ol a')].map(element => element.getAttribute('href'))).toEqual(['/error-items/a', '/error-items/b']);
         expect(container.textContent).toContain('跳过 2 题，仍需复习');
         expect(container.querySelector('[data-stamp="done"]')).toBeNull();
@@ -773,7 +773,7 @@ describe('专注复习会话', () => {
     it.each(['correct', 'wrong'] as const)('勇者收工 %s 显示专用文案，不提供再来五题', async result => {
         const outcomes: ReviewOutcome[] = [{ id: 'a', result, nextReviewAt: null }];
         await render(<ReviewSummary items={snapshot.slice(0, 1)} outcomes={outcomes} mode="brave" rewardsEnabled onExtra={vi.fn()} />);
-        expect(container.querySelector('h1')?.textContent).toBe(result === 'correct' ? '勇者！这道难题拿下了' : '勇者也会摔跤，明天再见');
+        expect(container.querySelector('h1')?.textContent).toBe(result === 'correct' ? '勇者！这道难题拿下了' : '勇者也会摔跤，下次再见');
         expect(container.textContent).not.toContain('还想做？再来 5 题');
         expect(container.querySelector('a[href="/"]')).toBeTruthy();
     });
@@ -1027,7 +1027,7 @@ describe('趁热再挑战', () => {
         await answer('第一次错答'); await click('核对答案');
         await click('审题出错');
         mocks.post.mockResolvedValueOnce({ ...record, id: `first-${id}`, source: 'review', result: 'wrong', mistakeLesson: lesson });
-        await click('明天再见');
+        await click('下次再见');
     }
     it.each(['today', 'extra', 'brave'] as const)('%s 错题组完成后按模式出现过渡卡，先收工进入原小结', async mode => {
         mocks.get.mockResolvedValueOnce({ items: [snapshot[0]] });

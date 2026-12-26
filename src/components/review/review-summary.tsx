@@ -7,9 +7,10 @@ import { PaperCard } from '@/components/student/paper-card';
 import { ProgressStamp } from '@/components/student/progress-stamp';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useNextReviewLabel } from '@/lib/hooks/use-next-review-label';
 import type { SessionProgress } from '@/lib/hooks/use-session-progress';
 import { getReviewProgress, getReviewSummary } from '@/lib/review-session';
-import type { ReviewOutcome } from '@/lib/review-session';
+import type { ReviewMode, ReviewOutcome } from '@/lib/review-session';
 import type { ReviewSessionItem } from '@/types/api';
 
 interface ReviewSummaryProps {
@@ -19,7 +20,9 @@ interface ReviewSummaryProps {
     items: ReviewSessionItem[];
     outcomes: ReviewOutcome[];
     retryOutcomes?: ReviewOutcome[];
-    mode?: 'today' | 'extra' | 'brave';
+    mode?: ReviewMode;
+    /** 单题复习结束后回到原题 */
+    questionHref?: string;
     completionDate?: string;
     remainingToday?: number;
     onToday?: () => void;
@@ -27,8 +30,9 @@ interface ReviewSummaryProps {
     loading?: boolean;
 }
 
-export function ReviewSummary({ progress: sessionProgress, items, outcomes, retryOutcomes, mode = 'today', completionDate, remainingToday, onToday, onExtra, loading, startedAt, rewardsEnabled }: ReviewSummaryProps) {
+export function ReviewSummary({ progress: sessionProgress, items, outcomes, retryOutcomes, mode = 'today', completionDate, remainingToday, onToday, onExtra, loading, startedAt, rewardsEnabled, questionHref }: ReviewSummaryProps) {
     const { t } = useLanguage();
+    const nextReviewLabel = useNextReviewLabel();
     const progress = getReviewProgress(items, outcomes);
     const summary = getReviewSummary(outcomes);
     const hasMoreToday = mode === 'today' && (remainingToday ?? 0) > 0 && !!onToday;
@@ -38,7 +42,7 @@ export function ReviewSummary({ progress: sessionProgress, items, outcomes, retr
         ? progress.correct > 0 ? t.rewards.braveWin : progress.wrong > 0 ? t.rewards.braveFall : null : null;
     const metrics = [
         { label: t.review.summaryCorrect, value: progress.correct },
-        { label: t.student.seeTomorrow, value: progress.wrong },
+        { label: t.student.seeNextTime, value: progress.wrong },
         { label: t.review.summaryMastered, value: mastered ?? '–' },
     ];
     if (retryOutcomes) metrics.push({ label: t.review.retryCorrected, value: retryOutcomes.filter(outcome => outcome.result === 'correct').length });
@@ -66,12 +70,13 @@ export function ReviewSummary({ progress: sessionProgress, items, outcomes, retr
                     const group = outcomes.filter(outcome => outcome.result === result);
                     if (!group.length) return null;
                     return <div key={result} className="space-y-2">
-                        <h3 className="text-sm font-medium">{result === 'correct' ? t.review.summaryCorrect : t.student.seeTomorrow}</h3>
+                        <h3 className="text-sm font-medium">{result === 'correct' ? t.review.summaryCorrect : t.student.seeNextTime}</h3>
                         <ol className="divide-y">
                             {group.map(outcome => <li key={outcome.id}>
                                 <Link href={`/error-items/${encodeURIComponent(outcome.id)}`} className="block min-h-11 rounded-sm py-3 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
                                     <ReviewQuestionPreview item={items.find(item => item.id === outcome.id)} fallback={t.review.questionNumber.replace('{number}', String(items.findIndex(item => item.id === outcome.id) + 1))} />
                                 </Link>
+                                {result === 'wrong' && outcome.nextReviewAt && <p className="pb-3 text-xs text-muted-foreground">{nextReviewLabel(outcome.nextReviewAt)}</p>}
                             </li>)}
                         </ol>
                     </div>;
@@ -82,8 +87,9 @@ export function ReviewSummary({ progress: sessionProgress, items, outcomes, retr
         <div className="flex flex-col gap-3">
             <Button asChild variant="link" className="min-h-11"><Link href="/history">{t.history.viewToday}</Link></Button>
             {hasMoreToday && <Button className="min-h-12 whitespace-normal" disabled={loading} onClick={onToday}>{loading ? t.common.loading : t.review.nextChunk.replace('{count}', String(remainingToday))}</Button>}
-            <Button asChild variant={hasMoreToday ? 'outline' : 'default'} className="min-h-12"><Link href="/" onClick={() => sessionStorage.setItem('review-completed', String(summary.answered))}>{t.review.wrapUp}</Link></Button>
-            {!hasMoreToday && onExtra && mode !== 'brave' && <Button variant="ghost" className="min-h-11 whitespace-normal" disabled={loading} onClick={onExtra}>{loading ? t.common.loading : t.review.extraPrompt}</Button>}
+            <Button asChild variant={hasMoreToday ? 'outline' : 'default'} className="min-h-12">{questionHref ? <Link href={questionHref}>{t.review.backToQuestion}</Link>
+                : <Link href="/" onClick={() => sessionStorage.setItem('review-completed', String(summary.answered))}>{t.review.wrapUp}</Link>}</Button>
+            {!hasMoreToday && onExtra && mode !== 'brave' && mode !== 'single' && <Button variant="ghost" className="min-h-11 whitespace-normal" disabled={loading} onClick={onExtra}>{loading ? t.common.loading : t.review.extraPrompt}</Button>}
         </div>
     </section>;
 }

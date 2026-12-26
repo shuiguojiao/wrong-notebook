@@ -417,8 +417,8 @@ describe('/api/analytics', () => {
 
             await GET(makeRequest('http://localhost/api/analytics'));
 
-            // 验证 4 次 count 调用分别对应 totalErrors、new、reviewing、mastered
-            expect(mocks.mockPrismaErrorItem.count).toHaveBeenCalledTimes(4);
+            // 验证 5 次 count 调用分别对应 totalErrors、new、reviewing、mastered、allErrors
+            expect(mocks.mockPrismaErrorItem.count).toHaveBeenCalledTimes(5);
             // newCount 查询条件：practiceRecords none
             expect(mocks.mockPrismaErrorItem.count).toHaveBeenCalledWith({
                 where: { AND: [{ userId: 'user-123', createdAt: { gte: expect.any(Date) } }, { practiceRecords: { none: { result: { not: null }, source: { not: 'review_retry' } } } }] },
@@ -506,7 +506,8 @@ describe('/api/analytics', () => {
                 .mockResolvedValueOnce(50)  // totalErrors
                 .mockResolvedValueOnce(0)   // newCount
                 .mockResolvedValueOnce(0)   // reviewingCount
-                .mockResolvedValueOnce(50);  // masteredCount (all mastered)
+                .mockResolvedValueOnce(50)  // masteredCount (all mastered)
+                .mockResolvedValueOnce(50); // allErrors
             mocks.mockPrismaErrorItem.groupBy.mockResolvedValue([]);
             mocks.mockPrismaErrorItem.findMany.mockResolvedValue([]);
             mocks.mockPrismaSubject.findMany.mockResolvedValue([]);
@@ -527,7 +528,8 @@ describe('/api/analytics', () => {
                 .mockResolvedValueOnce(50)  // totalErrors
                 .mockResolvedValueOnce(20)  // newCount
                 .mockResolvedValueOnce(30)  // reviewingCount
-                .mockResolvedValueOnce(0);  // masteredCount (none mastered)
+                .mockResolvedValueOnce(0)   // masteredCount (none mastered)
+                .mockResolvedValueOnce(80); // allErrors
             mocks.mockPrismaErrorItem.groupBy.mockResolvedValue([]);
             mocks.mockPrismaErrorItem.findMany.mockResolvedValue([]);
             mocks.mockPrismaSubject.findMany.mockResolvedValue([]);
@@ -537,6 +539,7 @@ describe('/api/analytics', () => {
 
             expect(response.status).toBe(200);
             expect(data.masteryRate).toBe('0.0');
+            expect(data.allErrors).toBe(80);
         });
 
         it('新掌握错题按 masteryEvaluatedAt 分桶且不套用 createdAt 范围', async () => {

@@ -52,7 +52,7 @@ export function ReviewUnderstand({ cause, lesson, previousLesson, disabled, onCa
         </div>
         {!cause && <p id={hintId} className="text-center text-sm text-muted-foreground">{t.mistakeCause.chooseFirst}</p>}
         <Button className="min-h-12 w-full" disabled={disabled || !cause} aria-describedby={!cause ? hintId : undefined}
-            onClick={onSave}>{t.student.seeTomorrow}</Button>
+            onClick={onSave}>{t.student.seeNextTime}</Button>
         {onBack && <Button variant="link" className="min-h-11" disabled={disabled} onClick={onBack}>{t.common.back}</Button>}
     </section>;
 }

@@ -51,7 +51,7 @@ describe('今天的勇者题', () => {
         expect(container.textContent).toContain('今天的勇者题做过啦');
         expect(container.querySelector('a')).toBeNull();
         expect(container.querySelector(`[data-stamp="${result === 'correct' ? 'correct' : 'almost'}"]`)).toBeTruthy();
-        expect(container.textContent?.includes('勇者也会摔跤，明天再见')).toBe(result === 'wrong');
+        expect(container.textContent?.includes('勇者也会摔跤，下次再见')).toBe(result === 'wrong');
     });
     it('空、失败和禁用均隐藏；加载保留与卡片同高的骨架', async () => {
         await render(<BraveCard rewards={state(null, true)} />);
