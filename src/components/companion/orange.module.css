@@ -1,0 +1,13 @@
+.orange {
+    display: block;
+    flex-shrink: 0;
+    aspect-ratio: 1;
+    background: url('./orange.png') no-repeat;
+    background-size: 205% 205%;
+    pointer-events: none;
+}
+
+.hello { background-position: 0 0; }
+.think { background-position: 96% 0; }
+.yay { background-position: 0 97%; }
+.journal { background-position: 94% 97%; }

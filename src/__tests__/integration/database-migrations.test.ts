@@ -100,7 +100,7 @@ afterEach(() => {
     rmSync(directory, { recursive: true, force: true });
 });
 
-const rewardDefaults = { weeklyGoalDays: 4, rewardsEnabled: 1 };
+const activityDefaults = { weeklyGoalDays: 4, rewardsEnabled: 1, companionEnabled: 0 };
 const variantDefaults = { reviewVariantsEnabled: 1 };
 const mistakeCauseDefaults = { coachStudy: null, mistakeCause: null, mistakeLesson: null };
 const checkDefaults = { checkStatus: null, checkIssues: null, checkedAt: null, checkVersion: null };
@@ -119,7 +119,7 @@ describe('真实 Prisma 数据库迁移', () => {
                 VALUES ('source-record', 'source-user', 'source-item', 'wrong', 'review', '迁移前作答');
         `);
         const beforeItems = rows('ErrorItem');
-        const beforeRelated = relatedTables.map(table => rows(table).map(row => table === 'User' ? { ...row, ...rewardDefaults, ...variantDefaults, integritySurfaceLedger: null } : table === 'PracticeRecord' ? { ...row, coachLog: null, examAttemptId: null } : row));
+        const beforeRelated = relatedTables.map(table => rows(table).map(row => table === 'User' ? { ...row, ...activityDefaults, ...variantDefaults, integritySurfaceLedger: null } : table === 'PracticeRecord' ? { ...row, coachLog: null, examAttemptId: null } : row));
         closeDatabase();
         expect(deploy()).toContain(sourceMigration);
         openDatabase();
@@ -198,8 +198,19 @@ describe('真实 Prisma 数据库迁移', () => {
             .toEqual(expect.arrayContaining([
                 expect.objectContaining({ name: 'reviewDailyMinutes', type: 'INTEGER', notnull: 1, dflt_value: '30' }),
                 expect.objectContaining({ name: 'reviewVariantsEnabled', type: 'BOOLEAN', notnull: 1, dflt_value: 'true' }),
+                expect.objectContaining({ name: 'companionEnabled', type: 'BOOLEAN', notnull: 1, dflt_value: 'false' }),
                 expect.objectContaining({ name: 'integritySurfaceLedger', type: 'TEXT', notnull: 0, dflt_value: null }),
             ]));
+        database!.exec(`
+            INSERT INTO "User" (id, email, password, updatedAt) VALUES
+                ('u1', 'first@example.com', 'test-only', '2025-01-01'), ('u2', 'second@example.com', 'test-only', '2025-01-01');
+            INSERT INTO "CompanionLesson" (id, userId, dayKey, templateKey) VALUES
+                ('a', 'u1', '2025-03-01', 'flags'), ('b', 'u2', '2025-03-01', 'flags');
+        `);
+        expect(() => database!.exec(`INSERT INTO "CompanionLesson" (id, userId, dayKey, templateKey)
+            VALUES ('c', 'u1', '2025-03-01', 'distance')`)).toThrow(/UNIQUE/);
+        database!.exec(`DELETE FROM "User" WHERE id='u1'`);
+        expect(rows('CompanionLesson')).toEqual([expect.objectContaining({ id: 'b', userId: 'u2', readAt: null })]);
         closeDatabase();
 
         expect(() => execFileSync(process.execPath, [resolve('node_modules/prisma/build/index.js'), 'migrate', 'diff',
@@ -226,7 +237,7 @@ describe('真实 Prisma 数据库迁移', () => {
 
         expect(deploy()).toContain(minutesMigration);
         openDatabase();
-        expect(rows('User')).toEqual(beforeUsers.map(row => ({ ...row, ...rewardDefaults, ...variantDefaults, reviewDailyMinutes: 30, integritySurfaceLedger: null })));
+        expect(rows('User')).toEqual(beforeUsers.map(row => ({ ...row, ...activityDefaults, ...variantDefaults, reviewDailyMinutes: 30, integritySurfaceLedger: null })));
         expect(rows('ErrorItem')).toEqual(beforeItems.map(row => ({ ...row, ...checkDefaults, ...mistakeCauseDefaults })));
         expect(rows('PracticeRecord')).toEqual(beforeRecords.map(row => ({ ...row, durationSec: null, coachLog: null, examAttemptId: null })));
         expect(['ErrorItem', 'PracticeRecord'].map(table => database!.prepare(`PRAGMA foreign_key_list("${table}")`).all().filter(key => key.from !== 'examAttemptId').map(({ id: _id, ...key }) => key))).toEqual(foreignKeys.map(keys => keys.map(({ id: _id, ...key }) => key)));
@@ -254,7 +265,7 @@ describe('真实 Prisma 数据库迁移', () => {
         const beforeRelated = relatedTables.map((table) => rows(table).map((row) => {
             // 新增的 AI 数据授权列：旧用户升级后为空，需重新授权
             if (table === 'PracticeRecord') return { ...row, coachLog: null, examAttemptId: null, notes: null, gradeReason: null, answerImageUrl: null, recognizedAnswer: null, confidence: null, durationSec: null };
-            if (table === 'User') return { ...rewardDefaults, ...variantDefaults, reviewDailyMinutes: 30, integritySurfaceLedger: null, ...row, aiDataConsentAt: row.aiDataConsentAt ?? null,
+            if (table === 'User') return { ...activityDefaults, ...variantDefaults, reviewDailyMinutes: 30, integritySurfaceLedger: null, ...row, aiDataConsentAt: row.aiDataConsentAt ?? null,
                 reminderEnabled: row.reminderEnabled ?? 0, reminderChannel: row.reminderChannel ?? null,
                 reminderCredential: row.reminderCredential ?? null, reminderTime: row.reminderTime ?? '09:00',
                 reminderLastSentAt: row.reminderLastSentAt ?? null, reminderLastResult: row.reminderLastResult ?? null,

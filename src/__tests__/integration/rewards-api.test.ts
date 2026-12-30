@@ -44,6 +44,21 @@ beforeEach(async () => {
     })) });
 });
 
+describe('用户偏好', () => {
+    it('伙伴默认关闭，可独立开关，不影响奖励开关或其他用户', async () => {
+        expect(await (await USER()).json()).toMatchObject({ companionEnabled: false, rewardsEnabled: true });
+        expect((await PATCH_USER(req('/api/user', { companionEnabled: 'true' }, 'PATCH'))).status).toBe(400);
+        const enabled = await PATCH_USER(req('/api/user', { companionEnabled: true }, 'PATCH'));
+        expect(enabled.status).toBe(200);
+        expect(await enabled.json()).toMatchObject({ companionEnabled: true, rewardsEnabled: true });
+        expect((await PATCH_USER(req('/api/user', { rewardsEnabled: false }, 'PATCH'))).status).toBe(200);
+        expect(await (await USER()).json()).toMatchObject({ companionEnabled: true, rewardsEnabled: false });
+        expect(await db.user.findUnique({ where: { id: 'other' } })).toMatchObject({ companionEnabled: false });
+        expect((await PATCH_USER(req('/api/user', { companionEnabled: false }, 'PATCH'))).status).toBe(200);
+        expect(await (await USER()).json()).toMatchObject({ companionEnabled: false, rewardsEnabled: false });
+    });
+});
+
 describe('勇者题与成就章接口', () => {
     it('summary 复用用户掌握阈值、科目标签与列表题干摘要', async () => {
         await db.subject.create({ data: { id: 'math', userId: 'reward-user', name: '数学', subjectKey: 'math', stage: 'junior_high' } });

@@ -107,6 +107,19 @@ describe('奖励设置与记录', () => {
         expect(mocks.patch).toHaveBeenCalledWith('/api/user', { weeklyGoalDays: 5, rewardsEnabled: false }); expect(onChanged).toHaveBeenCalledOnce();
         expect(button('保存').disabled).toBe(true); expect(container.querySelector('#rewards')).toBeTruthy();
     });
+    it('奖励关闭时可以单独开启伙伴模式，保存后回显新状态', async () => {
+        const preferences = { weeklyGoalDays: 3, rewardsEnabled: false, companionEnabled: false };
+        mocks.get.mockResolvedValue(preferences);
+        mocks.patch.mockResolvedValue({ ...preferences, companionEnabled: true });
+        await render(<RewardSettings />);
+        const toggle = container.querySelector<HTMLButtonElement>('#companion-mode')!;
+        expect(toggle.getAttribute('aria-checked')).toBe('false');
+        await act(async () => toggle.click());
+        await act(async () => button('保存').click());
+        expect(mocks.patch).toHaveBeenCalledWith('/api/user', { ...preferences, companionEnabled: true });
+        expect(toggle.getAttribute('aria-checked')).toBe('true');
+        expect(button('保存').disabled).toBe(true);
+    });
     it('保存失败保留选择，可重试，且不派发刷新事件', async () => {
         const dispatch = vi.spyOn(window, 'dispatchEvent');
         mocks.get.mockResolvedValue({ weeklyGoalDays: 3, rewardsEnabled: false }); mocks.patch.mockRejectedValue(new Error('离线'));

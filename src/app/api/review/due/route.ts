@@ -86,6 +86,7 @@ async function handleGet(req: Request, { user }: AuthenticatedContext) {
                 ...(parsedQuery.data.format === 'overview' ? { mistakeLesson: item.mistakeLesson ?? null } : {}),
             }]));
             const studyRetests = parsedQuery.data.format === 'overview' ? {
+                companionEnabled: !!user.companionEnabled,
                 studyRetests: await getDueStudyRetests(user.id, subjectId),
                 hasQuestions: snapshot.length > 0 || !!await prisma.errorItem.findFirst({ where: { userId: user.id }, select: { id: true } }),
             } : {};

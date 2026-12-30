@@ -27,7 +27,7 @@ describe("app-navigation", () => {
         expect(isBarePath("/print-preview-other")).toBe(true);
     });
 
-    it.each(['/review/session', '/review/session/', '/review/session?subjectId=math', '/review/session#answer', '/checks', '/checks/', '/checks?from=import'])('专注路径 %s 默认隐藏全局入口，主动释放后显示', path => {
+    it.each(['/review/session', '/review/session/', '/review/session?subjectId=math', '/review/session#answer', '/checks', '/checks/', '/checks?from=import', '/companion', '/companion?letter=2026-12-30'])('专注路径 %s 默认隐藏全局入口，主动释放后显示', path => {
         expect(isFocusPath(path)).toBe(true);
         expect(isFocusPath(path, false)).toBe(true);
         expect(isFocusPath(path, true)).toBe(false);

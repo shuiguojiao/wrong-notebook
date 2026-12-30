@@ -2,6 +2,26 @@ import { describe, expect, it } from "vitest";
 import { backupExamAttemptSchema, BACKUP_VERSION, parseBackupFile } from "@/lib/backup/format";
 
 describe("parseBackupFile", () => {
+    const lesson = {
+        id: 'l1', userId: 'u1', templateKey: 'flags', dayKey: '2025-03-01',
+        createdAt: '2025-03-01T10:00:00.000Z', readAt: null,
+    };
+    const lessonBackup = { version: 28, user: { id: 'u1', companionEnabled: true }, errorItems: [], companionLessons: [lesson] };
+
+    it.each([
+        { templateKey: 'unknown' }, { dayKey: '2025-02-29' }, { dayKey: '2025-3-1' },
+        { createdAt: '2025-03-05T10:00:00.000Z' }, { createdAt: 'bad' }, { readAt: 'invalid' },
+        { questionText: '不接收原题' },
+    ])('拒绝无效的伙伴教学记录 %j', patch => {
+        expect(parseBackupFile({ ...lessonBackup, companionLessons: [{ ...lesson, ...patch }] }).success).toBe(false);
+    });
+    it('校验伙伴开关、记录 ID 和每人每天一条的约束', () => {
+        expect(parseBackupFile({ ...lessonBackup, user: { ...lessonBackup.user, companionEnabled: 1 } }).success).toBe(false);
+        expect(parseBackupFile({ ...lessonBackup, companionLessons: [lesson, { ...lesson, userId: 'u2' }] }).success).toBe(false);
+        expect(parseBackupFile({ ...lessonBackup, companionLessons: [lesson, { ...lesson, id: 'l2' }] }).success).toBe(false);
+        expect(parseBackupFile({ ...lessonBackup, companionLessons: [lesson, { ...lesson, id: 'l2', userId: 'u2' }] }).success).toBe(true);
+    });
+
     const sourceBackup = () => ({
         version: 17, user: { id: 'u1' },
         sourcePages: [{ id: 'p1', userId: 'u1', sha256: 'a'.repeat(64), imageUrl: '', width: 100, height: 200, origin: 'agent', fileName: null, pageNumber: null, createdAt: '2026-11-01T00:00:00.000Z' }],
@@ -107,7 +127,7 @@ describe("parseBackupFile", () => {
         const result = parseBackupFile({ version: 13, user: {}, errorItems: [], ...(missingImages === undefined ? {} : { missingImages }) });
         expect(result.success).toBe(true);
         if (result.success) expect(result.data.missingImages).toBe(missingImages);
-        expect(BACKUP_VERSION).toBe(27);
+        expect(BACKUP_VERSION).toBe(28);
     });
 
     it.each([

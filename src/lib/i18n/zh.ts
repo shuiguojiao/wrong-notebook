@@ -1,7 +1,11 @@
 import { AI_DAILY_LIMIT_MESSAGES, AI_MONTHLY_TOKEN_LIMIT_MESSAGES } from '@/lib/ai-limit-message';
+import { companionZh } from './companion';
+import { lessonZh } from './companion-lesson';
 
 /** 中文界面文案（从 src/lib/translations.ts 拆分而来，纯移动，勿改文案） */
 export const zh = {
+    companion: companionZh,
+    companionLesson: lessonZh,
     study: {
         title: '语文 AI 教练 · 反思诊断与陌生题复测',
         original: '我的原始错答',

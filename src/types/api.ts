@@ -44,6 +44,7 @@ export interface ReviewSessionItem {
 }
 
 export interface ReviewQueueResponse {
+    companionEnabled?: boolean;
     items: ReviewSessionItem[];
     /** 当天复习过的科目摘要，旧版响应可以缺省。 */
     reviewedSubjects?: { subjectId: string | null; subjectName?: string | null; count: number }[];
@@ -230,6 +231,7 @@ export interface UserProfile {
     reviewVariantsEnabled?: boolean;
     weeklyGoalDays?: 3 | 4 | 5;
     rewardsEnabled?: boolean;
+    companionEnabled?: boolean;
 }
 
 export interface UpdateUserProfileRequest {
@@ -241,6 +243,7 @@ export interface UpdateUserProfileRequest {
     reviewVariantsEnabled?: boolean;
     weeklyGoalDays?: 3 | 4 | 5;
     rewardsEnabled?: boolean;
+    companionEnabled?: boolean;
     name?: string;
     email?: string;
     educationStage?: string;

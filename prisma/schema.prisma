@@ -33,6 +33,7 @@ model User {
   reviewVariantsEnabled Boolean @default(true)
   weeklyGoalDays Int @default(4)
   rewardsEnabled Boolean @default(true)
+  companionEnabled Boolean @default(false) // 伙伴模式独立开关，已有账号保持原首页
   masteryThreshold Int @default(50) // 百分比，掌握概率达到此值视为已掌握
   enableGeogebra Boolean @default(false) // 是否显示 GeoGebra 动态演示
   enableSvgAnimation Boolean @default(true) // 是否显示 SVG 动画讲解
@@ -54,6 +55,7 @@ model User {
   reminderLeaseUntil DateTime?
 
   rewardEntries RewardEntry[]
+  companionLessons CompanionLesson[]
   problemReports ProblemReport[]
   errorItems ErrorItem[]
   subjects   Subject[]
@@ -68,6 +70,19 @@ model User {
   agentTokens AgentToken[]
   sourcePages SourcePage[]
   webPushSubscriptions WebPushSubscription[]
+}
+
+// 伙伴手账仅保存已完成的教学活动，独立于正式练习记录。
+model CompanionLesson {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dayKey      String    // 按应用时区计算的 yyyy-MM-dd
+  templateKey String
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+
+  @@unique([userId, dayKey])
 }
 
 model WebPushSubscription {

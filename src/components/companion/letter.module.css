@@ -1,0 +1,70 @@
+.wrap {
+    width: min(100%, 1080px);
+    margin: auto;
+    padding: env(safe-area-inset-top) 4% max(30px, env(safe-area-inset-bottom));
+    overflow-wrap: anywhere;
+}
+.envelope {
+    background: repeating-linear-gradient(125deg, #ed9985 0 20px, white 20px 32px, #86a3d6 32px 52px, white 52px 64px);
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 10px 22px #48577a23;
+}
+.letter {
+    background: repeating-linear-gradient(transparent 0 41px, #e0e5ec 41px 42px), #fffef7;
+    font-size: clamp(18px, 2.25vw, 24px);
+    line-height: 1.8;
+    color: #2b4370;
+    padding: 32px 7%;
+    border-radius: 5px;
+    min-height: min(740px, 80svh);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 16px;
+}
+.letter time { font: 15px system-ui; color: #5a6385; }
+.letter h2 { font-size: 1.28em; color: #28354e; }
+.letter button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: white;
+    background: #253151;
+    font-size: 17px;
+    min-height: 52px;
+    padding: 8px 22px;
+    border-radius: 14px;
+    cursor: pointer;
+}
+.line { display: flex; justify-content: space-between; position: relative; padding: 28px 0 12px; }
+.line::before { content: ''; position: absolute; top: 25px; width: 100%; border-top: 3px solid #96694c; }
+.photo {
+    width: 17%;
+    aspect-ratio: 1;
+    position: relative;
+    transform: rotate(-6deg);
+    background: white;
+    padding: 1% 1% 2%;
+    box-shadow: 0 3px 10px #725f4561;
+}
+.photo > * { background-color: #e0eef9; }
+.photo:nth-child(even) { transform: rotate(7deg); }
+.photo:nth-child(even) > * { background-color: #fff1c7; }
+.photo::before {
+    content: '';
+    position: absolute;
+    left: 46%;
+    top: -15px;
+    width: 9%;
+    height: 29px;
+    border-radius: 2px;
+    background: #db9569;
+    box-shadow: 1px 1px 2px #845e41;
+}
+@media (max-width: 620px) {
+    .letter { padding: 22px 5%; }
+    .envelope { padding: 7px; }
+    .letter button { width: 100%; }
+}

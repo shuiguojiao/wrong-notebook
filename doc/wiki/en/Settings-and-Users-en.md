@@ -17,6 +17,8 @@ On phones, tabs show icons while retaining screen-reader names such as General a
 
 **Settings → General → Appearance and rewards** offers **Interface style: Notebook / Simple** (Notebook by default), applied immediately and saved separately for each account in this browser on this device, without backup or cross-device sync. The same group also contains theme, the energy bean toggle and a weekly goal of 3, 4 or 5 days (default 4). Saving rewards refreshes the reward summaries in Me and Today. Admin pages, print preview and exam printing always use Simple; leaving them restores your choice.
 
+**Companion mode** in this group is off by default. Enable it and select **Save**, or choose **Turn on companion mode** on Today. This account preference is independent of energy beans. Turning it off keeps your journal. Enable it again to revisit **Collection → Our journal**.
+
 Notebook-style h1 and h2 headings use a local ZCOOL KuaiLe subset (about 451.5KB), with system-font fallback for missing characters and no remote font requests. Body text, forms, buttons, formulas, Simple style and printing retain their existing fonts.
 
 Switch the interface theme under Me → Settings → General → Appearance and rewards: Auto (follow system, the default), Light or Dark. It is also saved per user and carries over when you sign in on another device.

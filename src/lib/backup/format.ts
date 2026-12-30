@@ -1,5 +1,6 @@
 import { storedCoachSchema } from '@/lib/chinese-coach';
 import { storedStudies } from "@/lib/coach-study";
+import { isCompanionKey } from "@/lib/companion/catalog";
 import { mistakeCauseSchema, mistakeLessonSchema } from "@/lib/question/mistake-cause";
 import { z } from "zod";
 import { pageIssuesSchema, pageLocationsSchema } from '@/lib/exam/exam-photo-schema';
@@ -20,7 +21,7 @@ import type { BackupSpeech } from "@/lib/tts/speech-cache";
  */
 
 /** 当前备份文件版本号。图片仍使用 data URL；本机文件引用属于内部实现，不改变备份格式。 */
-export const BACKUP_VERSION = 27;
+export const BACKUP_VERSION = 28;
 
 /** 第 14 版：报告不携带原图，仅保存经过校验的快照 JSON。 */
 export const backupReportSchema = z.object({
@@ -56,6 +57,21 @@ export const backupRewardEntrySchema = z.object({
     createdAt: backupDateSchema,
 });
 export type BackupRewardEntry = z.infer<typeof backupRewardEntrySchema>;
+
+/** 第 28 版：只导出伙伴活动与回信状态，具体内容由本地模板提供。 */
+const backupCompanionLessonSchema = z.object({
+    id: backupIdSchema,
+    userId: backupIdSchema,
+    dayKey: z.iso.date(),
+    templateKey: z.string().min(1).max(100).refine(isCompanionKey),
+    createdAt: backupDateSchema,
+    readAt: backupDateSchema.nullable(),
+}).strict().refine(lesson => {
+    // 原实例时区可能与恢复目标不同，允许合法时区产生的跨日。
+    const offset = new Date(lesson.createdAt).getTime() - Date.parse(lesson.dayKey);
+    return offset >= -14 * 3600000 && offset < 36 * 3600000;
+}, { message: "伙伴教学日期与完成时间不一致" });
+type BackupCompanionLesson = z.infer<typeof backupCompanionLessonSchema>;
 
 export const backupSourcePageSchema = z.object({
     id: backupIdSchema,
@@ -147,6 +163,7 @@ export interface BackupUser {
     reviewVariantsEnabled?: boolean;
     weeklyGoalDays?: number;
     rewardsEnabled?: boolean;
+    companionEnabled?: boolean;
     enableGeogebra?: boolean;
     enableSvgAnimation?: boolean;
     themePreference?: string;
@@ -406,6 +423,7 @@ export interface BackupFile {
     examPapers: BackupExamPaper[];
     examAttempts?: BackupExamAttempt[];
     rewardEntries?: BackupRewardEntry[];
+    companionLessons?: BackupCompanionLesson[];
     paperGroups: BackupPaperGroup[];
     /** 动画讲解的云端语音 */
     ttsSpeeches: BackupSpeech[];
@@ -494,6 +512,7 @@ export interface ImportableBackupFile {
     examPapers?: ImportedBackupExamPaper[];
     examAttempts?: BackupExamAttempt[];
     rewardEntries?: BackupRewardEntry[];
+    companionLessons?: BackupCompanionLesson[];
     paperGroups?: ImportedBackupPaperGroup[];
     ttsSpeeches?: unknown;
     importTasks?: unknown;
@@ -511,6 +530,7 @@ const backupFileSchema = z.object({
         integritySurfaceLedger: z.string().max(128).refine(raw => parseSurfaceLedger(raw) !== null, { message: "存量展示账本无效" }).nullable().optional(),
         weeklyGoalDays: z.union([z.literal(3), z.literal(4), z.literal(5)]).optional(),
         rewardsEnabled: z.boolean().optional(),
+        companionEnabled: z.boolean().optional(),
         reviewVariantsEnabled: z.boolean().optional(),
         reviewDailyMinutes: z.number().int().min(10).max(180).multipleOf(5).optional(),
         reminderEnabled: z.boolean().optional(),
@@ -547,6 +567,7 @@ const backupFileSchema = z.object({
     problemReports: z.array(backupReportSchema).optional(),
     examAttempts: z.array(backupExamAttemptSchema).optional(),
     rewardEntries: z.array(backupRewardEntrySchema).optional(),
+    companionLessons: z.array(backupCompanionLessonSchema).optional(),
     practiceRecords: z.array(z.object({
         coachLog: storedCoachSchema.nullable().optional(),
         examAttemptId: backupIdSchema.nullable().optional(),
@@ -556,6 +577,16 @@ const backupFileSchema = z.object({
         recognizedAnswer: z.string().max(20000).nullable().optional(),
     }).passthrough()).optional(),
 }).passthrough().superRefine((data, ctx) => {
+    const lessonDays = new Set<string>();
+    const lessonIds = new Set<string>();
+    for (const [index, lesson] of (data.companionLessons ?? []).entries()) {
+        const key = JSON.stringify([lesson.userId, lesson.dayKey]);
+        if (lessonIds.has(lesson.id) || lessonDays.has(key)) {
+            ctx.addIssue({ code: 'custom', path: ['companionLessons', index], message: '伙伴教学记录 ID 或当天任务重复' });
+        }
+        lessonDays.add(key);
+        lessonIds.add(lesson.id);
+    }
     const attempts = data.examAttempts ?? [];
     const paperRefs = z.array(z.object({ id: backupIdSchema, userId: backupIdSchema, questions: z.array(z.object({ id: backupIdSchema })) })).safeParse(data.examPapers ?? []);
     const papers = new Map(paperRefs.success ? paperRefs.data.map(paper => [paper.id, paper]) : []);

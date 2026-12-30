@@ -87,6 +87,7 @@ export async function GET(req: Request) {
         });
 
         const rewardEntries = await prisma.rewardEntry.findMany({ where: userFilter, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+        const companionLessons = await prisma.companionLesson.findMany({ where: userFilter, orderBy: [{ dayKey: 'asc' }, { id: 'asc' }] });
 
         const examAttempts = await prisma.examAttempt.findMany({
             where: userFilter, include: { answers: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -151,6 +152,7 @@ export async function GET(req: Request) {
                 reviewVariantsEnabled: user.reviewVariantsEnabled,
                 weeklyGoalDays: user.weeklyGoalDays,
                 rewardsEnabled: user.rewardsEnabled,
+                companionEnabled: user.companionEnabled,
                 enableGeogebra: user.enableGeogebra,
                 enableSvgAnimation: user.enableSvgAnimation,
                 themePreference: user.themePreference,
@@ -187,6 +189,7 @@ export async function GET(req: Request) {
             problemReports: problemReports.map(report => backupReportSchema.parse(report)),
             reviewSchedules,
             rewardEntries,
+            companionLessons,
             // 保留仅有首轮点评的记录，不能按是否改答过滤。
             practiceRecords: practiceRecords.map((record) => ({ ...record, durationSec: record.durationSec ?? null, confidence: record.confidence ?? null, answerImageUrl: record.answerImageUrl ?? null, recognizedAnswer: record.recognizedAnswer ?? null, coachLog: record.coachLog ?? null, notes: record.notes ?? null, gradeReason: record.gradeReason ?? null })),
             examPapers: examPapers.map((paper) => ({

@@ -1,6 +1,6 @@
 # Privacy policy
 
-[简体中文](PRIVACY.md) · Updated: 2026-12-23
+[简体中文](PRIVACY.md) · Updated: 2026-12-30
 
 ## Scope and storage
 
@@ -8,6 +8,8 @@ wrong-notebook is self-hostable study software. Desktop editions run the server 
 
 An instance stores account information, password hashes, question text and images, answers, practice and exam records, and preferences needed for its features. Databases, uploaded files, server logs and configuration are stored in that instance's data or configuration directories; see the [installer guide](INSTALL_PACKAGES.md) for platform paths. Browser diagnostic logs may include page URLs, browser identifiers, errors and operation context and are sent to the same instance's server. They are not automatically sent to the project maintainer's servers.
 
+
+Companion mode is off by default. When enabled, this instance matches built-in lessons to due reviews using their topics, question text, reminders and mistake causes. Matching and lessons use no AI. The instance stores the setting, lesson date and identifier, completion time and letter read time for your account. Full backups include these records. The journal stores no original questions, answers or lesson sketches. Turning off the mode keeps the journal.
 
 Open reflection and transfer in Chinese question details or after original review. An original wrong answer and a reference are required. On submission AI receives the question, reference, original response, reflection and previous tasks. New tasks open after 48 hours and then appear under Chinese transfer tasks on Today. Answers can be typed, handwritten or photographed. Each answer is saved on this instance before AI grades it; failed grading can be retried and illegible handwriting can be redone. Grading sends only the new task, the diagnosed gap, its grading points and the response, including handwriting or photos. Original images are kept until grading succeeds, after which only the transcription remains. The last ten rounds per item are included in full backups and do not affect grades, review schedules or rewards.
 

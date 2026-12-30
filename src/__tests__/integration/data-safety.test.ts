@@ -121,6 +121,7 @@ describe('POST /api/admin/system-reset', () => {
         const subject = await database.subject.create({ data: { name: '数学', userId: alice.id } });
         await createItem(alice.id, subject.id);
         await createItem(admin.id);
+        await database.companionLesson.create({ data: { userId: admin.id, dayKey: '2025-03-01', templateKey: 'flags' } });
         await database.practiceRecord.create({ data: { userId: bob.id } });
         await database.knowledgeTag.create({ data: { name: '系统标签', subject: 'math', isSystem: true } });
         await database.knowledgeTag.create({ data: { name: '自定义', subject: 'math', userId: alice.id } });
@@ -135,6 +136,7 @@ describe('POST /api/admin/system-reset', () => {
 
         expect(await database.examAttempt.count()).toBe(0);
         expect(await database.examAttemptAnswer.count()).toBe(0);
+        expect(await database.companionLesson.count()).toBe(0);
         expect(await database.errorItem.count()).toBe(0);
         expect(await database.practiceRecord.count()).toBe(0);
         expect(await database.subject.count()).toBe(0);
